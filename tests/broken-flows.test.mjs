@@ -21,6 +21,6 @@ test('client calls only send arguments the server functions declare', () => {
 
 test('a balance that did not load is never replaced by an invented one', () => {
   for (const p of ['src/domains/d06_purse/api.ts', 'src/components/PurseTab.tsx', 'src/components/PromoteBusinessModal.tsx']) {
-    assert.doesNotMatch(read(p), /available_balance: \d|\?\? 1000|[Bb]alance[^\n]*useState<[^>]*>\(\d|setUserBalance\] = useState[^\n]*\b1000\b/, p);
+    assert.doesNotMatch(read(p), /available_balance: \d|\?\? 1000|(?:accountBalance|userBalance), \w+\] = useState[^(\n]*\((?!null)/, p);
   }
 });
