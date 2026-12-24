@@ -46,7 +46,7 @@ export function placeApiPlugin() {
       return json(res, 200, result);
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Provider unavailable.';
-      const isClientError = /^(Paste|Only HTTPS|This demo|Input is too|Enter a place|Invalid|Use POST|This short)/.test(message);
+      const isClientError = /^(Paste|Only HTTPS|Input is too|Enter a place|Invalid|Use POST|This short)/.test(message);
       return json(res, isClientError ? 400 : 503, { error: message });
     }
   };

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const root=new URL('../',import.meta.url);
 const frontend=readFileSync(new URL('src/components/AddPlaceCard.tsx',root),'utf8');
 const client=readFileSync(new URL('src/domains/d05_places/resolver.ts',root),'utf8');
-const backend=readFileSync(new URL('server/placeService.mjs',root),'utf8');
+const backend=['shortLinks','search'].map(name=>readFileSync(new URL(`server/places/${name}.mjs`,root),'utf8')).join('\n');
 const api=readFileSync(new URL('server/vercelPlaceApi.mjs',root),'utf8');
 test('AddPlaceCard uses only the original resolver, never direct Nominatim single-result geocoding',()=>{
  assert.match(frontend,/resolvePlaceLink\(/);
@@ -14,7 +14,7 @@ test('AddPlaceCard uses only the original resolver, never direct Nominatim singl
  assert.match(frontend,/matchWarning/);
  assert.match(frontend,/readOsmPlaceDetails/);
 });
-test('read-only API has all three prototype actions and retains exact backend module',()=>{
+test('read-only API has all three prototype actions and keeps its link and search providers',()=>{
  assert.match(client,/\/api\/places\/\$\{action\}/);
  assert.match(client,/\x27resolve\x27\|\x27details\x27\|\x27photos\x27/);
  assert.match(api,/resolvePlaceInput/);assert.match(api,/getPlaceDetails/);assert.match(api,/searchCommonsImages/);
