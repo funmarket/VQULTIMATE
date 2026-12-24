@@ -1,24 +1,26 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { BottomNav, TabType } from './components/BottomNav';
 import { HomeTab } from './components/HomeTab';
-import { ExploreTab } from './components/ExploreTab';
-import { ShareTab } from './components/ShareTab';
-import { VibeTab } from './components/VibeTab';
-import { PurseTab } from './components/PurseTab';
-import { NotificationModal } from './components/NotificationModal';
-import { ProfileModal } from './components/ProfileModal';
-import { PulseDmModal } from './components/PulseDmModal';
-import { PlaceDetailModal } from './components/PlaceDetailModal';
-import { AdminModal } from './components/AdminModal';
 import { subscribeAuthProfile, UserProfile } from './domains/d01_auth';
 import { VibePlace } from './domains/d03_vibe_orbit';
 import { CheckCircle2 } from 'lucide-react';
-import { UserProfileCard } from './components/UserProfileCard';
 import { AnimatePresence } from 'motion/react';
 import { useTheme } from './lib/theme';
 import { useProfileSettings } from './features/profile/hooks/useProfileSettings';
 import { fetchNotifications } from './domains/d08_notifications';
+
+// Only Home ships in the first load; other tabs and dialogs are fetched when first opened.
+const ExploreTab = lazy(() => import('./components/ExploreTab').then(m => ({ default: m.ExploreTab })));
+const ShareTab = lazy(() => import('./components/ShareTab').then(m => ({ default: m.ShareTab })));
+const VibeTab = lazy(() => import('./components/VibeTab').then(m => ({ default: m.VibeTab })));
+const PurseTab = lazy(() => import('./components/PurseTab').then(m => ({ default: m.PurseTab })));
+const NotificationModal = lazy(() => import('./components/NotificationModal').then(m => ({ default: m.NotificationModal })));
+const ProfileModal = lazy(() => import('./components/ProfileModal').then(m => ({ default: m.ProfileModal })));
+const PulseDmModal = lazy(() => import('./components/PulseDmModal').then(m => ({ default: m.PulseDmModal })));
+const PlaceDetailModal = lazy(() => import('./components/PlaceDetailModal').then(m => ({ default: m.PlaceDetailModal })));
+const AdminModal = lazy(() => import('./components/AdminModal').then(m => ({ default: m.AdminModal })));
+const UserProfileCard = lazy(() => import('./components/UserProfileCard').then(m => ({ default: m.UserProfileCard })));
 
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -92,80 +94,94 @@ export default function App() {
             onInspectUser={(profile) => setInspectedProfile(profile)}
           />
         )}
-        {activeTab === 'explore' && (
-          <ExploreTab
-            user={user}
-            onSelectPlace={(place) => setSelectedPlace(place)}
-            onRequireAuth={() => setIsProfileOpen(true)}
-          />
-        )}
-        {activeTab === 'share' && (
-          <ShareTab
-            user={user}
-            onPostSuccess={() => setActiveTab('vibe')}
-          />
-        )}
-        {activeTab === 'vibe' && <VibeTab user={user} onNavigateShare={() => setActiveTab('share')} />}
-        {activeTab === 'purse' && <PurseTab user={user} />}
+        <Suspense fallback={<div role="status" className="py-16 text-center text-xs text-[#65676B] dark:text-neutral-400">Loading…</div>}>
+          {activeTab === 'explore' && (
+            <ExploreTab
+              user={user}
+              onSelectPlace={(place) => setSelectedPlace(place)}
+              onRequireAuth={() => setIsProfileOpen(true)}
+            />
+          )}
+          {activeTab === 'share' && (
+            <ShareTab
+              user={user}
+              onPostSuccess={() => setActiveTab('vibe')}
+            />
+          )}
+          {activeTab === 'vibe' && <VibeTab user={user} onNavigateShare={() => setActiveTab('share')} />}
+          {activeTab === 'purse' && <PurseTab user={user} />}
+        </Suspense>
       </main>
 
       {/* Bottom Five-Tab Navigation */}
       <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} scrollContainerRef={mainScrollRef} />
 
-      {/* Modals */}
-      {isNotificationsOpen && (
-        <NotificationModal onClose={() => setIsNotificationsOpen(false)} />
-      )}
+      {/* Modals: one boundary each, so loading one never hides another */}
+      <Suspense fallback={null}>
+        {isNotificationsOpen && (
+          <NotificationModal onClose={() => setIsNotificationsOpen(false)} />
+        )}
+      </Suspense>
 
-      <AnimatePresence>
-        {isProfileOpen && (
-          <ProfileModal
-            key="reference-profile-sidebar"
-            user={user}
-            onClose={() => setIsProfileOpen(false)}
-            onUserSwitch={setUser}
-            themeMode={themeMode}
-            onToggleTheme={toggleTheme}
-            onOpenAdmin={() => setIsAdminOpen(true)}
-            onOpenNotifications={() => setIsNotificationsOpen(true)}
-            onOpenMessages={() => setIsMessagesOpen(true)}
-            onNavigateHome={() => setActiveTab('home')}
+      <Suspense fallback={null}>
+        <AnimatePresence>
+          {isProfileOpen && (
+            <ProfileModal
+              key="reference-profile-sidebar"
+              user={user}
+              onClose={() => setIsProfileOpen(false)}
+              onUserSwitch={setUser}
+              themeMode={themeMode}
+              onToggleTheme={toggleTheme}
+              onOpenAdmin={() => setIsAdminOpen(true)}
+              onOpenNotifications={() => setIsNotificationsOpen(true)}
+              onOpenMessages={() => setIsMessagesOpen(true)}
+              onNavigateHome={() => setActiveTab('home')}
+            />
+          )}
+        </AnimatePresence>
+      </Suspense>
+
+      <Suspense fallback={null}>
+        {isMessagesOpen && (
+          <PulseDmModal user={user} onClose={() => setIsMessagesOpen(false)} />
+        )}
+      </Suspense>
+
+      <Suspense fallback={null}>
+        {isAdminOpen && (
+          <AdminModal user={user} onClose={() => setIsAdminOpen(false)} />
+        )}
+      </Suspense>
+
+      <Suspense fallback={null}>
+        {selectedPlace && (
+          <PlaceDetailModal
+            place={selectedPlace}
+            onClose={() => setSelectedPlace(null)}
+            onCheckIn={(place) => {
+              showToast(`Checked in at ${place.title}. Reward ledger unverified (backend pending).`);
+            }}
+            onViewMap={() => {
+              setSelectedPlace(null);
+              setActiveTab('explore');
+            }}
+            onRequireAuth={() => setIsProfileOpen(true)}
           />
         )}
-      </AnimatePresence>
+      </Suspense>
 
-      {isMessagesOpen && (
-        <PulseDmModal user={user} onClose={() => setIsMessagesOpen(false)} />
-      )}
-
-      {isAdminOpen && (
-        <AdminModal user={user} onClose={() => setIsAdminOpen(false)} />
-      )}
-
-      {selectedPlace && (
-        <PlaceDetailModal
-          place={selectedPlace}
-          onClose={() => setSelectedPlace(null)}
-          onCheckIn={(place) => {
-            showToast(`Checked in at ${place.title}. Reward ledger unverified (backend pending).`);
-          }}
-          onViewMap={() => {
-            setSelectedPlace(null);
-            setActiveTab('explore');
-          }}
-          onRequireAuth={() => setIsProfileOpen(true)}
-        />
-      )}
-
-      {inspectedProfile && (
-        <UserProfileCard
-          profile={inspectedProfile}
-          currentUser={user}
-          onClose={() => setInspectedProfile(null)}
-          onRequireAuth={() => setIsProfileOpen(true)}
-          onToast={showToast}
-        />
-      )}
+      <Suspense fallback={null}>
+        {inspectedProfile && (
+          <UserProfileCard
+            profile={inspectedProfile}
+            currentUser={user}
+            onClose={() => setInspectedProfile(null)}
+            onRequireAuth={() => setIsProfileOpen(true)}
+            onToast={showToast}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

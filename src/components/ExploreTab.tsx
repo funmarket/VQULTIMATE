@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import type { Map as MapLibreMap } from 'maplibre-gl';
 import {
   Compass, Maximize2, Minimize2, Sparkles, Navigation, Flame,
   MapPin, Shield, Route, Clock, Award, ChevronLeft, ChevronRight,
@@ -7,6 +8,8 @@ import {
 } from 'lucide-react';
 import {
   fetchNearbyPlaces,
+  fetchPlacesInView,
+  MapBounds,
   getDeviceLocation,
   watchDeviceLocation,
   VibePlace,
@@ -41,6 +44,9 @@ import { TourReservationModal } from './TourReservationModal';
 import { useTheme } from '../lib/theme';
 import { AddPlaceCard } from './AddPlaceCard';
 
+// The map library is large, so it is only fetched once Explore is on screen.
+const OrbitMap = lazy(() => import('./explore/OrbitMap'));
+
 interface ExploreTabProps {
   user?: UserProfile | null;
   onSelectPlace: (place: VibePlace) => void;
@@ -53,12 +59,11 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   onRequireAuth
 }) => {
   const { theme } = useTheme();
-  const prevThemeRef = useRef(theme);
-  const mapContainer = useRef<HTMLDivElement>(null);
-  const mapInstance = useRef<any>(null);
-  const markersRef = useRef<any[]>([]);
-  const userMarkerRef = useRef<any>(null);
-  const draftMarkerRef = useRef<any>(null);
+  const mapInstance = useRef<MapLibreMap | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  const [viewport, setViewport] = useState<MapBounds | null>(null);
+  const [mapPlaces, setMapPlaces] = useState<VibePlace[]>([]);
+  const [mapTruncated, setMapTruncated] = useState(false);
   const [draftCoords, setDraftCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [isDraftModeActive, setIsDraftModeActive] = useState(false);
   const hasInitiallyCenteredRef = useRef<boolean>(false);
@@ -195,75 +200,26 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     return () => { cancelled = true; };
   }, [locationState.coords?.lat, locationState.coords?.lng, selectedCategory, user?.id]);
 
-  // 3. Initialize MapLibre GL dark-matter map (Neutral world center until device location arrives)
+  // 3. The map shows the places in its visible area; an older request is cancelled when it moves again.
   useEffect(() => {
-    if (!mapContainer.current) return;
-    if (mapInstance.current) return;
-
-    const maplibregl = (window as any).maplibregl;
-    if (!maplibregl) {
-      console.warn('MapLibre GL CDN not loaded yet');
-      return;
-    }
-
-    try {
-      // Use real coordinates if already available; otherwise neutral view (NO hardcoded Dubai)
-      const hasCoords = !!locationState.coords;
-      if (hasCoords) {
-        hasInitiallyCenteredRef.current = true;
-      }
-      const initialCenter: [number, number] = locationState.coords
-        ? [locationState.coords.lng, locationState.coords.lat]
-        : [0, 20];
-      const initialZoom = locationState.coords ? 13.5 : 2;
-
-      const mapStyleUrl = theme === 'light'
-        ? 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
-        : 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
-
-      const map = new maplibregl.Map({
-        container: mapContainer.current,
-        style: mapStyleUrl,
-        center: initialCenter,
-        zoom: initialZoom,
-        pitch: locationState.coords ? 45 : 0,
-        bearing: -17,
-        // Render mandatory map credits below the map, away from the GPS readout.
-        attributionControl: false
-      });
-
-      map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
-      mapInstance.current = map;
-    } catch (err) {
-      console.warn('MapLibre init error:', err);
-    }
-
+    if (!viewport) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      fetchPlacesInView(locationState.coords, selectedCategory, viewport, controller.signal)
+        .then(result => {
+          if (controller.signal.aborted) return;
+          setMapPlaces(result.places);
+          setMapTruncated(result.truncated);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) showToast('Places for this map area could not be loaded.');
+        });
+    }, 200);
     return () => {
-      if (mapInstance.current) {
-        try {
-          mapInstance.current.remove();
-        } catch {
-          // Ignore AbortError / tile cancellation on unmount
-        }
-        mapInstance.current = null;
-      }
+      window.clearTimeout(timer);
+      controller.abort();
     };
-  }, []);
-
-  // Dynamically switch MapLibre basemap style when theme toggles
-  useEffect(() => {
-    if (prevThemeRef.current === theme) return;
-    prevThemeRef.current = theme;
-    if (!mapInstance.current) return;
-    const nextStyle = theme === 'light'
-      ? 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
-      : 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
-    try {
-      mapInstance.current.setStyle(nextStyle);
-    } catch (err) {
-      console.warn('MapLibre setStyle error:', err);
-    }
-  }, [theme]);
+  }, [viewport, selectedCategory, locationState.coords?.lat, locationState.coords?.lng]);
 
   // 4. Center MapLibre ONCE on initial real device coordinates, then preserve user pan/zoom freedom
   useEffect(() => {
@@ -286,179 +242,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         console.warn('Error initially centering map on user location:', err);
       }
     }
-  }, [locationState.status, locationState.coords]);
-
-  // 5. Update MapLibre markers: User location beacon + Cultural orbs colored by category
-  useEffect(() => {
-    const map = mapInstance.current;
-    const maplibregl = (window as any).maplibregl;
-    if (!map || !maplibregl) return;
-
-    // Remove previous place markers
-    markersRef.current.forEach((m) => {
-      try {
-        m.remove();
-      } catch {}
-    });
-    markersRef.current = [];
-
-    // Add or update User location beacon marker
-    if (locationState.coords) {
-      if (userMarkerRef.current) {
-        userMarkerRef.current.setLngLat([locationState.coords.lng, locationState.coords.lat]);
-      } else {
-        const userEl = document.createElement('div');
-        userEl.className = 'relative flex items-center justify-center cursor-pointer';
-        userEl.innerHTML = `
-          <div class="w-8 h-8 rounded-full bg-cyan-500/20 animate-ping absolute"></div>
-          <div class="w-5 h-5 rounded-full bg-cyan-400/40 ring-4 ring-cyan-500/40 absolute"></div>
-          <div class="w-3.5 h-3.5 rounded-full bg-white shadow-lg shadow-cyan-400 z-10"></div>
-        `;
-        userMarkerRef.current = new maplibregl.Marker({ element: userEl })
-          .setLngLat([locationState.coords.lng, locationState.coords.lat])
-          .addTo(map);
-      }
-    }
-
-    // Add cultural orb markers for all returned places
-    places.forEach((place) => {
-      if (!place.lng || !place.lat || isNaN(place.lng) || isNaN(place.lat)) return;
-
-      const orbEl = document.createElement('div');
-      orbEl.className = 'cursor-pointer group flex flex-col items-center select-none';
-
-      // Category color mapping matching reference artwork (0DvcX_6bc6cde4.jpg)
-      let orbGlow = 'rgba(6, 182, 212, 0.4)';
-      let orbBorder = 'border-cyan-400/60';
-      let orbBg = 'from-cyan-500/30 via-neutral-950/90 to-cyan-950/80';
-      let dotBg = 'bg-cyan-400';
-
-      if (place.category === 'Food') {
-        orbGlow = 'rgba(245, 158, 11, 0.5)';
-        orbBorder = 'border-amber-400/60';
-        orbBg = 'from-amber-500/30 via-neutral-950/90 to-amber-950/80';
-        dotBg = 'bg-amber-400';
-      } else if (place.category === 'Art') {
-        orbGlow = 'rgba(6, 182, 212, 0.5)';
-        orbBorder = 'border-teal-400/60';
-        orbBg = 'from-teal-500/30 via-neutral-950/90 to-teal-950/80';
-        dotBg = 'bg-teal-400';
-      } else if (place.category === 'Spots') {
-        orbGlow = 'rgba(168, 85, 247, 0.5)';
-        orbBorder = 'border-purple-400/60';
-        orbBg = 'from-purple-500/30 via-neutral-950/90 to-purple-950/80';
-        dotBg = 'bg-purple-400';
-      } else if (place.category === 'Culture') {
-        orbGlow = 'rgba(59, 130, 246, 0.5)';
-        orbBorder = 'border-blue-400/60';
-        orbBg = 'from-blue-500/30 via-neutral-950/90 to-blue-950/80';
-        dotBg = 'bg-blue-400';
-      } else if (place.category === 'Night Owl') {
-        orbGlow = 'rgba(236, 72, 153, 0.5)';
-        orbBorder = 'border-pink-400/60';
-        orbBg = 'from-pink-500/30 via-neutral-950/90 to-pink-950/80';
-        dotBg = 'bg-pink-400';
-      }
-
-      const pill = document.createElement('div');
-      pill.className = `px-2.5 py-1 rounded-xl bg-gradient-to-br ${orbBg} backdrop-blur-md border ${orbBorder} text-[10px] font-bold text-white shadow-xl flex items-center space-x-1.5 transition-transform duration-300 group-hover:scale-110`;
-      pill.style.boxShadow = `0 4px 14px ${orbGlow}`;
-
-      const dot = document.createElement('span');
-      dot.className = `w-2 h-2 rounded-full ${dotBg} animate-pulse`;
-      pill.appendChild(dot);
-
-      const titleSpan = document.createElement('span');
-      titleSpan.className = 'truncate max-w-[110px]';
-      titleSpan.textContent = place.title; // Safe against XSS
-      pill.appendChild(titleSpan);
-
-      if (place.is_promoted && place.vq_reward) {
-        const badge = document.createElement('span');
-        badge.className = 'text-amber-300 font-bold';
-        badge.textContent = `+${place.vq_reward} PTS`;
-        pill.appendChild(badge);
-      } else {
-        const badge = document.createElement('span');
-        badge.className = 'text-amber-400/90 font-medium text-[9px]';
-        badge.textContent = '📍 Spot';
-        pill.appendChild(badge);
-      }
-      orbEl.appendChild(pill);
-
-      const dotBottom = document.createElement('div');
-      dotBottom.className = `w-3.5 h-3.5 rounded-full ${dotBg} ring-4 ring-white/20 mt-1 shadow-lg transition-transform group-hover:scale-125`;
-      orbEl.appendChild(dotBottom);
-
-      orbEl.onclick = (e) => {
-        e.stopPropagation();
-        onSelectPlace(place);
-      };
-
-      const marker = new maplibregl.Marker({ element: orbEl, anchor: 'bottom' })
-        .setLngLat([place.lng, place.lat])
-        .addTo(map);
-
-      markersRef.current.push(marker);
-    });
-
-    return () => {
-      markersRef.current.forEach((m) => {
-        try {
-          m.remove();
-        } catch {}
-      });
-      markersRef.current = [];
-    };
-  }, [places, locationState.coords]);
-
-  // Render Draft Contribution Marker on MapLibre when active
-  useEffect(() => {
-    const map = mapInstance.current;
-    const maplibregl = (window as any).maplibregl;
-    if (!map || !maplibregl) return;
-
-    if (draftMarkerRef.current) {
-      draftMarkerRef.current.remove();
-      draftMarkerRef.current = null;
-    }
-
-    if (draftCoords) {
-      const draftEl = document.createElement('div');
-      draftEl.className = 'relative flex items-center justify-center cursor-pointer';
-      draftEl.innerHTML = `
-        <div class="w-10 h-10 rounded-full bg-amber-500/30 animate-ping absolute"></div>
-        <div class="w-6 h-6 rounded-full bg-amber-400 ring-4 ring-amber-500/40 absolute shadow-lg"></div>
-        <div class="w-3.5 h-3.5 rounded-full bg-white z-10"></div>
-      `;
-
-      const marker = new maplibregl.Marker({ element: draftEl, draggable: true })
-        .setLngLat([draftCoords.lng, draftCoords.lat])
-        .addTo(map);
-
-      marker.on('dragend', () => {
-        const lngLat = marker.getLngLat();
-        setDraftCoords({ lat: lngLat.lat, lng: lngLat.lng });
-      });
-
-      draftMarkerRef.current = marker;
-    }
-  }, [draftCoords]);
-
-  // Map click listener to place/move draft pin ONLY when draft mode is active
-  useEffect(() => {
-    const map = mapInstance.current;
-    if (!map) return;
-    const handleMapClick = (e: any) => {
-      if (!isDraftModeActive) return;
-      const { lng, lat } = e.lngLat;
-      setDraftCoords({ lat, lng });
-    };
-    map.on('click', handleMapClick);
-    return () => {
-      map.off('click', handleMapClick);
-    };
-  }, [isDraftModeActive]);
+  }, [locationState.status, locationState.coords, mapReady]);
 
   const handleSaveTrail = async (trailId: string) => {
     if (!user) { onRequireAuth?.(); return; }
@@ -605,9 +389,6 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         </div>
       </div>
 
-      {/* Vibe Flash Board (Top of Explore Tab) */}
-      <VibeFlashBoard userCoords={locationState.coords ? { lat: locationState.coords.lat, lng: locationState.coords.lng } : undefined} onToast={showToast} />
-
       {/* Geolocation Status / Permission Warning Banner */}
       {locationState.status === 'denied' && (
         <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs flex items-center justify-between animate-fadeIn">
@@ -659,38 +440,25 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         ))}
       </div>
 
-      {/* Add a Place Component */}
-      <AddPlaceCard
-        user={user ?? null}
-        userCoords={locationState.coords}
-        onPlaceAdded={(newPlace) => {
-          setPlaces(prev => [newPlace, ...prev]);
-          setDraftCoords(null);
-          setIsDraftModeActive(false);
-        }}
-        onToast={showToast}
-        onRequireAuth={() => onRequireAuth?.()}
-        draftCoords={draftCoords}
-        onUpdateDraftCoords={setDraftCoords}
-        onFocusDraftCoords={({ lat, lng }) => {
-          // The chosen OSM object is a deliberate focus action; ordinary GPS/draft drags
-          // do not recenter the user's map viewport.
-          if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-          const map = mapInstance.current;
-          if (!map) return;
-          map.flyTo({
-            center: [lng, lat],
-            zoom: 14,
-            essential: true
-          });
-        }}
-        onDraftModeChange={setIsDraftModeActive}
-      />
-
       {/* Vibe Orbit Radar Container / Map View */}
       <div className={`relative rounded-3xl overflow-hidden border border-[#DBDBDB] dark:border-neutral-800 bg-[#EFEFEF] dark:bg-neutral-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-2xl ${isFullScreen ? 'h-[70vh]' : 'h-[380px]'}`}>
-        {/* MapLibre Container (Real device coordinates center) */}
-        <div ref={mapContainer} className="absolute inset-0 w-full h-full" />
+        <Suspense fallback={<div role="status" className="absolute inset-0 flex items-center justify-center text-xs text-[#65676B] dark:text-neutral-400">Loading map…</div>}>
+          <OrbitMap
+            theme={theme === 'light' ? 'light' : 'dark'}
+            places={mapPlaces}
+            userCoords={locationState.coords}
+            draftCoords={draftCoords}
+            draftActive={isDraftModeActive}
+            mapRef={mapInstance}
+            onReady={(startedAtUser) => {
+              if (startedAtUser) hasInitiallyCenteredRef.current = true;
+              setMapReady(true);
+            }}
+            onViewportChange={setViewport}
+            onSelectPlace={onSelectPlace}
+            onDraftChange={setDraftCoords}
+          />
+        </Suspense>
 
         {/* Soft Organic Concentric Rings Visual Overlay (Matches Reference 0DvcX_6bc6cde4.jpg) */}
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
@@ -727,18 +495,50 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
                 : 'GPS Offline'}
             </span>
           </div>
-          <span className="text-[11px] text-[#65676B] dark:text-neutral-400 font-medium">
-            {places.length} Places
+          <span className="ml-2 shrink-0 whitespace-nowrap text-[11px] text-[#65676B] dark:text-neutral-400 font-medium">
+            {mapTruncated ? `${mapPlaces.length}+ Places · zoom in` : `${mapPlaces.length} Places`}
           </span>
         </div>
       </div>
 
       <div className="text-[10px] text-[#65676B] dark:text-neutral-500 flex flex-wrap justify-end gap-x-1 px-2 -mt-4" aria-label="Map attribution">
         <span>MapLibre |</span>
+        <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#050505] dark:hover:text-neutral-300">OpenFreeMap</a>
+        <a href="https://openmaptiles.org" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#050505] dark:hover:text-neutral-300">© OpenMapTiles</a>
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#050505] dark:hover:text-neutral-300">© OpenStreetMap contributors</a>
-        <span>©</span>
-        <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#050505] dark:hover:text-neutral-300">CARTO</a>
       </div>
+
+      {/* Add a Place Component */}
+      <AddPlaceCard
+        user={user ?? null}
+        userCoords={locationState.coords}
+        onPlaceAdded={(newPlace) => {
+          setPlaces(prev => [newPlace, ...prev]);
+          setMapPlaces(prev => [newPlace, ...prev]);
+          setDraftCoords(null);
+          setIsDraftModeActive(false);
+        }}
+        onToast={showToast}
+        onRequireAuth={() => onRequireAuth?.()}
+        draftCoords={draftCoords}
+        onUpdateDraftCoords={setDraftCoords}
+        onFocusDraftCoords={({ lat, lng }) => {
+          // The chosen OSM object is a deliberate focus action; ordinary GPS/draft drags
+          // do not recenter the user's map viewport.
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+          const map = mapInstance.current;
+          if (!map) return;
+          map.flyTo({
+            center: [lng, lat],
+            zoom: 14,
+            essential: true
+          });
+        }}
+        onDraftModeChange={setIsDraftModeActive}
+      />
+
+      {/* Vibe Flash Board (below the map) */}
+      <VibeFlashBoard userCoords={locationState.coords ? { lat: locationState.coords.lat, lng: locationState.coords.lng } : undefined} onToast={showToast} />
 
       {/* Nearby Vibe Waypoints, ordered by device distance */}
       <div className="space-y-3">

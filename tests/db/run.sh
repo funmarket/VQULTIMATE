@@ -9,3 +9,5 @@ run -f supabase/migrations/20261224120000_server_side_identity.sql
 run -At -f tests/db/server_side_identity.sql
 run -f supabase/migrations/20261224130000_access_rules.sql
 run -At -f tests/db/access_rules.sql
+run -f supabase/migrations/20261224140000_places_in_view.sql
+run -At -f tests/db/places_in_view.sql

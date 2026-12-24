@@ -101,3 +101,21 @@ Still open, not covered by step 3:
 - App writes that do not match the live tables: search-signal columns do not exist, `place_photos` bucket does not exist. (Meetup and VibeFlash creation are fixed; VibeFlash now uses `vibe_flash_events`.)
 - Report, block, mute, account deletion, moderation queue and age gate do not exist yet. Planned first in step 6; required before the first outside user.
 - A double tap can still send VQ or fund a promotion twice; not checked on a real device.
+
+## 2026-12-24 — Map and speed
+
+Branch `hardening/step-4-map`. Repository work only: nothing below is applied or deployed to the live project.
+
+- Map library comes from the installed package and loads with the Explore tab; other tabs and dialogs also load when first opened. Both unpkg tags and two unused worker copies are gone.
+- Basemap is OpenFreeMap (free, no key) instead of CARTO. If tiles cannot be reached the map keeps the places on a plain background, says so, and offers Retry; the list stays.
+- Places are one clustered source. The map asks for its visible area when it stops moving and cancels the older request. The nearby list keeps nearest-first with no radius. Both are capped at 200.
+- New unapplied migration `20261224140000_places_in_view.sql` (`vq_places_page`, one index). Measured on the throwaway database with 50,000 places: p95 about 60 ms.
+- `nearby-places` reads through that function instead of the whole table, limits one client to 120 requests a minute per instance, and restricts browsers to `ALLOWED_ORIGINS` when that variable is set.
+- Map moved above the Add a Place card and VibeFlash board so it is on the first phone screen.
+- Imported reference files moved from `public/assets/aistudio` to `reference/aistudio`, so the site no longer serves them. The one image the app uses is now in `public/assets/drift`. Git history still holds them.
+
+Release order (each step needs the owner's approval): apply the migration, then deploy `nearby-places`, then the app. The new function fails without the migration.
+
+Checked in headless Chromium at 320 and 390px with stubbed data and tiles: placement, no sideways scroll, clustering, cluster zoom, new area request, no-tiles notice, light theme. Not checked: real OpenFreeMap tiles (blocked in the build environment), a real phone, 2,000 points (a response carries at most 200), the Edge Function running on Supabase.
+
+Still open: `ALLOWED_ORIGINS` needs the production address; a Flash on Home for a place outside the nearest 200 will not find its card; the main bundle is still about 570 kB.

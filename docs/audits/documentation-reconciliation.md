@@ -6,10 +6,10 @@
 
 | Governing file | Full source preserved in Git history | Policy |
 |---|---|---|
-| `Master Plan.md` | `public/assets/aistudio/Paste_November_05__2026_-_2_00PM_1f2cfcca` | Full imported baseline, with VQULTIMATE identity notice |
-| `Requirements.md` | `public/assets/aistudio/Paste_November_05__2026_-_2_00PM_b3bff665` | Full imported baseline, with VQULTIMATE identity notice |
-| `Database.md` | `public/assets/aistudio/Paste_November_05__2026_-_2_01PM_39fa6f88` | Full imported baseline, with VQULTIMATE identity notice |
-| `structure.md` | `public/assets/aistudio/Paste_November_05__2026_-_2_01PM_6ffd0ac1` | Full imported baseline, with VQULTIMATE identity notice |
+| `Master Plan.md` | `reference/aistudio/Paste_November_05__2026_-_2_00PM_1f2cfcca` | Full imported baseline, with VQULTIMATE identity notice |
+| `Requirements.md` | `reference/aistudio/Paste_November_05__2026_-_2_00PM_b3bff665` | Full imported baseline, with VQULTIMATE identity notice |
+| `Database.md` | `reference/aistudio/Paste_November_05__2026_-_2_01PM_39fa6f88` | Full imported baseline, with VQULTIMATE identity notice |
+| `structure.md` | `reference/aistudio/Paste_November_05__2026_-_2_01PM_6ffd0ac1` | Full imported baseline, with VQULTIMATE identity notice |
 
 The 2026-11-06 Share/social correction from the current root `Master Plan.md` was integrated into the full Master Plan and retained as an explicitly dated amendment. The short root Requirements, Structure, and Database summaries did not replace their full original governing baselines; the full content is restored here.
 

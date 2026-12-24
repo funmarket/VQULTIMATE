@@ -75,7 +75,7 @@ test('retiring paid venue API preserves leisure-classification and D03 contracts
   for (const token of ['GOOGLE_PLACES_API_KEY', 'maps.googleapis.com', 'queryGooglePlacesTextSearch']) assert.ok(!edgeContent.includes(token), 'Paid API removed: ' + token);
   // The only network call left is to our own place catalog.
   assert.equal(edgeContent.split('fetch(').length - 1, 1);
-  assert.match(edgeContent, /new URL\(`\$\{supabaseUrl\.replace\(\/\\\/\$\/, ''\)\}\/rest\/v1\/places`\)/);
+  assert.match(edgeContent, /\/rest\/v1\/rpc\/vq_places_page`/);
   // Discovery now reads the community catalog instead of answering 'unavailable'.
   assert.doesNotMatch(edgeContent, /VENUE_DISCOVERY_UNAVAILABLE/);
   assert.match(edgeContent, /Community place catalog/);
