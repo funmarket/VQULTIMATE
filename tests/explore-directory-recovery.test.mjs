@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const gallery = readFileSync(new URL('../src/domains/d07_trails/gallery.ts', import.meta.url), 'utf8');
+const gallery = readFileSync(new URL('../src/domains/d06_trails/gallery.ts', import.meta.url), 'utf8');
 const explore = readFileSync(new URL('../src/components/ExploreTab.tsx', import.meta.url), 'utf8');
 
 test('existing Trails survive a missing or incomplete gallery schema', () => {

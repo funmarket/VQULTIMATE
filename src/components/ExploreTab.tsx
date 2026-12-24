@@ -18,7 +18,7 @@ import {
   CulturalTrail,
   VibeGuardian,
   TrailWaypoint
-} from '../domains/d07_trails';
+} from '../domains/d06_trails';
 import { UserProfile } from '../domains/d01_auth';
 import { supabase } from '../lib/supabase';
 import { TrailDetailModal } from './TrailDetailModal';

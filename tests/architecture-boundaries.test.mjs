@@ -11,10 +11,10 @@ const domainOf = path => path.match(/^src\/domains\/([^/]+)\//)?.[1] ?? null;
 
 // Reads across a boundary that exist today: "table reader".
 const ALLOWED_READS = new Set([
-  'profiles d01_auth', 'profiles d06_purse', 'profiles d07_guardians', 'profiles d07_trails',
-  'vibe_trails d08_tours', 'vq_admin_assignments d07_trails',
+  'profiles d01_auth', 'profiles d06_purse', 'profiles d07_guardians', 'profiles d06_trails',
+  'vibe_trails d08_tours', 'vq_admin_assignments d06_trails',
 ]);
-const PRIMARY_READER = { profiles: 'd02_profiles', vibe_trails: 'd07_trails', vq_admin_assignments: 'd01_auth' };
+const PRIMARY_READER = { profiles: 'd02_profiles', vibe_trails: 'd06_trails', vq_admin_assignments: 'd01_auth' };
 // Shared upload bucket; each domain has its own folder inside it.
 const SHARED_BUCKETS = new Set(['media', 'vibe-media']);
 // Live subscriptions still opened inside components.

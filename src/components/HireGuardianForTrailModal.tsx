@@ -2,8 +2,8 @@ import React from 'react';
 import { Avatar } from './Avatar';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Shield, Star, Award, DollarSign, Camera, MessageSquare, ArrowRight, Compass } from 'lucide-react';
-import type { VibeGuardian, CommunityTrail } from '../domains/d07_trails';
-import { isGuardianFresh } from '../domains/d07_trails';
+import type { VibeGuardian, CommunityTrail } from '../domains/d06_trails';
+import { isGuardianFresh } from '../domains/d06_trails';
 
 interface HireGuardianForTrailModalProps {
   trail: CommunityTrail | null;

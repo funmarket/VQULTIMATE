@@ -1,7 +1,7 @@
 import { Avatar } from '../Avatar';
 import React, { useState } from 'react';
 import { Sparkles, MapPin, Shield, Clock, Plus, Camera, Handshake, MessageCircle } from 'lucide-react';
-import { CommunityTrail, VibeGuardian, isGuardianFresh, countExpiredGuardians } from '../../domains/d07_trails';
+import { CommunityTrail, VibeGuardian, isGuardianFresh, countExpiredGuardians } from '../../domains/d06_trails';
 import { UserProfile } from '../../domains/d01_auth';
 import { askForAccount } from '../../domains/d01_auth';
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Calendar, Clock, Users, Send, Shield, CheckCircle2 } from 'lucide-react';
-import type { CommunityTrail } from '../domains/d07_trails';
+import type { CommunityTrail } from '../domains/d06_trails';
 import { requestTourReservation } from '../domains/d08_tours';
 import { askForAccount } from '../domains/d01_auth';
 

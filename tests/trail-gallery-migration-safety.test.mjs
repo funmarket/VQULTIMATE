@@ -7,7 +7,7 @@ const sql = readFileSync(
   'utf8'
 );
 const gallerySource = readFileSync(
-  new URL('../src/domains/d07_trails/gallery.ts', import.meta.url),
+  new URL('../src/domains/d06_trails/gallery.ts', import.meta.url),
   'utf8'
 );
 
