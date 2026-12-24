@@ -362,6 +362,35 @@
     "photoSearching": "جارٍ البحث عن صور…",
     "photoNone": "لم نجد صورًا حرة."
   },
+  "placeDetail": {
+    "communitySpot": "مكان من المجتمع",
+    "distance": "على بُعد {{km}} كم منك.",
+    "source": "أضافه المجتمع.",
+    "distanceUnknown": "المسافة غير معروفة، يجب أن تكون ضمن 33 م",
+    "mayor": "العمدة",
+    "loading": "جارٍ التحميل…",
+    "failed": "تعذّر تحميل العمدة. حاول لاحقًا.",
+    "noMayor": "لا عمدة بعد",
+    "noMayorHint": "أول تسجيل حضور هنا يفوز بالتاج.",
+    "unnamed": "مستكشف",
+    "mayorPoints": "نقاط العمدة: {{points}} · تسجيلات الحضور هنا: {{checkins}}",
+    "badges": "شارات يمكنك كسبها",
+    "earned": "حصلت عليها",
+    "badge": {
+      "caffeine_fiend": "عاشق القهوة",
+      "gourmet_scout": "كشّاف المذاق",
+      "night_mayor": "عمدة الليل",
+      "culture_vulture": "عاشق الثقافة",
+      "vibe_vanguard": "طليعة Vibe"
+    },
+    "badgeRule": {
+      "caffeine_fiend": "تسجيلات حضور الطعام: {{target}}",
+      "gourmet_scout": "تسجيلات حضور الطعام: {{target}}",
+      "night_mayor": "تسجيلات حضور Night Owl: {{target}}",
+      "culture_vulture": "تسجيلات حضور الفن والثقافة والأماكن: {{target}}",
+      "vibe_vanguard": "أماكن مختلفة: {{target}}"
+    }
+  },
   "placeRating": {
     "rate": "قيّم هذا المكان",
     "yours": "تقييمك",

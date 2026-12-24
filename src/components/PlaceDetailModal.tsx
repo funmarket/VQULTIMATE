@@ -97,7 +97,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                   onValidate={handleVibeValidateClick}
                 />
               )}
-              {activeTab === 'mayor' && <MayorTab place={place} checkins={detail.checkins} onClose={onClose} />}
+              {activeTab === 'mayor' && <MayorTab place={place} user={user} checkins={detail.checkins} onClose={onClose} />}
               {activeTab === 'meetups' && (
                 <MeetupsTab
                   place={place}

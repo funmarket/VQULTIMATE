@@ -259,3 +259,16 @@ The Home cards show real check-ins instead of a sample "vibe rating", and the fa
 Google's terms forbid copying its ratings and photos, and showing Places data with a map that is not Google's. The place page links to Google Maps instead.
 The one allowed way to show them inside the app is Google's own Places UI Kit card, which needs a Google key.
 Still sample numbers in the live table: `ai_match_score`, shown as "Vibe Match".
+
+## Place details show only measured things
+
+- Mayor and badges come from `rpc_get_venue_mayor_and_badges` (`fetchPlaceStanding`). The old reader expected field names the function never sent. No mayor, loading and failure each say so.
+- The stored match score was the same for every visitor and hid the real calculation; it is no longer read. The reasons without data say that ("No search history yet"); their points did not change.
+- The table fills in 4.5 stars and 25 reviews when nobody rated a place. That exact pair now shows as not rated.
+- With location off, distance was measured from the middle of the map. It is now left out, and the check-in button says the distance is unknown.
+- "Legendary Spot" only shows for places marked so in the database; the others say "Community spot".
+
+Open: the other ratings in the table have no recorded source. The Explore cards call the first two places LEGENDARY and the rest RARE by position.
+`rpc_get_venue_mayor_and_badges` answers for any user id it is given, so check-in totals of others can be read; fixing it needs a migration.
+
+Lesson: a column default that looks like data becomes fake data on screen. Defaults for measured values should be null.

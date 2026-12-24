@@ -358,6 +358,35 @@
     "photoSearching": "Looking for photos…",
     "photoNone": "No free photo found."
   },
+  "placeDetail": {
+    "communitySpot": "Community spot",
+    "distance": "Located {{km}} km from your position.",
+    "source": "Added by the community.",
+    "distanceUnknown": "Distance unknown, must be within 33m",
+    "mayor": "Mayor",
+    "loading": "Loading…",
+    "failed": "Could not load the mayor. Try again later.",
+    "noMayor": "No mayor yet",
+    "noMayorHint": "The first check-in here takes the crown.",
+    "unnamed": "Explorer",
+    "mayorPoints": "Mayor points: {{points}} · Check-ins here: {{checkins}}",
+    "badges": "Badges you can earn",
+    "earned": "Earned",
+    "badge": {
+      "caffeine_fiend": "Caffeine Fiend",
+      "gourmet_scout": "Gourmet Scout",
+      "night_mayor": "Night Mayor",
+      "culture_vulture": "Culture Vulture",
+      "vibe_vanguard": "Vibe Vanguard"
+    },
+    "badgeRule": {
+      "caffeine_fiend": "Food check-ins: {{target}}",
+      "gourmet_scout": "Food check-ins: {{target}}",
+      "night_mayor": "Night Owl check-ins: {{target}}",
+      "culture_vulture": "Art, culture or spot check-ins: {{target}}",
+      "vibe_vanguard": "Different places: {{target}}"
+    }
+  },
   "placeRating": {
     "rate": "Rate this place",
     "yours": "Your rating",

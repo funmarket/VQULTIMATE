@@ -54,7 +54,9 @@ export async function fetchPlacesInView(
     lat: (bounds.minLat + bounds.maxLat) / 2,
     lng: bounds.minLng <= bounds.maxLng ? (bounds.minLng + bounds.maxLng) / 2 : bounds.minLng
   };
-  return loadPlaces(origin ?? center, category, bounds, signal);
+  const result = await loadPlaces(origin ?? center, category, bounds, signal);
+  // Measured from the middle of the map, so not how far the person is.
+  return origin ? result : { ...result, places: result.places.map(place => ({ ...place, distance_meters: undefined, distance_km: undefined })) };
 }
 
 async function loadPlaces(
@@ -93,7 +95,7 @@ async function loadPlaces(
 
   const confirmed = FRESHNESS && placeIds.length > 0 ? await fetchConfirmedDates(placeIds, signal) : null;
 
-  const places: VibePlace[] = data.places.map((p: any) => {
+  const places: VibePlace[] = data.places.map(({ ai_match_score: _sameForEveryone, ...p }: any) => {
     const dist =
       typeof p.distance_meters === 'number'
         ? p.distance_meters

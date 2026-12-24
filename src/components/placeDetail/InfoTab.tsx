@@ -17,12 +17,7 @@ export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidat
   const [rated, setRated] = useState<PlaceRating | null>(null);
   const rating = rated ? rated.rating : place.rating;
   const reviews = rated ? rated.reviews_count : place.reviews_count;
-  const distanceDisplay =
-    place.distance_km !== undefined
-      ? `${place.distance_km} km`
-      : place.distance_meters !== undefined
-      ? `${(place.distance_meters / 1000).toFixed(2)} km`
-      : 'Unknown distance';
+  const distanceKm = place.distance_km ?? (place.distance_meters !== undefined ? Number((place.distance_meters / 1000).toFixed(2)) : undefined);
 
   return (
     <div className="space-y-4 pt-1">
@@ -74,7 +69,7 @@ export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidat
           </span>
         </div>
         <p className="text-xs text-[#65676B] dark:text-neutral-400 leading-relaxed pl-6">
-          {distanceDisplay !== 'Unknown distance' ? `Located ${distanceDisplay} from your position.` : ''}
+          {distanceKm !== undefined && `${t('placeDetail.distance', { km: distanceKm })} `}{t('placeDetail.source')}
         </p>
         {/* Google's own ratings and photos may only be shown by Google, so this opens its page. */}
         <a

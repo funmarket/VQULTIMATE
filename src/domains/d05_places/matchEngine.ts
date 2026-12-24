@@ -63,7 +63,7 @@ export function computeAiVibeMatch(
     // User has interests, but no direct keyword hit for this place
     totalScore += 12;
     breakdown.push({
-      label: 'Interest Alignment (Curated District Sync)',
+      label: 'No shared interest found',
       delta: '+12%',
       points: 12
     });
@@ -71,7 +71,7 @@ export function computeAiVibeMatch(
     // Unauthenticated or profile without interests configured
     totalScore += 10;
     breakdown.push({
-      label: 'Interest Alignment (Baseline Discovery)',
+      label: 'No interests in your profile yet',
       delta: '+10%',
       points: 10
     });
@@ -118,7 +118,7 @@ export function computeAiVibeMatch(
     habitPoints = 8;
     totalScore += habitPoints;
     breakdown.push({
-      label: 'Stable Base Signal',
+      label: 'No search history yet',
       delta: '+8%',
       points: habitPoints
     });
@@ -126,7 +126,7 @@ export function computeAiVibeMatch(
 
   // 3. FACTOR 3: Proximity & Local District Sync (Max 20 pts)
   let proximityPoints = 6;
-  let proximityLabel = 'Local City Orbit';
+  let proximityLabel = 'Distance unknown';
   const distKm = place.distance_km ?? (place.distance_meters !== undefined ? place.distance_meters / 1000 : undefined);
 
   if (distKm !== undefined) {
@@ -168,7 +168,7 @@ export function computeAiVibeMatch(
 
   totalScore += crowdPoints;
   breakdown.push({
-    label: rating ? `Community Quality Rating (★${rating.toFixed(1)})` : 'No ratings yet',
+    label: rating ? `Community Quality Rating (★${rating.toFixed(1)})` : 'Not rated yet',
     delta: `+${crowdPoints}%`,
     points: crowdPoints
   });

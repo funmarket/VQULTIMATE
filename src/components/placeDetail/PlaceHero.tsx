@@ -1,4 +1,5 @@
 import { Coffee, Compass, Landmark, Moon, Rocket, Utensils, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { VibePlace } from '../../domains/d05_places';
 
 /**
@@ -53,6 +54,7 @@ export function PlaceHero({ place, promoted, onClose }: { place: VibePlace; prom
 }
 
 export function PlaceTitle({ place }: { place: VibePlace }) {
+  const { t } = useTranslation();
   return (
     <div>
       <div className="flex items-center gap-2 mb-1.5">
@@ -60,7 +62,7 @@ export function PlaceTitle({ place }: { place: VibePlace }) {
           {getCategoryIcon(place.category)}
         </span>
         <span className="px-2.5 py-0.5 rounded-md bg-[#E7F3FF] dark:bg-[#13233c] text-[#075CE5] dark:text-[#60a5fa] border border-[#0866FF]/20 dark:border-[#2563eb]/40 font-extrabold text-xs tracking-wider uppercase">
-          LEGENDARY SPOT
+          {place.is_legendary ? 'LEGENDARY SPOT' : t('placeDetail.communitySpot')}
         </span>
       </div>
       <h2 className="text-2xl font-black text-[#050505] dark:text-white tracking-tight leading-tight">
