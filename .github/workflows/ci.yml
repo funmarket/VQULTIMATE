@@ -21,3 +21,24 @@ jobs:
       - run: bun run typecheck
       - run: bun run test
       - run: bun run build
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 12
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: ci-only
+      PGDATABASE: ci
+    steps:
+      - uses: actions/checkout@v4
+      - run: createdb ci
+      - run: bash tests/db/run.sh

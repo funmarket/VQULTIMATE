@@ -219,29 +219,6 @@ export async function fetchUserProfileCheckinStats(userId: string): Promise<User
   return getUserExplorationStatus(userId);
 }
 
-export async function recordUserProfileCheckin(
-  userId: string,
-  placeId: string,
-  placeName: string,
-  category = 'Spots',
-  hasReceipt = false,
-  receiptUrl?: string,
-  distanceMeters = 10
-): Promise<void> {
-  if (!userId || !placeId) return;
-  await supabase.rpc('rpc_submit_checkin_and_validation', {
-    p_place_id: placeId,
-    p_place_name: placeName,
-    p_category: category,
-    p_distance_meters: Math.min(33, Math.round(distanceMeters)),
-    p_busyness: 'Moderate',
-    p_vibe_rating: 4,
-    p_comment: hasReceipt ? 'Verified LiveCheck Receipt' : 'Verified 33m Check-in',
-    p_has_receipt_photo: hasReceipt,
-    p_receipt_photo_url: receiptUrl || null,
-  });
-}
-
 export async function processLiveCheckReceiptVerification(params: {
   userId: string;
   placeId: string;
@@ -303,33 +280,29 @@ export async function processLiveCheckReceiptVerification(params: {
     }
   }
 
+  const coords = params.userCoords;
+  if (!coords) {
+    return { success: false, vqEarned: 0, confidenceBoost: 0, error: 'Turn on location so we can confirm you are here.' };
+  }
   const { data: rpcData, error: rpcError } = await supabase.rpc('rpc_submit_checkin_and_validation', {
     p_place_id: params.placeId,
-    p_place_name: placeName,
-    p_category: placeCategory,
-    p_distance_meters: Math.round(distanceMeters),
-    p_busyness: 'Moderate',
-    p_vibe_rating: 5,
+    p_lat: coords.latitude,
+    p_lng: coords.longitude,
+    p_verdict: 'yes',
     p_comment: 'Verified LiveCheck Receipt Photo',
-    p_has_receipt_photo: true,
-    p_receipt_photo_url: receiptUrl || null,
+    p_receipt_url: receiptUrl || null,
   });
 
-  if (rpcError) {
-    return {
-      success: false,
-      vqEarned: 0,
-      confidenceBoost: 0,
-      error: rpcError.message,
-    };
+  if (rpcError || !rpcData?.success) {
+    return { success: false, vqEarned: 0, confidenceBoost: 0, error: rpcError?.message || rpcData?.error || 'LiveCheck verification failed.' };
   }
 
   return {
     success: true,
-    vqEarned: Number(rpcData?.vq_rewarded || 500),
-    confidenceBoost: 15,
-    newConfidence: Number(rpcData?.resulting_confidence || 88),
+    vqEarned: Number(rpcData.vq_earned || 0),
+    confidenceBoost: Number(rpcData.confidence_delta || 0),
+    newConfidence: Number(rpcData.new_confidence),
     receiptUrl,
-    checkinId: rpcData?.checkin_id,
+    checkinId: rpcData.checkin_id,
   };
 }

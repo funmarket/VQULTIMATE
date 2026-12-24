@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Rebuild the structure in an EMPTY throwaway database (PGHOST etc. select it) and test the migrations.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+run() { psql -X -q -v ON_ERROR_STOP=1 "$@"; }
+run -f tests/db/stubs.sql
+run -f supabase/baseline/schema.sql
+run -f supabase/migrations/20261224120000_server_side_identity.sql
+run -At -f tests/db/server_side_identity.sql

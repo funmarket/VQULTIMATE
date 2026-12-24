@@ -112,7 +112,7 @@ export async function createOrFundPromotion(payload: {
   totalVqFunded: number;
   rewardPerCheckin: number;
 }): Promise<{ success: boolean; promotion?: PlacePromotion; error?: string }> {
-  const { placeId, placeTitle, sponsorUserId, totalVqFunded, rewardPerCheckin } = payload;
+  const { placeId, totalVqFunded, rewardPerCheckin } = payload;
 
   if (totalVqFunded <= 0 || rewardPerCheckin <= 0) {
     return { success: false, error: 'Funded amount and reward per check-in must be greater than zero.' };
@@ -124,8 +124,6 @@ export async function createOrFundPromotion(payload: {
 
   const { data, error } = await supabase.rpc('rpc_fund_place_promotion', {
     p_place_id: placeId,
-    p_place_title: placeTitle,
-    p_sponsor_user_id: sponsorUserId,
     p_vq_amount: totalVqFunded,
     p_reward_per_checkin: rewardPerCheckin
   });

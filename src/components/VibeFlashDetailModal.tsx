@@ -39,6 +39,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
   const streamRef = React.useRef<MediaStream | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [successClaimed, setSuccessClaimed] = useState(false);
+  const [earnedVq, setEarnedVq] = useState(0);
 
   useEffect(() => {
     if (user && flash) {
@@ -150,7 +151,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
     const prox = await checkPlaceProximity(flash.lat, flash.lng);
     if (!prox.isWithin33m || prox.distanceMeters === null) {
       setCapturing(false);
-      setGpsError(`You are ${prox.distanceMeters ?? '?'}m away. Must be within 33m to claim VQ hunt reward.`);
+      setGpsError(`You are ${prox.distanceMeters ?? '?'}m away. Must be within 33m to check in.`);
       return;
     }
 
@@ -169,8 +170,9 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
       return;
     }
 
+    setEarnedVq(res.vqEarned);
     setSuccessClaimed(true);
-    if (onToast) onToast(`🎯 +${res.vqEarned} VQ Hunt Reward Claimed via LiveCheck!`);
+    if (onToast) onToast(res.vqEarned > 0 ? `🎯 +${res.vqEarned} VQ earned via LiveCheck!` : '🎯 Arrival verified');
   };
 
   return (
@@ -221,8 +223,8 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
           {successClaimed && (
             <div className="p-4 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200 rounded-2xl text-center space-y-1">
               <CheckCircle2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto" />
-              <div className="font-black text-sm">LiveCheck Verified & Reward Claimed!</div>
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-300/80">+500 VQ credited to your Purse.</p>
+              <div className="font-black text-sm">LiveCheck Verified!</div>
+              <p className="text-[11px] text-emerald-700 dark:text-emerald-300/80">{earnedVq > 0 ? `+${earnedVq} VQ credited to your Purse.` : 'Arrival recorded. This venue has no sponsor reward right now.'}</p>
             </div>
           )}
 
@@ -286,7 +288,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
                 <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span>VQ Hunt & Arrival (≤33m)</span>
               </span>
-              <span className="font-mono text-amber-700 dark:text-amber-300 font-bold">+500 VQ Reward</span>
+              <span className="font-mono text-amber-700 dark:text-amber-300 font-bold">Sponsor reward</span>
             </div>
 
             {!proximityStatus ? (
@@ -310,13 +312,13 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
                     className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black uppercase tracking-wider transition cursor-pointer shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2"
                   >
                     <Camera className="w-4 h-4" />
-                    <span>📸 Capture LiveCheck Receipt for +500 VQ</span>
+                    <span>📸 Capture LiveCheck Receipt</span>
                   </button>
                 )}
               </div>
             ) : (
               <div className="p-2.5 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 font-semibold text-center">
-                🔴 Outside 33m Zone ({proximityStatus.distance}m away). Move within 33 meters of {flash.venue_name} to claim hunt reward.
+                🔴 Outside 33m Zone ({proximityStatus.distance}m away). Move within 33 meters of {flash.venue_name} to check in.
               </div>
             )}
           </div>
@@ -349,7 +351,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
                   disabled={capturing}
                   className="w-full py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-black uppercase tracking-wider text-xs transition cursor-pointer shadow-lg shadow-emerald-500/30 disabled:opacity-50"
                 >
-                  {capturing ? 'Verifying Receipt...' : '📸 Snap Live Receipt & Claim +500 VQ'}
+                  {capturing ? 'Verifying Receipt...' : '📸 Snap Live Receipt'}
                 </button>
               </div>
             </div>

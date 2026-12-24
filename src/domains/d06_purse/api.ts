@@ -7,40 +7,19 @@ export interface VQTransactionHistory {
   error: string | null;
 }
 
+// null means "could not load": never show an invented balance.
 export async function fetchVqAccount(userId: string): Promise<VqAccount | null> {
   try {
     const authUuid = await resolveAuthUuid(userId);
-    if (!authUuid) {
-      return {
-        user_id: userId,
-        available_balance: 1000,
-        locked_balance: 0,
-        updated_at: new Date().toISOString()
-      };
-    }
-
+    if (!authUuid) return null;
     const { data, error } = await supabase
       .from('vq_accounts')
       .select('*')
       .eq('user_id', authUuid)
       .maybeSingle();
-
-    if (error || !data) {
-      return {
-        user_id: authUuid,
-        available_balance: 1000,
-        locked_balance: 0,
-        updated_at: new Date().toISOString()
-      };
-    }
-    return data as VqAccount;
+    return error ? null : (data as VqAccount | null);
   } catch {
-    return {
-      user_id: userId,
-      available_balance: 1000,
-      locked_balance: 0,
-      updated_at: new Date().toISOString()
-    };
+    return null;
   }
 }
 
@@ -58,12 +37,12 @@ export async function fetchUserTransactions(userId: string): Promise<VQTransacti
       .order('created_at', { ascending: false });
 
     if (error) {
-      return { transactions: [], error: null };
+      return { transactions: [], error: 'Could not load your transactions.' };
     }
 
     return { transactions: (data || []) as VQTransaction[], error: null };
   } catch {
-    return { transactions: [], error: null };
+    return { transactions: [], error: 'Could not load your transactions.' };
   }
 }
 

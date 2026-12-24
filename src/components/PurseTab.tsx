@@ -9,7 +9,7 @@ interface PurseTabProps {
 
 export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
   const [transactions, setTransactions] = useState<VQTransaction[]>([]);
-  const [accountBalance, setAccountBalance] = useState<number>(user?.vq_balance ?? 1000);
+  const [accountBalance, setAccountBalance] = useState<number | null>(null);
   const [lockedBalance, setLockedBalance] = useState<number>(0);
   const [isProvisioned, setIsProvisioned] = useState<boolean>(true);
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -42,15 +42,9 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
     setHistoryError(null);
 
     const acct = await fetchVqAccount(user.id);
-    if (acct) {
-      setAccountBalance(Number(acct.available_balance));
-      setLockedBalance(Number(acct.locked_balance));
-      setIsProvisioned(true);
-    } else {
-      setAccountBalance(user?.vq_balance ?? 1000);
-      setLockedBalance(0);
-      setIsProvisioned(true);
-    }
+    setAccountBalance(acct ? Number(acct.available_balance) : null);
+    setLockedBalance(acct ? Number(acct.locked_balance) : 0);
+    setIsProvisioned(Boolean(acct));
 
     const res = await fetchUserTransactions(user.id);
     setTransactions(res.transactions);
@@ -137,10 +131,10 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
           <div>
             <p className="text-xs text-[#65676B] dark:text-neutral-400">Total VQ Token Balance</p>
             <h1 className="text-4xl font-black tracking-tight text-[#050505] dark:text-amber-300 mt-1 tabular-nums">
-              {accountBalance} <span className="text-lg font-normal text-[#65676B] dark:text-neutral-400">VQ</span>
+              {accountBalance ?? '—'} <span className="text-lg font-normal text-[#65676B] dark:text-neutral-400">VQ</span>
             </h1>
-            {!isProvisioned && (
-              <p className="text-[11px] text-red-600 dark:text-red-400 mt-1">No vq_accounts record found for this user account. Signup reward provisioning required.</p>
+            {!loading && !isProvisioned && (
+              <p className="text-[11px] text-red-600 dark:text-red-400 mt-1">Your balance could not be loaded. Check your connection and reopen the Purse.</p>
             )}
             {lockedBalance > 0 && (
               <p className="text-[11px] text-[#65676B] dark:text-neutral-400 mt-1">Locked (Staked/Pending): {lockedBalance} VQ</p>

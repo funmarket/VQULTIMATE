@@ -71,3 +71,11 @@ This is an **approved desired experience**, not a claim that a server-side resol
 - Four contract tests updated to match changes already on `main` (light theme classes, nav reset dependency, community place catalog replacing the fixed 23 km scope). Local result: 89/89.
 - Live database structure saved in `supabase/baseline/schema.sql` (checksum-verified, replayed locally: 58 tables, 111 policies). No live database change; nothing merged or deployed.
 - Product Owner direction: use only free services.
+
+## 2026-12-24 — Broken flows (branch `hardening/step-2-broken-flows`)
+
+- Migration `20261224120000_server_side_identity.sql` (NOT applied to live): check-in, promotion funding and both RSVPs take the user from the session; distance is measured server-side; check-in rewards come only from a sponsor's funded pool.
+- The unfunded hunt claim function is removed by that migration.
+- App updated to match; invented balances and fixed "+500 VQ" hunt promises removed; app-wide error screen added.
+- Database test `tests/db/run.sh` runs in CI against a rebuild of the baseline.
+- The app change and the migration must ship together.

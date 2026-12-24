@@ -169,9 +169,8 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
         type: selectedResponse,
         message: selectedResponse === 'yes' ? 'Presence Verified!' : 'Situation Report Recorded',
         subtext:
-          selectedResponse === 'yes'
-            ? `Confidence +15% applied • +${pointsAwarded} PTS credited to your VQ Purse.`
-            : `Confidence -25% applied • +${pointsAwarded} PTS credited to your VQ Purse.`,
+          `Confidence ${selectedResponse === 'yes' ? '+15' : '-25'}% applied` +
+          (pointsAwarded > 0 ? ` • +${pointsAwarded} VQ added to your Purse.` : '.'),
         points: pointsAwarded,
         newConfidence: result.newConfidence
       });

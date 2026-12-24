@@ -29,7 +29,7 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
 }) => {
   const [totalPool, setTotalPool] = useState<number>(1000);
   const [rewardPerCheckin, setRewardPerCheckin] = useState<number>(100);
-  const [userBalance, setUserBalance] = useState<number>(user?.vq_balance ?? 1000);
+  const [userBalance, setUserBalance] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -43,7 +43,7 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
     }
   }, [isOpen, user?.id]);
 
-  const hasInsufficientBalance = userBalance < totalPool;
+  const hasInsufficientBalance = userBalance !== null && userBalance < totalPool;
   const estimatedCheckins = Math.floor(totalPool / (rewardPerCheckin || 1));
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -140,7 +140,7 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
             </div>
             <div className="text-right">
               <span className="text-sm font-black text-amber-700 dark:text-amber-300 font-mono">
-                {userBalance.toLocaleString()} VQ
+                {userBalance === null ? '—' : `${userBalance.toLocaleString()} VQ`}
               </span>
             </div>
           </div>
@@ -149,7 +149,7 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
             <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/40 p-3.5 flex items-center justify-between text-xs text-rose-700 dark:text-rose-200">
               <div className="flex items-center space-x-2">
                 <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                <span>Need {totalPool - userBalance} more VQ to fund this pool.</span>
+                <span>Need {totalPool - (userBalance ?? 0)} more VQ to fund this pool.</span>
               </div>
               <button
                 type="button"

@@ -171,7 +171,7 @@ export async function createPlaceMeetup(
 export async function toggleMeetupRsvp(
   meetupId: string,
   _userId: string,
-  userHandle = '@VibeExplorer'
+  _userHandle?: string
 ): Promise<{
   success: boolean;
   isAttending: boolean;
@@ -180,19 +180,17 @@ export async function toggleMeetupRsvp(
   error?: string;
 }> {
   try {
-    const cleanHandle = userHandle.startsWith('@') ? userHandle : `@${userHandle}`;
     const { data, error } = await supabase.rpc('rpc_toggle_meetup_rsvp', {
       p_meetup_id: meetupId,
-      p_user_handle: cleanHandle,
     });
 
-    if (error) {
+    if (error || !data?.success) {
       return {
         success: false,
         isAttending: false,
         attendeesCount: 0,
         attendeeCount: 0,
-        error: error.message,
+        error: error?.message || data?.error,
       };
     }
 
@@ -200,7 +198,7 @@ export async function toggleMeetupRsvp(
     emitMeetupsUpdated();
     return {
       success: true,
-      isAttending: data?.action === 'joined',
+      isAttending: Boolean(data.is_attending),
       attendeesCount: count,
       attendeeCount: count,
     };

@@ -1,3 +1,4 @@
+import { acquireHighAccuracyPosition } from './presenceVerifier';
 /**
  * Waze-Style Community Vibe Validation Domain API
  * Server-authoritative Supabase implementation via place_validations and rpc_submit_checkin_and_validation.
@@ -164,14 +165,7 @@ export async function submitProximityValidation(
 ): Promise<ProximityValidationResult> {
   const {
     placeId,
-    placeTitle,
     placeRating = 4.0,
-    placeCategory = 'Spots',
-    placeLat = 36.8065,
-    placeLng = 10.1815,
-    userId,
-    userName = 'Explorer',
-    userAvatar,
     userLat,
     userLng,
     response,
@@ -197,26 +191,33 @@ export async function submitProximityValidation(
     };
   }
 
-  const effectiveUserLat = userLat ?? placeLat;
-  const effectiveUserLng = userLng ?? placeLng;
+  // Never substitute the venue's own position: that would fake presence.
+  let coords = userLat != null && userLng != null ? { latitude: userLat, longitude: userLng } : null;
+  if (!coords) {
+    try {
+      coords = (await acquireHighAccuracyPosition()).coords;
+    } catch {
+      return {
+        success: false,
+        response,
+        confidenceChange: 0,
+        newConfidence: currentSummary.averageConfidence,
+        newConfirmationsCount: currentSummary.count,
+        rewardPoints: 0,
+        streak: userStreak,
+        error: 'Turn on location so we can confirm you are at this place.'
+      };
+    }
+  }
 
   const { data, error } = await supabase.rpc('rpc_submit_checkin_and_validation', {
     p_place_id: placeId,
-    p_place_title: placeTitle,
-    p_place_category: placeCategory,
-    p_place_lat: placeLat,
-    p_place_lng: placeLng,
-    p_user_id: userId,
-    p_user_name: userName,
-    p_user_avatar: userAvatar || null,
-    p_user_lat: effectiveUserLat,
-    p_user_lng: effectiveUserLng,
-    p_response: response,
-    p_vibe_tags: vibeTags,
-    p_change_tags: changeTags,
-    p_comment: comment?.trim() || null,
-    p_receipt_photo_url: receiptPhotoUrl || null,
-    p_baseline_confidence: baselineConfidence
+    p_lat: coords.latitude,
+    p_lng: coords.longitude,
+    p_verdict: response,
+    p_vibe_tags: response === 'yes' ? vibeTags : changeTags,
+    p_comment: comment?.trim() || '',
+    p_receipt_url: receiptPhotoUrl || null
   });
 
   if (error) {
@@ -258,39 +259,5 @@ export async function submitProximityValidation(
     newConfirmationsCount: newCount,
     rewardPoints,
     streak: response === 'yes' ? userStreak + 1 : userStreak
-  };
-}
-
-/**
- * Legacy compatibility wrapper for submitPlaceValidation.
- */
-export async function submitPlaceValidation(payload: {
-  placeId: string;
-  userId: string;
-  confidenceScore: number;
-  vibeTags: string[];
-  comment?: string;
-}): Promise<{
-  success: boolean;
-  newAverage: number;
-  newCount: number;
-  validation?: PlaceValidation;
-  error?: string;
-}> {
-  const res = await submitProximityValidation({
-    placeId: payload.placeId,
-    placeTitle: 'Spot',
-    userId: payload.userId,
-    response: payload.confidenceScore >= 50 ? 'yes' : 'no',
-    vibeTags: payload.vibeTags,
-    comment: payload.comment
-  });
-
-  return {
-    success: res.success,
-    newAverage: res.newConfidence ?? 85,
-    newCount: res.newConfirmationsCount,
-    validation: res.validation,
-    error: res.error
   };
 }

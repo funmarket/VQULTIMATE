@@ -250,22 +250,22 @@ export async function toggleVibeFlashRsvp(
       p_mode: mode,
     });
 
-    if (error) {
+    if (error || !data?.success) {
       return {
         success: false,
         isInterested: false,
         isGoing: false,
         interestedCount: 0,
         goingCount: 0,
-        error: error.message,
+        error: error?.message || data?.error,
       };
     }
 
     emitFlashesUpdated();
     return {
       success: true,
-      isInterested: mode === 'interested' && data?.mode === 'interested',
-      isGoing: mode === 'going' && data?.mode === 'going',
+      isInterested: data.status === 'interested',
+      isGoing: data.status === 'going',
       interestedCount: Number(data?.interested_count || 0),
       goingCount: Number(data?.going_count || 0),
     };
@@ -287,30 +287,6 @@ export async function toggleFlashInterested(flashId: string, userId: string) {
 
 export async function toggleFlashGoing(flashId: string, userId: string, userHandle?: string) {
   return toggleVibeFlashRsvp(flashId, userId, 'going', userHandle);
-}
-
-export async function claimVibeFlashHunt(
-  flashId: string,
-  distanceMeters: number
-): Promise<{ success: boolean; vqEarned: number; error?: string }> {
-  try {
-    const { data, error } = await supabase.rpc('rpc_claim_vibe_flash_bounty', {
-      p_flash_id: flashId.replace(/^meetup_/, ''),
-      p_distance_meters: Math.round(distanceMeters),
-    });
-
-    if (error) {
-      return { success: false, vqEarned: 0, error: error.message };
-    }
-
-    emitFlashesUpdated();
-    return {
-      success: true,
-      vqEarned: Number(data?.vq_rewarded || 25),
-    };
-  } catch (err: any) {
-    return { success: false, vqEarned: 0, error: err?.message };
-  }
 }
 
 export function subscribeToVibeFlashes(callback: () => void): () => void {
