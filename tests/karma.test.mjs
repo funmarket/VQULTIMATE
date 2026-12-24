@@ -5,7 +5,7 @@ const source = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 
 test('Vibe Karma appears only with the feature on', () => {
   assert.match(source('src/lib/features.ts'), /VITE_FEATURE_KARMA === 'on'/);
-  assert.match(source('src/components/PlaceDetailModal.tsx'), /KARMA && <PlaceKarma/);
+  assert.match(source('src/components/placeDetail/InfoTab.tsx'), /KARMA && <PlaceKarma/);
   assert.match(source('src/components/PurseTab.tsx'), /KARMA && user && <KarmaScore/);
   assert.match(source('src/components/VibeValidateModal.tsx'), /KARMA && !!successResult\.karma && passOnAllowed\(\)/);
 });

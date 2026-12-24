@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 test('PlaceDetailModal component satisfies reference visual and behavioral contracts', () => {
-  const modalPath = resolve('src/components/PlaceDetailModal.tsx');
-  const modalContent = readFileSync(modalPath, 'utf8');
+  const parts = readdirSync(resolve('src/components/placeDetail')).map(name => `src/components/placeDetail/${name}`);
+  const modalContent = ['src/components/PlaceDetailModal.tsx', ...parts].map(path => readFileSync(resolve(path), 'utf8')).join('\n');
 
   // 1. Accent border & styling
   assert.match(modalContent, /border-t-.*amber-400/, 'Must feature gold/amber upper accent border');
