@@ -34,7 +34,8 @@ test('PlaceDetailModal component satisfies reference visual and behavioral contr
   assert.match(modalContent, /#00e5a3|emerald-400|teal-400/, 'Vibe confidence must have bright cyan/teal styling');
   assert.doesNotMatch(modalContent, /OpenStreetMap/, 'Must not state location has been mapped on OpenStreetMap');
   assert.doesNotMatch(modalContent, /Verified by VibeQuest community nodes/, 'Must not include fake community nodes verification');
-  assert.match(modalContent, /Verified Google Places venue/, 'Must display verified Google Places venue status');
+  assert.doesNotMatch(modalContent, /Verified Google Places venue/, 'Places come from people, not from Google');
+  assert.match(modalContent, /google\.com\/maps\/search\/\?api=1/, 'Must link to the place on Google Maps');
 
   // 6. AI Vibe Match Score card
   assert.match(modalContent, /AI VIBE MATCH SCORE/, 'Must display AI VIBE MATCH SCORE banner');

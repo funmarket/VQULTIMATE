@@ -357,5 +357,14 @@
     "photoFind": "Find free photos",
     "photoSearching": "Looking for photos…",
     "photoNone": "No free photo found."
+  },
+  "placeRating": {
+    "rate": "Rate this place",
+    "yours": "Your rating",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars",
+    "saved": "Saved. Thank you.",
+    "failed": "Not saved. Try again.",
+    "google": "Photos and reviews on Google Maps"
   }
 }

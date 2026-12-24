@@ -240,7 +240,7 @@ Not tested: a real maps.app.goo.gl link that works. A share link without a city 
 
 Lesson: stubbed answers cannot show what real error pages look like. Try one dead link as well as good ones.
 
-Still large: ), GuardianDetailModal, HomeTab, ProfileModal, ProfileForm, CurateTrailModal, ExploreTab.
+Still large: GuardianDetailModal, ProfileModal, ProfileForm, CurateTrailModal, ExploreTab.
 
 ## Place details split into parts
 
@@ -250,3 +250,12 @@ No text, style or behaviour changed. Checked by running the old and new versions
 with and without a promotion and meetups, 231 snapshots, same page and same requests in all. The promote, check-in and meetup windows were stand-ins there; their files did not change.
 
 Lesson: compare a refactor with the old version, not with expectations, and wait until the page settles before each snapshot.
+
+## Real place ratings
+
+Every place showed a sample rating nobody gave. Now people rate a place with 1 to 5 stars, one rating each, and the database keeps the average
+(`20261224220000_real_place_ratings.sql`; undo with `supabase/rollback/real_place_ratings.sql`). Publish the app before the migration.
+The Home cards show real check-ins instead of a sample "vibe rating", and the false "Verified Google Places venue" line is gone.
+Google's terms forbid copying its ratings and photos, and showing Places data with a map that is not Google's. The place page links to Google Maps instead.
+The one allowed way to show them inside the app is Google's own Places UI Kit card, which needs a Google key.
+Still sample numbers in the live table: `ai_match_score`, shown as "Vibe Match".

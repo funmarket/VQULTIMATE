@@ -63,7 +63,7 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
               {shown.slice(0, visibleWaypointsCount).map((place, idx) => {
                 const tier = idx === 0 ? 'LEGENDARY' : idx === 1 ? 'LEGENDARY' : 'RARE';
                 const rating = place.rating !== undefined ? place.rating.toFixed(1) : undefined;
-                const googleReviewsCount = typeof place.reviews_count === 'number' ? place.reviews_count : undefined;
+                const reviewsCount = place.reviews_count || undefined;
                 const appCheckinsCount = typeof place.checkins_count === 'number' && place.checkins_count > 0 ? place.checkins_count : undefined;
                 const dynamicMatch = computeAiVibeMatch(place, user);
                 const matchScore = place.ai_match_score ?? dynamicMatch.score;
@@ -121,7 +121,7 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
                     <div className="pt-3 border-t border-[#E4E6EB] dark:border-neutral-800/80 flex items-center justify-between text-xs">
                       <span className="font-semibold text-[#075CE5] dark:text-teal-300">
                         {place.distance_km !== undefined ? `${place.distance_km} km` : 'Nearby'}
-                        {googleReviewsCount !== undefined ? ` • ${googleReviewsCount} reviews` : ''}
+                        {reviewsCount !== undefined ? ` • ${reviewsCount} review${reviewsCount === 1 ? '' : 's'}` : ''}
                         {appCheckinsCount !== undefined ? ` • ${appCheckinsCount} check-ins` : ''}
                       </span>
                       <div className="flex items-center space-x-2">

@@ -168,7 +168,7 @@ export function computeAiVibeMatch(
 
   totalScore += crowdPoints;
   breakdown.push({
-    label: rating ? `Community Quality Rating (★${rating.toFixed(1)})` : 'Verified Spot Signal',
+    label: rating ? `Community Quality Rating (★${rating.toFixed(1)})` : 'No ratings yet',
     delta: `+${crowdPoints}%`,
     points: crowdPoints
   });

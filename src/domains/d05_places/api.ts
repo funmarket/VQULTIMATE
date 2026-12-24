@@ -105,6 +105,7 @@ async function loadPlaces(
       ...p,
       distance_meters: dist,
       distance_km: Number((dist / 1000).toFixed(2)),
+      rating: typeof p.rating === 'number' ? p.rating : undefined,
       reviews_count: typeof p.reviews_count === 'number' ? p.reviews_count : undefined,
       is_promoted: activity?.reward != null,
       vq_reward: activity?.reward ?? undefined,

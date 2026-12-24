@@ -357,5 +357,15 @@
     "photoFind": "Chercher des photos libres",
     "photoSearching": "Recherche de photos…",
     "photoNone": "Aucune photo libre trouvée."
+  },
+  "placeRating": {
+    "rate": "Notez ce lieu",
+    "yours": "Votre note",
+    "stars_one": "{{count}} étoile",
+    "stars_many": "{{count}} étoiles",
+    "stars_other": "{{count}} étoiles",
+    "saved": "Enregistré. Merci.",
+    "failed": "Non enregistré. Réessayez.",
+    "google": "Photos et avis sur Google Maps"
   }
 }

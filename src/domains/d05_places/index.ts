@@ -27,3 +27,4 @@ export * from './publish';
 export * from './openingHours';
 export * from './freshness';
 export * from './category';
+export * from './ratings';

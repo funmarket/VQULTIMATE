@@ -361,5 +361,18 @@
     "photoFind": "ابحث عن صور حرة",
     "photoSearching": "جارٍ البحث عن صور…",
     "photoNone": "لم نجد صورًا حرة."
+  },
+  "placeRating": {
+    "rate": "قيّم هذا المكان",
+    "yours": "تقييمك",
+    "stars_zero": "{{count}} نجوم",
+    "stars_one": "نجمة واحدة",
+    "stars_two": "نجمتان",
+    "stars_few": "{{count}} نجوم",
+    "stars_many": "{{count}} نجمة",
+    "stars_other": "{{count}} نجمة",
+    "saved": "تم الحفظ. شكرًا.",
+    "failed": "لم يتم الحفظ. حاول مرة أخرى.",
+    "google": "الصور والتقييمات على خرائط Google"
   }
 }

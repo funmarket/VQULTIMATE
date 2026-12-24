@@ -23,4 +23,6 @@ run -f supabase/migrations/20261224190000_place_freshness.sql
 run -At -f tests/db/place_freshness.sql
 run -f supabase/migrations/20261224200000_vibe_karma.sql
 run -At -f tests/db/vibe_karma.sql
+run -f supabase/migrations/20261224220000_real_place_ratings.sql
+run -At -f tests/db/real_place_ratings.sql
 bash tests/db/release_gate.sh
