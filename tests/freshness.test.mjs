@@ -40,5 +40,5 @@ test('the new database reads and writes happen only with the feature on', () => 
   assert.match(source('src/lib/features.ts'), /VITE_FEATURE_FRESHNESS === 'on'/);
   assert.match(source('src/domains/d05_places/api.ts'), /FRESHNESS && placeIds\.length > 0 \? await fetchConfirmedDates/);
   assert.match(source('src/components/PlaceDetailModal.tsx'), /FRESHNESS && <PlaceFreshness/);
-  assert.match(source('src/components/AddPlaceCard.tsx'), /FRESHNESS && openingHours\.trim\(\)/);
+  assert.match(source('src/components/AddPlaceCard.tsx'), /FRESHNESS && draft\.hours\.trim\(\)/);
 });

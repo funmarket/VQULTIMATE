@@ -292,5 +292,63 @@
       "gone": "Ce lieu n’est plus disponible.",
       "failed": "Cela n’a pas fonctionné et rien n’a été envoyé. Réessayez."
     }
+  },
+  "addPlace": {
+    "title": "Ajouter un lieu",
+    "hint": "Collez un lien ou placez un repère sur la carte",
+    "ways": {
+      "link": "Lien ou nom",
+      "pin": "Repère sur la carte"
+    },
+    "linkLabel": "Collez un lien de carte ou tapez un nom",
+    "find": "Chercher",
+    "name": "Nom du lieu",
+    "city": "Ville ou quartier",
+    "matches": "Lieux correspondants",
+    "otherKind": "Un autre type de lieu. Vérifiez avant de choisir.",
+    "state": {
+      "reading": "Lecture du lien…",
+      "needsName": "Ce lien cache le nom. Ajoutez le nom et la ville.",
+      "fromLink": "Le nom et le repère viennent de votre lien. Vérifiez-les. Choisissez un résultat ci-dessous, s’il y en a un, pour plus de détails.",
+      "choose": "Choisissez le bon lieu. Des noms proches peuvent désigner des lieux différents.",
+      "chosen": "Vérifiez les détails avant de publier.",
+      "none": "Aucun résultat. Ajoutez la ville ou placez le repère vous-même.",
+      "failed": "La recherche ne répond pas. Réessayez ou placez le repère vous-même.",
+      "pinOnly": "Le repère vient de votre lien. Tapez le nom du lieu."
+    },
+    "photoPreview": "Aperçu seulement, non publié :",
+    "photoIdeas": "Photos qui montrent peut-être ce lieu",
+    "category": "Catégorie",
+    "categories": {
+      "Food": "Manger",
+      "Culture": "Culture",
+      "Art": "Art",
+      "Night Owl": "Nuit",
+      "Spots": "Lieux"
+    },
+    "pinSet": "Le repère est placé. Touchez la carte pour le déplacer.",
+    "pinMissing": "Touchez la carte pour placer le repère.",
+    "here": "J’y suis",
+    "coordinates": "Coordonnées exactes",
+    "lat": "Latitude",
+    "lng": "Longitude",
+    "address": "Adresse (facultatif)",
+    "phone": "Téléphone (facultatif)",
+    "note": "Pourquoi on y va (facultatif)",
+    "photo": "Photo du lieu",
+    "photoAdd": "Ajouter une photo (facultatif)",
+    "photoBusy": "Ajout de la photo…",
+    "photoRemove": "Retirer la photo",
+    "photoTooBig": "La photo doit faire moins de 5 Mo.",
+    "photoFailed": "La photo n’a pas pu être ajoutée. Utilisez un JPG, PNG ou WebP.",
+    "publish": "Publier",
+    "publishing": "Publication…",
+    "published": "« {{name}} » est sur la carte.",
+    "errors": {
+      "name": "Ajoutez le nom du lieu.",
+      "pin": "Placez d’abord le repère sur la carte.",
+      "location": "Votre position n’a pas pu être lue. Touchez la carte.",
+      "publish": "Le lieu n’a pas pu être publié. Réessayez."
+    }
   }
 }
