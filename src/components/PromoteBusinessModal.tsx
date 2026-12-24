@@ -3,7 +3,7 @@ import { X, Sparkles, Coins, ArrowUpRight, CheckCircle2, AlertCircle, ShoppingCa
 import { VibePlace } from '../domains/d03_vibe_orbit';
 import { UserProfile } from '../domains/d01_auth';
 import { fetchVqAccount } from '../domains/d06_purse';
-import { createOrFundPromotion, PlacePromotion } from '../domains/d03_vibe_orbit/promotions';
+import { createOrFundPromotion, PlacePromotion } from '../domains/d03_vibe_orbit';
 
 interface PromoteBusinessModalProps {
   place: VibePlace;

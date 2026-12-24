@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { UserProfile } from '../d02_users';
+import { fetchProfilesByIds, UserProfile } from '../d02_users';
 import { SocialFollowResult } from './types';
 
 export async function followUser(followerId: string, targetUserId: string): Promise<SocialFollowResult> {
@@ -70,31 +70,14 @@ export async function fetchOrbitProfiles(userId: string): Promise<UserProfile[]>
     const { data: followRows, error } = await supabase
       .from('follows')
       .select('following_id')
-      .eq('follower_id', userId);
+      .eq('follower_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(150);
 
     if (error || !followRows || followRows.length === 0) return [];
     const followingIds = followRows.map((r: any) => r.following_id);
 
-    const { data: profiles, error: profErr } = await supabase
-      .from('profiles')
-      .select('*')
-      .in('id', followingIds);
-
-    if (profErr || !profiles) return [];
-    return (profiles as any[]).map((row) => ({
-      id: row.id,
-      username: row.handle || row.username || 'explorer',
-      full_name: row.display_name || row.full_name || 'Explorer',
-      avatar_url: row.avatar_url || row.avatar || '',
-      bio: row.bio || '',
-      district: row.district || 'Heritage Node',
-      vq_balance: row.vq_balance || 0,
-      reputation: row.reputation || 0,
-      role: (row.handle === 'funmarketmn' || row.email === 'funmarketmn@hotmail.com') ? 'admin' : (row.role || 'explorer'),
-      tier: row.tier || 'EXPLORER',
-      trust_score: row.trust_score || 90,
-      created_at: row.created_at || new Date().toISOString()
-    }));
+    return fetchProfilesByIds(followingIds);
   } catch {
     return [];
   }
@@ -106,31 +89,14 @@ export async function fetchEchoProfiles(userId: string): Promise<UserProfile[]> 
     const { data: followRows, error } = await supabase
       .from('follows')
       .select('follower_id')
-      .eq('following_id', userId);
+      .eq('following_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(150);
 
     if (error || !followRows || followRows.length === 0) return [];
     const followerIds = followRows.map((r: any) => r.follower_id);
 
-    const { data: profiles, error: profErr } = await supabase
-      .from('profiles')
-      .select('*')
-      .in('id', followerIds);
-
-    if (profErr || !profiles) return [];
-    return (profiles as any[]).map((row) => ({
-      id: row.id,
-      username: row.handle || row.username || 'explorer',
-      full_name: row.display_name || row.full_name || 'Explorer',
-      avatar_url: row.avatar_url || row.avatar || '',
-      bio: row.bio || '',
-      district: row.district || 'Heritage Node',
-      vq_balance: row.vq_balance || 0,
-      reputation: row.reputation || 0,
-      role: (row.handle === 'funmarketmn' || row.email === 'funmarketmn@hotmail.com') ? 'admin' : (row.role || 'explorer'),
-      tier: row.tier || 'EXPLORER',
-      trust_score: row.trust_score || 90,
-      created_at: row.created_at || new Date().toISOString()
-    }));
+    return fetchProfilesByIds(followerIds);
   } catch {
     return [];
   }

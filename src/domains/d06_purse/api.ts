@@ -33,7 +33,8 @@ export async function fetchUserTransactions(userId: string): Promise<VQTransacti
       .from('vq_transactions')
       .select('*')
       .or(`from_user_id.eq.${authUuid},to_user_id.eq.${authUuid}`)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(100);
 
     if (error) {
       return { transactions: [], error: 'Could not load your transactions.' };

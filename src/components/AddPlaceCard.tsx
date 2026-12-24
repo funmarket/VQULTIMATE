@@ -1,10 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Plus, MapPin, Camera, Link as LinkIcon, Compass, Search, Sparkles, Check, AlertCircle } from 'lucide-react';
 import { VibeCategory, VibePlace, UserCoordinates } from '../domains/d03_vibe_orbit';
-import { supabase } from '../lib/supabase';
 import { UserProfile } from '../domains/d01_auth';
-import { resolvePlaceLink, readOsmPlaceDetails, searchLicensedPlacePhotos } from '../domains/places/resolver';
-import type { OSMCandidate, OsmRef, LicensedPhoto } from '../domains/places/resolver';
+import { resolvePlaceLink, readOsmPlaceDetails, searchLicensedPlacePhotos, publishPlace, uploadPlacePhoto } from '../domains/places';
+import type { OSMCandidate, OsmRef, LicensedPhoto } from '../domains/places';
 
 // Match the accepted ZIP's venue-kind classification. Do not guess identity from a map camera.
 function mapToVibeCategory(value: string, title = ''): VibeCategory {
@@ -132,26 +131,8 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
     setDbError(null);
 
     try {
-      const fileExt = file.name.split('.').pop() || 'jpg';
-      const fileName = `place_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
-      const filePath = `public/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('place_photos')
-        .upload(filePath, file, { cacheControl: '3600', upsert: false });
-
-      if (uploadError) {
-        setImageUrl('');
-        throw new Error(`Supabase Storage upload rejected: ${uploadError.message}. Photo left optional; you may submit without a photo or retry.`);
-      }
-
-      const { data: publicData } = supabase.storage.from('place_photos').getPublicUrl(filePath);
-      if (publicData?.publicUrl) {
-        setImageUrl(publicData.publicUrl);
-        onToast('Photo successfully uploaded to Supabase Storage!');
-      } else {
-        throw new Error('Could not resolve public URL for uploaded photo.');
-      }
+      setImageUrl(await uploadPlacePhoto(file));
+      onToast('Photo added.');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Photo upload failed.';
       onToast(msg);
@@ -319,38 +300,9 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
         phone: phone.trim() || undefined
       };
 
-      // Real Supabase publication with strict server-enforced creator ownership & RLS
-      const { data, error } = await supabase
-        .from('places')
-        .insert([placePayload])
-        .select('*')
-        .single();
-
-      if (error) {
-        console.error('Supabase publication error:', error);
-        setDbError(error.message);
-        onToast(`Publication rejected: ${error.message}`);
-        setSubmitting(false);
-        return;
-      }
-
-      if (!data || !data.id || data.created_by !== user.id) {
-        throw new Error('Server confirmation failed or creator identity mismatch.');
-      }
-
-      // Verified readback verification test query confirming public visibility and refresh survival
-      const { data: verifyData, error: verifyError } = await supabase
-        .from('places')
-        .select('id, name, created_by, lat, lng, image_url')
-        .eq('id', data.id)
-        .single();
-
-      if (verifyError || !verifyData || verifyData.created_by !== user.id) {
-        throw new Error('Database readback verification failed.');
-      }
-
-      onPlaceAdded({ ...data, title: data.name, image_url: data.image_url ?? '' } as VibePlace);
-      onToast(`Successfully published & verified "${data.name}" on community map!`);
+      const published = await publishPlace(placePayload);
+      onPlaceAdded(published);
+      onToast(`"${published.title}" is now on the community map.`);
       setPlaceName('');
       setAddress('');
       setPhone('');

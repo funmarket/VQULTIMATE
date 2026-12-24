@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { UserProfile, ProfileRegistration, RegistrationResult, ProfileEdits } from './types';
-import { queuePendingProfileAvatar, uploadPendingProfileAvatar, uploadProfileAvatar } from '../../lib/profileAvatar';
+import { shareRequest } from '../../lib/requests';
+import { queuePendingProfileAvatar, uploadPendingProfileAvatar, uploadProfileAvatar } from './profileAvatar';
 
 type ProfileRow = Record<string, unknown>;
 
@@ -131,9 +132,10 @@ export function subscribeAuthProfile(onChange: (profile: UserProfile | null) => 
 
 /** Tables keyed by auth id are shown with the profile id the app uses (linked accounts keep theirs). */
 export async function getAppIdMapper(): Promise<(authId: string) => string> {
-  const me = await getCurrentUserProfile().catch(() => null);
   const { data } = await supabase.auth.getSession();
   const myAuthId = data.session?.user.id;
+  // Every live meetup and flash refresh needs this, so the profile is read at most once a minute.
+  const me = myAuthId ? await shareRequest(`me:${myAuthId}`, 60_000, () => linkedProfile(myAuthId)).catch(() => null) : null;
   return (authId) => (me && authId === myAuthId ? me.id : `usr_${authId}`);
 }
 
@@ -270,4 +272,29 @@ export async function signInWithGoogle(): Promise<void> {
 export async function signOutUser(): Promise<void> {
   const { error } = await supabase.auth.signOut();
   if (error) throw new Error(error.message);
+}
+
+/** The server decides who is an administrator. Signed out, or on any error: no. */
+export async function checkPlatformAdmin(): Promise<boolean> {
+  const { data: session } = await supabase.auth.getSession();
+  if (!session.session) return false;
+  const { data, error } = await supabase.rpc('vq_is_platform_admin');
+  return !error && data === true;
+}
+
+/** Exact match whatever the capitals. Throws when it cannot be checked, so a name is never wrongly called free. */
+export async function isHandleAvailable(handle: string): Promise<boolean> {
+  const { data, error } = await supabase.from('profiles')
+    .select('id').ilike('handle', handle.trim().replace(/[\\%_]/g, '\\$&')).limit(1);
+  if (error) throw new Error('Could not verify username availability.');
+  return data.length === 0;
+}
+
+/** The auth id behind a profile id, or null when only the server can know it (someone else's linked account). */
+export async function toAuthId(profileId: string): Promise<string | null> {
+  const id = profileId.replace(/^usr_/, '');
+  if (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return id;
+  const { data } = await supabase.auth.getSession();
+  const mine = data.session?.user.id;
+  return mine && (await getAppIdMapper())(mine) === profileId ? mine : null;
 }

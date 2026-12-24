@@ -159,9 +159,6 @@ export default function App() {
           <PlaceDetailModal
             place={selectedPlace}
             onClose={() => setSelectedPlace(null)}
-            onCheckIn={(place) => {
-              showToast(`Checked in at ${place.title}. Reward ledger unverified (backend pending).`);
-            }}
             onViewMap={() => {
               setSelectedPlace(null);
               setActiveTab('explore');

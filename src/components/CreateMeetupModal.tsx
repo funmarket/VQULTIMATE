@@ -5,9 +5,9 @@
 
 import React, { useState } from 'react';
 import { X, Users, Calendar, MapPin, Radio, CheckCircle2, Camera } from 'lucide-react';
-import { VibePlace } from '../domains/d03_vibe_orbit/types';
-import { createPlaceMeetup } from '../domains/d12_meetups/api';
-import { PlaceMeetup } from '../domains/d12_meetups/types';
+import { VibePlace } from '../domains/d03_vibe_orbit';
+import { createPlaceMeetup } from '../domains/d12_meetups';
+import { PlaceMeetup } from '../domains/d12_meetups';
 import { useUser } from '../contexts/UserContext';
 
 interface CreateMeetupModalProps {

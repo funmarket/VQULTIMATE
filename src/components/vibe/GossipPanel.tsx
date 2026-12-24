@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { Heart, MessageCircle, Share2, Sparkles, Send, Camera, Users, Smile } from 'lucide-react';
-import { createVibePost, VibePostItem, fetchCommentsForPost, VibeComment } from '../../domains/d05_vibe';
+import {
+  createVibePost, VibePostItem, fetchCommentsForPost, VibeComment,
+  addReactionToPost, removeReactionFromPost, fetchVibePosts, VIBE_POSTS_PAGE
+} from '../../domains/d05_vibe';
 import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_users';
 import { DriftEmojiPicker } from '../drift/DriftEmojiPicker';
-import { PlaceMeetup } from '../../domains/d12_meetups/types';
+import { PlaceMeetup } from '../../domains/d12_meetups';
 import { MeetupCard } from '../MeetupCard';
 
 interface GossipPanelProps {
@@ -22,34 +25,42 @@ interface GossipPanelProps {
 export function GossipPanel({ setActivePostId, setComments, setPosts, user, showToast, posts, activeSubTab, setDualCameraOpen, spotMeetups, setSelectedProfile }: GossipPanelProps) {
   const [newPostCaption, setNewPostCaption] = useState('');
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
+  const [hasOlder, setHasOlder] = useState(true);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [gossipEmojiPickerOpen, setGossipEmojiPickerOpen] = useState(false);
   const handleOpenComments = async (postId: string) => {
     setActivePostId(postId);
     const comms = await fetchCommentsForPost(postId);
     setComments(comms);
   };
-  const handleToggleLike = (postId: string) => {
+  const showLike = (postId: string, liked: boolean) => {
     setLikedPosts((prev) => {
       const next = new Set(prev);
-      if (next.has(postId)) {
-        next.delete(postId);
-      } else {
-        next.add(postId);
-      }
+      if (liked) next.add(postId);
+      else next.delete(postId);
       return next;
     });
-    setPosts((prevPosts) =>
-      prevPosts.map((p) => {
-        if (p.id === postId) {
-          const isLiked = likedPosts.has(postId);
-          return {
-            ...p,
-            reactions_count: Math.max(0, p.reactions_count + (isLiked ? -1 : 1))
-          };
-        }
-        return p;
-      })
-    );
+    setPosts((prev) => prev.map((p) =>
+      p.id === postId ? { ...p, reactions_count: Math.max(0, p.reactions_count + (liked ? 1 : -1)) } : p));
+  };
+  const handleToggleLike = async (postId: string) => {
+    if (!user) {
+      showToast('Sign in to like posts.');
+      return;
+    }
+    const liked = !likedPosts.has(postId);
+    showLike(postId, liked);
+    if (!(await (liked ? addReactionToPost(postId) : removeReactionFromPost(postId)))) {
+      showLike(postId, !liked);
+      showToast('Your like was not saved. Please try again.');
+    }
+  };
+  const handleShowOlder = async () => {
+    setLoadingOlder(true);
+    const older = await fetchVibePosts(posts[posts.length - 1]?.created_at);
+    setPosts((prev) => [...prev, ...older.filter((post) => !prev.some((p) => p.id === post.id))]);
+    setHasOlder(older.length === VIBE_POSTS_PAGE);
+    setLoadingOlder(false);
   };
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,7 +69,7 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
       return;
     }
     const newPost: VibePostItem = {
-      id: 'post_' + Date.now(),
+      id: 'post_' + crypto.randomUUID(),
       user_id: user.id,
       username: user.username,
       avatar_url: user.avatar_url,
@@ -225,8 +236,7 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
                               username: authorUsername,
                               full_name: authorUsername,
                               avatar_url: post.avatar_url,
-                              vq_balance: 1000,
-                              reputation: 92,
+                              reputation: 0,
                               role: 'explorer',
                               created_at: post.created_at
                             });
@@ -309,6 +319,16 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
                   </div>
                 );
               })}
+              {hasOlder && posts.length >= VIBE_POSTS_PAGE && (
+                <button
+                  type="button"
+                  onClick={handleShowOlder}
+                  disabled={loadingOlder}
+                  className="w-full min-h-11 text-sm font-bold text-[#0866FF] dark:text-teal-400 disabled:opacity-50 cursor-pointer"
+                >
+                  {loadingOlder ? 'Loading…' : 'Show older posts'}
+                </button>
+              )}
             </div>
           ) : (
             <div className="rounded-3xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-8 text-center space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-xl">

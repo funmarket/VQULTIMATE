@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getDeviceLocation, watchDeviceLocation, type DeviceLocationState } from '../../domains/d03_vibe_orbit';
-import { calculateDistanceMeters } from '../../domains/d03_vibe_orbit/presenceVerifier';
+import { calculateDistanceMeters } from '../../domains/d03_vibe_orbit';
 
 /** The device position, updated only after moving 20 m or more. */
 export function useExploreLocation() {

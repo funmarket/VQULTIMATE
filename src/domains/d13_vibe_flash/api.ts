@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { spreadOut } from '../../lib/requests';
 import { VibeFlashEvent, CreateVibeFlashInput, VibeFlashCategory } from './types';
 import { getAppIdMapper } from '../d01_auth';
 import { fetchAllMeetups, toggleMeetupRsvp } from '../d12_meetups';
@@ -55,7 +56,8 @@ export async function fetchRawVibeFlashes(): Promise<VibeFlashEvent[]> {
       .from('vibe_flash_events')
       .select('*')
       .gt('expires_at', nowIso)
-      .order('starts_at', { ascending: true });
+      .order('starts_at', { ascending: true })
+      .limit(200);
 
     if (error || !data) return [];
     const appId = await getAppIdMapper();
@@ -299,11 +301,10 @@ export function subscribeToVibeFlashes(callback: () => void): () => void {
     window.addEventListener('vibequest:meetups-updated', handler);
   }
 
+  const live = spreadOut(callback);
   const channel = supabase
     .channel('public:vibe_flash_events_realtime')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'vibe_flash_events' }, () => {
-      callback();
-    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'vibe_flash_events' }, live.trigger)
     .subscribe();
 
   return () => {
@@ -311,6 +312,7 @@ export function subscribeToVibeFlashes(callback: () => void): () => void {
       window.removeEventListener('vibequest:flashes-updated', handler);
       window.removeEventListener('vibequest:meetups-updated', handler);
     }
+    live.cancel();
     supabase.removeChannel(channel);
   };
 }

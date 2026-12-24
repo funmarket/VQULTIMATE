@@ -11,3 +11,5 @@ run -f supabase/migrations/20261224130000_access_rules.sql
 run -At -f tests/db/access_rules.sql
 run -f supabase/migrations/20261224140000_places_in_view.sql
 run -At -f tests/db/places_in_view.sql
+run -f supabase/migrations/20261224150000_load_and_pulls.sql
+run -At -f tests/db/load_and_pulls.sql

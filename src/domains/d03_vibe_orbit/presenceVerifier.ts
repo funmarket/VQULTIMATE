@@ -183,16 +183,18 @@ export async function getUserExplorationStatus(userId: string): Promise<UserExpl
   try {
     const { data, error } = await supabase
       .from('place_checkins')
-      .select('place_id, place_name, category, has_receipt_photo')
-      .eq('user_id', userId);
+      .select('place_id, place_category, has_livecheck_receipt')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(1000);
     if (error || !data) return empty;
     const totalCheckins = data.length;
     let verifiedReceiptCheckins = 0;
     const categoryCounts: Record<string, number> = {};
     const placeCheckinCounts: Record<string, number> = {};
     for (const row of data) {
-      if (row.has_receipt_photo) verifiedReceiptCheckins += 1;
-      const cat = row.category || 'Spots';
+      if (row.has_livecheck_receipt) verifiedReceiptCheckins += 1;
+      const cat = row.place_category || 'Spots';
       categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
       if (row.place_id) {
         placeCheckinCounts[row.place_id] = (placeCheckinCounts[row.place_id] || 0) + 1;

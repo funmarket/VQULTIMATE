@@ -121,3 +121,25 @@ Checked in headless Chromium at 320 and 390px with stubbed data and tiles: place
 Still open: `ALLOWED_ORIGINS` needs the production address; a Flash on Home for a place outside the nearest 200 will not find its card; the main bundle is still about 570 kB.
 - Owner request: map places are category icons instead of name pills, so the map is not crowded. A tap shows that place's name; a second tap on the pin or the name opens it. Groups still show a count.
 - Without a device location the map opens on Tunis instead of a world view, with no user marker. The "23km : trust your instincts" line under Vibe Orbit is removed (owner decision).
+
+## 2026-12-24 — Structure and load
+
+Branch `hardening/step-5-structure`. Repository work only: nothing below is applied or deployed to the live project.
+
+- Explore, Vibe and the Drift module are split by responsibility. Unused `d04_share` and `d10_activities` are removed. Screens no longer touch tables, files or server functions directly; places are created only through `domains/places`.
+- `tests/architecture-boundaries.test.mjs` enforces it: domains are used through `index.ts`, one writing domain per table, listed cross-domain reads, and a row limit on every list read. Its allow-lists may only shrink.
+- New unapplied migration `20261224150000_load_and_pulls.sql`: place activity in one request, Drift room counts in one request, eight indexes, the missing `place_photos` bucket, and accept/pass for connection pulls as one server step.
+- Feeds, messages and lists are bounded; Gossip has "Show older posts". Trails, Guardians and galleries fetch only the profiles and photos they show. A burst of live changes causes one refresh, spread over 1 to 4 seconds. Polling stops while the page is hidden.
+- Tailwind scans only `src`: build 50 s to about 3 s, CSS 326 kB to 239 kB.
+
+Defects found and fixed:
+- Accepting or passing a connection pull never saved: the app had no permission to update the table and reported success anyway.
+- The promoted check-in button showed "Checked In" without saving anything. It now opens the real, location-checked flow.
+- Place confidence and the check-in badges asked for columns that do not exist, so they were always empty.
+- Gossip likes were never saved. Post and message ids came from the clock and could collide.
+- One trail or Guardian with a missing profile hid the whole list.
+- Invented balances, ratings and distances are gone. Drift admin controls ask the server instead of comparing names and emails.
+
+Release order (each step needs the owner's approval): the three `20261224*` hardening migrations in order (130000, 140000, 150000), then `nearby-places`, then the app.
+
+Still open: a trail's saved list is read, changed and written back, so two people saving at once can lose one save; your own earlier likes are not marked after a reload; the place card says "Verified Google Places venue" for every place (fixed by the approved-reference test); new `places` rows get made-up default ratings and counts from the database; no load test against a running Supabase stack yet (release gate).

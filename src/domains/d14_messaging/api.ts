@@ -24,7 +24,7 @@ export async function sendDirectMessage(
   }
 
   const newMessage: DirectMessage = {
-    id: 'dm_' + Date.now(),
+    id: 'dm_' + crypto.randomUUID(),
     sender_id: senderId,
     recipient_id: recipientId,
     content,
@@ -57,10 +57,11 @@ export async function fetchDirectMessages(user1Id: string, user2Id: string): Pro
       .from('direct_messages')
       .select('*')
       .or(`and(sender_id.eq.${user1Id},recipient_id.eq.${user2Id}),and(sender_id.eq.${user2Id},recipient_id.eq.${user1Id})`)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: false })
+      .limit(200);
 
     if (!error && data) {
-      remoteMessages = data as DirectMessage[];
+      remoteMessages = (data as DirectMessage[]).reverse();
     }
   } catch (err) {
     console.warn('Error fetching direct messages from Supabase:', err);
@@ -77,7 +78,8 @@ export async function fetchAllUserDirectMessages(userId: string): Promise<Direct
       .from('direct_messages')
       .select('*')
       .or(`sender_id.eq.${targetId},recipient_id.eq.${targetId}`)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(300);
 
     if (!error && data) {
       remoteMessages = data as DirectMessage[];

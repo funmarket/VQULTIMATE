@@ -31,8 +31,10 @@ function normalizeStop(raw: Record<string, any>, position: number): TrailStop {
     lng: typeof raw.lng === 'number' ? raw.lng : undefined,
   };
 }
-async function publicProfiles(): Promise<Map<string, PublicProfile>> {
-  const { data, error } = await supabase.from('profiles').select('id,handle,display_name,photo_url');
+/** Older trails store the author without the usr_ prefix, so both forms are asked for. */
+async function publicProfiles(authorIds: string[]): Promise<Map<string, PublicProfile>> {
+  const { data, error } = await supabase.from('profiles').select('id,handle,display_name,photo_url')
+    .in('id', [...new Set(authorIds.flatMap(id => [id, 'usr_' + id]))]);
   if (error) throw new Error('Could not retrieve real Trail author profiles: ' + error.message);
   const map = new Map<string, PublicProfile>();
   for (const profile of (data || []) as PublicProfile[]) {
@@ -74,12 +76,13 @@ function toTrail(row: TrailRecord, profiles: Map<string, PublicProfile>): Commun
   };
 }
 export async function fetchCulturalTrails(): Promise<CommunityTrail[]> {
-  const [{ data, error }, authors] = await Promise.all([
-    supabase.from('vibe_trails').select('*').order('created_at', { ascending: false }),
-    publicProfiles()
-  ]);
+  const { data, error } = await supabase.from('vibe_trails').select('*')
+    .order('created_at', { ascending: false }).limit(100);
   if (error) throw new Error('Could not load real Trails: ' + error.message);
-  return withTrailGalleries((data || []).map(row => toTrail(row, authors)));
+  const rows = (data || []) as TrailRecord[];
+  const authors = await publicProfiles(rows.map(row => String(row.author_id || '')));
+  // One trail whose author is gone must not hide everyone else's.
+  return withTrailGalleries(rows.filter(row => authors.has(String(row.author_id || ''))).map(row => toTrail(row, authors)));
 }
 export async function createCommunityTrail(
   payload: Partial<CommunityTrail>
@@ -106,12 +109,11 @@ export async function createCommunityTrail(
     let original: CommunityTrail | undefined;
     let inheritedLegacyCover = payload.imageUrl || payload.image_url || '';
     if (payload.forkedFromTrailId) {
-      original = (await fetchCulturalTrails()).find(t => t.id === payload.forkedFromTrailId);
-      if (!original) throw new Error('Original Trail was not found.');
-      // Never persist an expiring signed photo URL inherited from a gallery.
+      // Never persist an expiring signed photo URL inherited from a gallery: use the stored cover.
       const { data: source, error: sourceError } = await supabase
-        .from('vibe_trails').select('image_url').eq('id', original.id).single();
-      if (sourceError || !source) throw new Error('Could not read original Trail cover.');
+        .from('vibe_trails').select('*').eq('id', payload.forkedFromTrailId).single();
+      if (sourceError || !source) throw new Error('Original Trail was not found.');
+      original = toTrail(source, await publicProfiles([String(source.author_id || '')]));
       inheritedLegacyCover = String(source.image_url || '');
     }
     const normalized = stops.map(normalizeStop);
@@ -134,7 +136,7 @@ export async function createCommunityTrail(
     };
     const { data, error } = await supabase.from('vibe_trails').insert(body).select('*').single();
     if (error || !data) throw new Error(error?.message || 'Trail was not saved.');
-    const authors = await publicProfiles();
+    const authors = await publicProfiles([profile.id]);
     return { success: true, trail: toTrail(data, authors) };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Trail publication failed.' };
@@ -155,7 +157,7 @@ export async function toggleSavedTrail(trailId: string): Promise<CommunityTrail>
     .update({ saved_by: savedBy, saves_count: Math.max(0, Number(row.saves_count ?? 0) + (hasSaved ? -1 : 1)) })
     .eq('id', trailId).select('*').single();
   if (writeError || !data) throw new Error(writeError?.message || 'Unable to save this Trail.');
-  const hydrated = await withTrailGalleries([toTrail(data, await publicProfiles())]);
+  const hydrated = await withTrailGalleries([toTrail(data, await publicProfiles([String(data.author_id || '')]))]);
   return hydrated[0];
 }
 export async function adoptTrail(trail: CommunityTrail): Promise<CommunityTrail> {

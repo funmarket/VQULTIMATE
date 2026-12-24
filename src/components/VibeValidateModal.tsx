@@ -3,14 +3,14 @@ import {
   X, CheckCircle2, AlertTriangle, XCircle, Shield,
   Flame, MapPin, Sparkles, Send, Check
 } from 'lucide-react';
-import { VibePlace } from '../domains/d03_vibe_orbit/types';
+import { VibePlace } from '../domains/d03_vibe_orbit';
 import {
   submitProximityValidation,
   fetchPlaceValidations,
   getUserValidationStreak,
   calculateValidationRewards,
   ValidationResponse
-} from '../domains/d03_vibe_orbit/validations';
+} from '../domains/d03_vibe_orbit';
 import { useUser } from '../contexts/UserContext';
 
 interface VibeValidateModalProps {

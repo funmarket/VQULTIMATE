@@ -45,7 +45,7 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, initial
       const finalCaption = [caption.trim(), moodText].filter(Boolean).join(' · ') || 'Captured moment via VibeShare.';
 
       const newPost: VibePostItem = {
-        id: 'post_' + Date.now(),
+        id: 'post_' + crypto.randomUUID(),
         user_id: user?.id || 'anon_explorer',
         username: user?.username || 'explorer',
         avatar_url: user?.avatar_url || '',

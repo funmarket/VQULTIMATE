@@ -10,11 +10,13 @@ export async function fetchRoomMessages(roomId: string): Promise<DriftMessage[]>
       .select('*')
       .eq('room_id', roomId)
       .gt('expires_at', now)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: false })
+      .limit(100);
 
     if (error || !msgs) {
       return [];
     }
+    msgs.reverse(); // the newest 100, oldest first
 
     // Fetch reactions for these messages
     const msgIds = msgs.map(m => m.id);

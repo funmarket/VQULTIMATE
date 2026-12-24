@@ -104,7 +104,8 @@ export async function fetchCityPulses(
     const { data, error } = await supabase
       .from('city_pulses')
       .select('*')
-      .order('active_pulses', { ascending: false });
+      .order('active_pulses', { ascending: false })
+      .limit(50);
 
     if (!error && data && data.length > 0) {
       source = 'database';

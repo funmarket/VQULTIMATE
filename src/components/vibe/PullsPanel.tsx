@@ -16,21 +16,23 @@ interface PullsPanelProps {
 export function PullsPanel({ user, setPendingPulls, setConfirmedVibes, showToast, activeSubTab, pendingPulls, setSelectedProfile }: PullsPanelProps) {
   const handleAcceptPull = async (pull: ConnectionPull) => {
     if (!user) return;
-    const res = await acceptConnectionPull(pull.id, user.id, pull.sender_id);
+    const res = await acceptConnectionPull(pull.id);
     if (res.success) {
       setPendingPulls(prev => prev.filter(p => p.id !== pull.id));
       fetchConfirmedVibes(user.id).then(setConfirmedVibes);
-      showToast(`Accepted Connection Pull! Confirmed Vibe established & D14 1:1 DMs unlocked.`);
+      showToast(`Pull accepted. You can now message each other.`);
     } else {
       showToast(res.error || 'Failed to accept pull');
     }
   };
   const handlePassPull = async (pullId: string) => {
     if (!user) return;
-    const res = await passConnectionPull(pullId, user.id);
+    const res = await passConnectionPull(pullId);
     if (res.success) {
       setPendingPulls(prev => prev.filter(p => p.id !== pullId));
       showToast('Passed connection pull.');
+    } else {
+      showToast(res.error || 'Failed to pass pull');
     }
   };
 

@@ -4,8 +4,9 @@ import { fetchVibePosts, VibePostItem, addReactionToPost, removeReactionFromPost
 import { fetchOrbitProfiles } from '../domains/d03_social_graph';
 import { fetchConfirmedVibes } from '../domains/d17_matching';
 import { UserProfile } from '../domains/d01_auth';
+import { fetchPublicProfileByHandle } from '../domains/d02_users';
 import { fetchAllMeetups, subscribeToMeetupUpdates } from '../domains/d12_meetups';
-import { PlaceMeetup } from '../domains/d12_meetups/types';
+import { PlaceMeetup } from '../domains/d12_meetups';
 import { MeetupCard } from './MeetupCard';
 import { VibeFlashBoard } from './VibeFlashBoard';
 
@@ -138,15 +139,15 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
     }
   };
 
-  const handleInspectAuthor = (userId: string, username: string, avatarUrl?: string, createdAt?: string) => {
+  const handleInspectAuthor = async (userId: string, username: string, avatarUrl?: string, createdAt?: string) => {
     if (!onInspectUser) return;
-    onInspectUser({
+    const profile = await fetchPublicProfileByHandle(username);
+    onInspectUser(profile ?? {
       id: userId,
       username: username,
       full_name: username,
       avatar_url: avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-      vq_balance: 500,
-      reputation: 90,
+      reputation: 0,
       role: 'explorer',
       created_at: createdAt || new Date().toISOString()
     });

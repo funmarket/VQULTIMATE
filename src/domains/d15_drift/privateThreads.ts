@@ -83,7 +83,8 @@ export async function fetchUserPrivateThreads(userId: string): Promise<DriftPriv
       .select('*')
       .or(`user_1_id.eq.${userId},user_2_id.eq.${userId}`)
       .gt('expires_at', now)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(50);
 
     if (error) {
       console.warn('fetchUserPrivateThreads error:', error);
@@ -104,10 +105,11 @@ export async function fetchPrivateMessages(threadId: string): Promise<DriftPriva
       .select('*')
       .eq('thread_id', threadId)
       .gt('expires_at', now)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: false })
+      .limit(200);
 
     if (!error && data) {
-      return data as DriftPrivateMessage[];
+      return (data as DriftPrivateMessage[]).reverse();
     }
   } catch (err) {
     console.warn('fetchPrivateMessages error:', err);
@@ -159,7 +161,8 @@ export async function fetchRevealRequest(threadId: string): Promise<DriftRevealR
     const { data, error } = await supabase
       .from('drift_reveal_requests')
       .select('*')
-      .eq('thread_id', threadId);
+      .eq('thread_id', threadId)
+      .limit(10);
 
     if (!error && data) return data as DriftRevealRequest[];
   } catch (err) {

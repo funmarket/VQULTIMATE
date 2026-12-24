@@ -28,7 +28,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 }) => {
   const profile = user ? {
     photoUrl: user.avatar_url, displayName: user.full_name, handle: user.username,
-    points: user.vq_balance, streaks: user.streaks ?? 0,
+    points: user.vq_balance ?? 0, streaks: user.streaks ?? 0,
     accountType: user.accountType || 'vibe',
   } : null;
   const isPlatformAdmin = user?.role === 'admin';

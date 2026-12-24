@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { MessageCircle, Camera, ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react';
+import { pollWhileVisible } from '../lib/requests';
+import { checkPlatformAdmin } from '../domains/d01_auth';
 import { fetchVibePosts, VibePostItem, VibeComment } from '../domains/d05_vibe';
 import { fetchDemoProfiles, UserProfile } from '../domains/d02_users';
 import { fetchOrbitProfiles, fetchEchoProfiles } from '../domains/d03_social_graph';
@@ -7,7 +9,7 @@ import { fetchPendingPulls, fetchConfirmedVibes, ConnectionPull, ConfirmedVibe }
 import { DirectMessage } from '../domains/d14_messaging';
 import {
   fetchDriftRooms,
-  fetchRoomPresenceSouls,
+  fetchRoomSoulCounts,
   getOrCreateDriftAlias,
   DriftRoom,
   DriftAlias,
@@ -17,7 +19,7 @@ import { DriftIdentityModal } from './drift/DriftIdentityModal';
 import { DriftRoomView } from './drift/DriftRoomView';
 import { UserProfileCard } from './UserProfileCard';
 import { fetchAllMeetups, subscribeToMeetupUpdates } from '../domains/d12_meetups';
-import { PlaceMeetup } from '../domains/d12_meetups/types';
+import { PlaceMeetup } from '../domains/d12_meetups';
 import { GossipPanel } from './vibe/GossipPanel';
 import { DriftPanel } from './vibe/DriftPanel';
 import { ConfirmedVibesPanel } from './vibe/ConfirmedVibesPanel';
@@ -66,35 +68,24 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
     fetchVibePosts().then(setPosts);
     fetchDemoProfiles().then(setDemoProfiles);
     fetchDriftRooms().then(setDriftRooms);
-
-    // Initial soul counts for each room
-    const loadSoulCounts = async () => {
-      const counts: Record<string, number> = {};
-      await Promise.all(
-        CANONICAL_WAVELENGTH_ROOMS.map(async (r) => {
-          const souls = await fetchRoomPresenceSouls(r.id);
-          counts[r.id] = souls.length;
-        })
-      );
-      setRoomSoulCounts(counts);
-    };
-
-    loadSoulCounts();
-    const interval = setInterval(loadSoulCounts, 30000);
-    return () => clearInterval(interval);
   }, []);
+
+  // Room counts are only shown on the Drift tab.
+  useEffect(() => {
+    if (activeSubTab !== 'drift') return;
+    const load = () => { void fetchRoomSoulCounts().then(setRoomSoulCounts); };
+    load();
+    return pollWhileVisible(load, 45000);
+  }, [activeSubTab]);
 
   const effectiveUserId = user?.id || '';
 
-  const isPlatformAdmin = Boolean(
-    user && (
-      user.role === 'admin' ||
-      user.username === 'funmarketmn' ||
-      user.username === 'admin' ||
-      (user as any).email === 'funmarketmn@hotmail.com' ||
-      (user as any).email === 'funmarketmn@gmail.com'
-    )
-  );
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void checkPlatformAdmin().then(admin => { if (active) setIsPlatformAdmin(admin); });
+    return () => { active = false; };
+  }, [user?.id]);
 
   const handleConfirmAliasAndEnter = async (handle: string, color: string) => {
     if (!pendingIdentityRoom) return;

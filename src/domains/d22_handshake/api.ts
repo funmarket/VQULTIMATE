@@ -41,7 +41,7 @@ export async function initiateHandshake(
   const expiresAt = new Date(Date.now() + 7 * 86400 * 1000).toISOString();
 
   const newHandshake: HandshakeRecord = {
-    id: 'hs_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    id: 'hs_' + crypto.randomUUID(),
     user_id: requesterId,
     requester_id: requesterId,
     guardian_id: guardianId,

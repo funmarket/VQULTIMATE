@@ -108,7 +108,8 @@ export async function fetchDriftRooms(): Promise<DriftRoom[]> {
     const { data, error } = await supabase
       .from('drift_rooms')
       .select('*')
-      .order('id', { ascending: true });
+      .order('id', { ascending: true })
+      .limit(50);
 
     if (!error && data && data.length > 0) {
       return data as DriftRoom[];
@@ -128,7 +129,8 @@ export async function fetchRoomPresenceSouls(roomId: string): Promise<DriftPrese
       .select('*')
       .eq('room_id', roomId)
       .gt('last_heartbeat', ninetySecAgo)
-      .order('last_heartbeat', { ascending: false });
+      .order('last_heartbeat', { ascending: false })
+      .limit(100);
 
     if (!error && data) {
       return data as DriftPresence[];
@@ -137,6 +139,21 @@ export async function fetchRoomPresenceSouls(roomId: string): Promise<DriftPrese
     console.warn('fetchRoomPresenceSouls warning:', err);
   }
   return [];
+}
+
+/** How many people are in each room right now, in one request. */
+export async function fetchRoomSoulCounts(): Promise<Record<string, number>> {
+  const { data, error } = await supabase.rpc('vq_drift_room_counts');
+  if (error) {
+    console.warn('Drift room counts unavailable:', error.message);
+    return {};
+  }
+  return Object.fromEntries((data as { room_id: string; souls: number }[]).map(row => [row.room_id, Number(row.souls)]));
+}
+
+export async function fetchRoomAnnouncement(roomId: string): Promise<string | null> {
+  const { data } = await supabase.from('drift_rooms').select('pinned_announcement').eq('id', roomId).maybeSingle();
+  return data?.pinned_announcement ?? null;
 }
 
 export async function recordRoomPresence(

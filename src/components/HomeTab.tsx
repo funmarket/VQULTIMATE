@@ -9,6 +9,7 @@ import { fetchActiveFlashEvent, fetchFlashEvents, submitVibeSuggestion, FlashEve
 import { fetchCommentsForPost, addCommentToPost, VibeComment } from '../domains/d05_vibe';
 import { fetchCityPulses, VibePulsesSummary, CityPulse } from '../domains/d04_geo_presence';
 import { UserProfile } from '../domains/d01_auth';
+import { pollWhileVisible } from '../lib/requests';
 import { TrailDetailModal } from './TrailDetailModal';
 import { GuardianDetailModal } from './GuardianDetailModal';
 import { CreateFlashModal } from './CreateFlashModal';
@@ -74,14 +75,14 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
     fetchVibeGuardians().then(setGuardians);
     fetchCulturalTrails().then(setTrails);
     loadFlash();
-    const flashPoll = setInterval(loadFlash, 30000);
+    const stopFlashPoll = pollWhileVisible(loadFlash, 60000);
 
     getDeviceLocation().then((locState) => {
       fetchNearbyPlaces(locState.coords).then(setPlaces);
       fetchCityPulses(locState.coords).then(setPulsesSummary);
     });
 
-    return () => clearInterval(flashPoll);
+    return stopFlashPoll;
   }, []);
 
   useEffect(() => {

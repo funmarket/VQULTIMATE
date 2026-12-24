@@ -76,7 +76,8 @@ export async function fetchDriftEmojis(): Promise<DriftEmoji[]> {
     const { data, error } = await supabase
       .from('drift_emojis')
       .select('*')
-      .order('sort_order', { ascending: true });
+      .order('sort_order', { ascending: true })
+      .limit(500);
 
     if (!error && data && data.length > 0) {
       return data as DriftEmoji[];

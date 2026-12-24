@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { spreadOut } from '../../lib/requests';
 import {
   DriftRoom,
   DriftAlias,
@@ -11,7 +12,8 @@ import {
   fetchPrivateThreadById,
   recordRoomPresence,
   createOrGetPrivateThread,
-  fetchFloatingBottles
+  fetchFloatingBottles,
+  fetchRoomAnnouncement
 } from '../../domains/d15_drift';
 import { DriftRoomHeader } from './DriftRoomHeader';
 import { DriftMessageItem } from './DriftMessageItem';
@@ -80,21 +82,23 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
       if (isMounted) setFloatingBottles(bottles);
     });
 
+    const live = spreadOut(() => {
+      void fetchFloatingBottles(room.id).then((bottles) => {
+        if (isMounted) setFloatingBottles(bottles);
+      });
+    });
     const channel = supabase
       .channel('drift_room_floating_bottles_' + room.id)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'drift_bottles' },
-        () => {
-          fetchFloatingBottles(room.id).then((bottles) => {
-            if (isMounted) setFloatingBottles(bottles);
-          });
-        }
+        live.trigger
       )
       .subscribe();
 
     return () => {
       isMounted = false;
+      live.cancel();
       supabase.removeChannel(channel);
     };
   }, [room.id]);
@@ -169,16 +173,9 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
   }, [currentAlias]);
 
   useEffect(() => {
-    supabase
-      .from('drift_rooms')
-      .select('pinned_announcement')
-      .eq('id', room.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data?.pinned_announcement !== undefined && data.pinned_announcement !== null) {
-          setPinnedAnnouncement(data.pinned_announcement);
-        }
-      });
+    void fetchRoomAnnouncement(room.id).then(text => {
+      if (text !== null) setPinnedAnnouncement(text);
+    });
 
     const announcementChannel = supabase
       .channel(`drift_announcements_sync_${room.id}`)

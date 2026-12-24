@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Users, MapPin, Calendar, Radio, Check, UserPlus } from 'lucide-react';
-import { PlaceMeetup } from '../domains/d12_meetups/types';
-import { toggleMeetupRsvp } from '../domains/d12_meetups/api';
+import { PlaceMeetup } from '../domains/d12_meetups';
+import { toggleMeetupRsvp } from '../domains/d12_meetups';
 import { UserProfile } from '../domains/d01_auth';
 
 interface MeetupCardProps {

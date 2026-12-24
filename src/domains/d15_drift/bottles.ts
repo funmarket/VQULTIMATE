@@ -53,7 +53,8 @@ export async function fetchFloatingBottles(_roomId?: string): Promise<DriftBottl
       .select('*')
       .eq('picked_up', false)
       .gt('expires_at', now)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(50);
 
     if (!error && data) {
       return data as DriftBottle[];

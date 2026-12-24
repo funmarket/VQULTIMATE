@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { UserProfile, registerProfile as registerExistingProfile, updateExistingProfile } from '../domains/d01_auth';
-import { supabase } from '../lib/supabase';
+import { UserProfile, registerProfile as registerExistingProfile, updateExistingProfile, isHandleAvailable } from '../domains/d01_auth';
 const cn = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 import { AlertTriangle, Check, User, Globe, Hash, ShieldCheck } from 'lucide-react';
 
@@ -119,11 +118,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
     const timer = setTimeout(async () => {
       setIsCheckingHandle(true);
       try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('id')
-          .ilike('handle', handle.trim());
-        setHandleAvailable(!error && (!data || data.length === 0));
+        setHandleAvailable(await isHandleAvailable(handle));
       } catch (e) {
         setHandleAvailable(false); // Never claim username availability when verification fails.
       } finally {

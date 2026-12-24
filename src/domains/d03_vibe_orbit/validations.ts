@@ -95,11 +95,12 @@ export async function fetchPlaceValidations(
     return { averageConfidence: null, count: 0, validations: [], baselineConfidence };
   }
 
-  const { data, error } = await supabase
+  const { data, error, count } = await supabase
     .from('place_validations')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('place_id', placeId)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .limit(50);
 
   if (error || !Array.isArray(data) || data.length === 0) {
     return {
@@ -112,9 +113,9 @@ export async function fetchPlaceValidations(
 
   const validations: PlaceValidation[] = data.map((row: any) => {
     const resp: ValidationResponse =
-      row.response === 'no' || (row.comment && row.comment.includes('NEGATIVE_VALIDATION'))
+      row.verdict === 'no' || (row.comment && row.comment.includes('NEGATIVE_VALIDATION'))
         ? 'no'
-        : row.response === 'abstain'
+        : row.verdict === 'abstain'
         ? 'abstain'
         : 'yes';
     const score = Number(row.resulting_confidence ?? row.confidence_score ?? baselineConfidence);
@@ -149,7 +150,7 @@ export async function fetchPlaceValidations(
 
   return {
     averageConfidence: latestConfidence,
-    count: validRows.length,
+    count: count ?? validRows.length,
     validations: validRows,
     baselineConfidence
   };

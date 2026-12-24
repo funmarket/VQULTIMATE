@@ -4,26 +4,25 @@ import {
   CheckCircle2, Lock, Coffee, Utensils, Compass, Landmark,
   Moon, Star, ExternalLink, Calendar, Sparkles, Rocket, Camera
 } from 'lucide-react';
-import { VibePlace } from '../domains/d03_vibe_orbit/types';
+import { VibePlace } from '../domains/d03_vibe_orbit';
 import { useUser } from '../contexts/UserContext';
-import { computeAiVibeMatch } from '../domains/d03_vibe_orbit/matchEngine';
+import { computeAiVibeMatch } from '../domains/d03_vibe_orbit';
 import {
   fetchPromotionForPlace,
   getActivePlacePromotion,
   fetchPlaceCheckinsCount,
-  claimCheckinReward,
   PlacePromotion
-} from '../domains/d03_vibe_orbit/promotions';
+} from '../domains/d03_vibe_orbit';
 import {
   fetchPlaceValidations,
   PlaceValidationSummary
-} from '../domains/d03_vibe_orbit/validations';
+} from '../domains/d03_vibe_orbit';
 import {
   fetchMeetupsByPlaceId,
   toggleMeetupRsvp,
   subscribeToMeetupUpdates
-} from '../domains/d12_meetups/api';
-import { PlaceMeetup } from '../domains/d12_meetups/types';
+} from '../domains/d12_meetups';
+import { PlaceMeetup } from '../domains/d12_meetups';
 import { PromoteBusinessModal } from './PromoteBusinessModal';
 import { VibeValidateModal } from './VibeValidateModal';
 import { CreateMeetupModal } from './CreateMeetupModal';
@@ -31,7 +30,6 @@ import { CreateMeetupModal } from './CreateMeetupModal';
 export interface PlaceDetailModalProps {
   place: VibePlace;
   onClose: () => void;
-  onCheckIn: (place: VibePlace) => void;
   onViewMap?: (place: VibePlace) => void;
   onRequireAuth?: () => void;
 }
@@ -53,7 +51,6 @@ function getCategoryIcon(category: string) {
 export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
   place,
   onClose,
-  onCheckIn,
   onViewMap,
   onRequireAuth
 }) => {
@@ -126,7 +123,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
   }, [place.id, place.rating]);
 
   // Derived metrics
-  const rating = place.rating ?? 4.6;
+  const rating = place.rating;
 
   // Strict Mutual Exclusivity: Only true if a user has funded a real VQ reward pool
   const activePromotion = getActivePlacePromotion(place.id) || promotion;
@@ -139,7 +136,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
     remainingPool >= rewardPerCheckin
   );
 
-  const displayCheckins = realCheckinsCount + (isCheckedIn ? 1 : 0);
+  const displayCheckins = realCheckinsCount;
   const vibeConfidence = validationSummary.averageConfidence;
   const confirmationsCount = validationSummary.count;
 
@@ -154,7 +151,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
       ? `${place.distance_km} km`
       : place.distance_meters !== undefined
       ? `${(place.distance_meters / 1000).toFixed(2)} km`
-      : '0.38 km';
+      : 'Unknown distance';
 
   // AI Vibe Match dynamic computation
   const matchResult = computeAiVibeMatch(place, user);
@@ -175,32 +172,6 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
       return;
     }
     setShowPromoteModal(true);
-  };
-
-  const handleCheckInClick = async () => {
-    if (!isCheckedIn) {
-      if (!user) {
-        if (onRequireAuth) onRequireAuth();
-        return;
-      }
-
-      setIsCheckedIn(true);
-      setRealCheckinsCount(prev => prev + 1);
-
-      // Claim reward if place is promoted
-      if (user.id && rewardPerCheckin) {
-        await claimCheckinReward(place.id, user.id, place.title);
-        if (promotion) {
-          const newPool = Math.max(0, promotion.remaining_vq_pool - rewardPerCheckin);
-          setPromotion({
-            ...promotion,
-            remaining_vq_pool: newPool,
-            status: newPool >= rewardPerCheckin ? 'active' : 'depleted'
-          });
-        }
-      }
-      onCheckIn(place);
-    }
   };
 
   const handleVibeValidateClick = () => {
@@ -234,6 +205,9 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
       averageConfidence: newAvg,
       count: newCount
     }));
+    setIsCheckedIn(true);
+    void fetchPlaceCheckinsCount(place.id).then(setRealCheckinsCount);
+    void fetchPromotionForPlace(place.id).then(setPromotion);
   };
 
   const handleMeetupCreated = (newMeetup: PlaceMeetup) => {
@@ -358,7 +332,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-amber-500 dark:text-amber-400 text-base">⭐</span>
                     <span className="text-amber-600 dark:text-amber-400 font-black text-base">
-                      {rating.toFixed(1)} Out of 5.0
+                      {typeof rating === 'number' ? `${rating.toFixed(1)} Out of 5.0` : 'Not rated yet'}
                     </span>
                     <span className="text-[#65676B] dark:text-neutral-400 text-xs font-medium ml-1">
                       ({place.reviews_count !== undefined ? `${place.reviews_count} reviews` : `${displayCheckins} check-ins`})
@@ -450,7 +424,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                       <div className="space-y-1.5">
                         <button
                           type="button"
-                          onClick={handleCheckInClick}
+                          onClick={handleVibeValidateClick}
                           disabled={isCheckedIn}
                           className={`w-full py-3.5 px-4 rounded-full font-black text-sm text-center transition cursor-pointer active:scale-98 shadow-sm flex items-center justify-center gap-2 ${
                             isCheckedIn
@@ -466,7 +440,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                           ) : (
                             <>
                               <Camera className="w-4 h-4" />
-                              <span>📸 Check-in with LiveCheck Receipt (+500 VQ)</span>
+                              <span>📸 Check-in with LiveCheck Receipt (+{rewardPerCheckin} VQ)</span>
                             </>
                           )}
                         </button>

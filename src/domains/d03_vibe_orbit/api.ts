@@ -153,7 +153,7 @@ export interface MapBounds {
 
 /**
  * Public domain API: Fetches real nearby places from the Supabase Edge Function 'nearby-places'
- * and enriches each place from Supabase tables (place_promotions, place_validations, place_checkins, place_meetups).
+ * and adds each place's activity from vq_place_stats.
  */
 export async function fetchNearbyPlaces(
   coords: UserCoordinates | null,
@@ -220,63 +220,15 @@ async function loadPlaces(
 
   const placeIds: string[] = data.places.map((p: any) => p.id).filter(Boolean);
 
-  const promoMap: Record<string, { reward: number; pool: number }> = {};
-  const valMap: Record<string, { latestConfidence: number; count: number }> = {};
-  const checkinCounts: Record<string, number> = {};
-
+  type PlaceStats = { place_id: string; reward: number | null; pool: number | null; confidence: number | null; confirmations: number; checkins: number };
+  const stats = new Map<string, PlaceStats>();
   if (placeIds.length > 0) {
-    const [promosRes, valsRes, checkinsRes] = await Promise.all([
-      supabase
-        .from('place_promotions')
-        .select('place_id, remaining_vq_pool, reward_per_checkin, status')
-        .in('place_id', placeIds)
-        .eq('status', 'active')
-        .abortSignal(signal ?? new AbortController().signal),
-      supabase
-        .from('place_validations')
-        .select('place_id, resulting_confidence, confidence_score, created_at')
-        .in('place_id', placeIds)
-        .order('created_at', { ascending: true })
-        .abortSignal(signal ?? new AbortController().signal),
-      supabase
-        .from('place_checkins')
-        .select('place_id')
-        .in('place_id', placeIds)
-        .abortSignal(signal ?? new AbortController().signal)
-    ]);
-
-    if (!promosRes.error && Array.isArray(promosRes.data)) {
-      promosRes.data.forEach((row: any) => {
-        const pool = Number(row.remaining_vq_pool || 0);
-        const reward = Number(row.reward_per_checkin || 500);
-        if (row.place_id && pool >= reward) {
-          promoMap[row.place_id] = { reward, pool };
-        }
-      });
-    }
-
-    if (!valsRes.error && Array.isArray(valsRes.data)) {
-      // Because rows are ordered by created_at ASC, the last row seen per place_id holds the latest cumulative resulting_confidence
-      valsRes.data.forEach((row: any) => {
-        const pid = row.place_id;
-        const conf = Number(row.resulting_confidence ?? row.confidence_score ?? 80);
-        if (pid && !isNaN(conf)) {
-          if (!valMap[pid]) {
-            valMap[pid] = { latestConfidence: conf, count: 0 };
-          }
-          valMap[pid].latestConfidence = conf;
-          valMap[pid].count += 1;
-        }
-      });
-    }
-
-    if (!checkinsRes.error && Array.isArray(checkinsRes.data)) {
-      checkinsRes.data.forEach((row: any) => {
-        if (row.place_id) {
-          checkinCounts[row.place_id] = (checkinCounts[row.place_id] || 0) + 1;
-        }
-      });
-    }
+    // Places still show without these numbers if this one request fails.
+    const { data: rows, error: statsError } = await supabase
+      .rpc('vq_place_stats', { p_place_ids: placeIds })
+      .abortSignal(signal ?? new AbortController().signal);
+    if (statsError) console.warn('Place activity unavailable:', statsError.message);
+    for (const row of (rows ?? []) as PlaceStats[]) stats.set(row.place_id, row);
   }
 
   const places: VibePlace[] = data.places.map((p: any) => {
@@ -285,21 +237,19 @@ async function loadPlaces(
         ? p.distance_meters
         : calculateDistanceMeters(targetCoords!.lat, targetCoords!.lng, p.lat, p.lng);
 
-    const promo = promoMap[p.id];
-    const valInfo = valMap[p.id];
-    const chkCount = checkinCounts[p.id] || 0;
+    const activity = stats.get(String(p.id));
 
     return {
       ...p,
       distance_meters: dist,
       distance_km: Number((dist / 1000).toFixed(2)),
       reviews_count: typeof p.reviews_count === 'number' ? p.reviews_count : undefined,
-      is_promoted: Boolean(promo),
-      vq_reward: promo ? promo.reward : undefined,
-      promotion_pool: promo ? promo.pool : undefined,
-      vibe_confidence: valInfo && valInfo.count > 0 ? Math.round(valInfo.latestConfidence) : undefined,
-      confirmations_count: valInfo ? valInfo.count : 0,
-      checkins_count: chkCount
+      is_promoted: activity?.reward != null,
+      vq_reward: activity?.reward ?? undefined,
+      promotion_pool: activity?.pool ?? undefined,
+      vibe_confidence: activity?.confidence ?? undefined,
+      confirmations_count: Number(activity?.confirmations ?? 0),
+      checkins_count: Number(activity?.checkins ?? 0)
     };
   });
 

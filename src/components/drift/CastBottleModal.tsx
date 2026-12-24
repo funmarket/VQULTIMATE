@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Wine, Waves, Clock, X, Sparkles, Globe } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { spreadOut } from '../../lib/requests';
 import {
   DriftBottle,
   DriftRoom,
@@ -55,21 +56,23 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
       if (isMounted) setFloatingBottles(bottles);
     });
 
+    const live = spreadOut(() => {
+      void fetchFloatingBottles().then((bottles) => {
+        if (isMounted) setFloatingBottles(bottles);
+      });
+    });
     const channel = supabase
       .channel('drift_global_bottles_realtime')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'drift_bottles' },
-        () => {
-          fetchFloatingBottles().then((bottles) => {
-            if (isMounted) setFloatingBottles(bottles);
-          });
-        }
+        live.trigger
       )
       .subscribe();
 
     return () => {
       isMounted = false;
+      live.cancel();
       supabase.removeChannel(channel);
     };
   }, []);

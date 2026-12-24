@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { getCurrentUserProfile } from '../d01_auth';
-import type { VibeGuardian } from '../d07_trails/types';
+import type { VibeGuardian } from '../d07_trails';
 
 export interface GuardianRegistration {
   guardianType: 'pro' | 'local';
@@ -13,8 +13,8 @@ export interface GuardianRegistration {
 }
 type PublicProfile = {id:string;handle:string;display_name:string|null;photo_url:string|null};
 type GuardianRow = {profile_id:string;guardian_type:'pro'|'local';city:string;bio:string;pricing_mode:'hourly'|'flat'|null;rate:number|null;currency:string;linked_trail_ids:string[];selfie_captured_at:string};
-async function profileMap():Promise<Map<string,PublicProfile>> {
-  const {data,error}=await supabase.from('profiles').select('id,handle,display_name,photo_url');
+async function profileMap(ids:string[]):Promise<Map<string,PublicProfile>> {
+  const {data,error}=await supabase.from('profiles').select('id,handle,display_name,photo_url').in('id',ids);
   if(error) throw new Error('Could not resolve Guardian profiles: '+error.message);
   return new Map((data||[]).map((p:PublicProfile)=>[p.id,p]));
 }
@@ -35,12 +35,13 @@ function toGuardian(row:GuardianRow, profiles:Map<string,PublicProfile>):VibeGua
   };
 }
 export async function fetchVibeGuardians():Promise<VibeGuardian[]> {
-  const [{data,error},profiles]=await Promise.all([
-    supabase.from('guardian_profiles').select('*').order('selfie_captured_at',{ascending:false}),
-    profileMap()
-  ]);
+  const {data,error}=await supabase.from('guardian_profiles').select('*')
+    .order('selfie_captured_at',{ascending:false}).limit(100);
   if(error) throw new Error('Could not load real Guardian directory: '+error.message);
-  return (data||[]).map(r=>toGuardian(r as GuardianRow,profiles));
+  const rows=(data||[]) as GuardianRow[];
+  const profiles=await profileMap(rows.map(r=>r.profile_id));
+  // One missing profile must not hide everyone else.
+  return rows.filter(r=>profiles.has(r.profile_id)).map(r=>toGuardian(r,profiles));
 }
 export async function registerGuardian(input:GuardianRegistration):Promise<VibeGuardian> {
   const profile=await getCurrentUserProfile();
@@ -60,5 +61,5 @@ export async function registerGuardian(input:GuardianRegistration):Promise<VibeG
     p_linked_trail_ids:input.linkedTrailIds,p_selfie_path:path
   });
   if(error||!data) throw new Error('Guardian registration was not saved: '+(error?.message||'No result'));
-  return toGuardian(data as GuardianRow,await profileMap());
+  return toGuardian(data as GuardianRow,await profileMap([profile.id]));
 }

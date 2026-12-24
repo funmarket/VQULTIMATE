@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase } from '../../lib/supabase';
 
 const DB_NAME = 'vq-profile-pending-media';
 const STORE_NAME = 'avatars';

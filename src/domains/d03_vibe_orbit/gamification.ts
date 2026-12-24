@@ -97,9 +97,10 @@ export async function getCanonicalVibeBadges(
       const [{ data: checkins }, { count: valCount }] = await Promise.all([
         supabase
           .from('place_checkins')
-          .select('category')
+          .select('place_category')
           .eq('user_id', userId)
-          .lte('distance_meters', 33),
+          .lte('distance_meters', 33)
+          .limit(1000),
         supabase
           .from('place_validations')
           .select('id', { count: 'exact', head: true })
@@ -107,7 +108,7 @@ export async function getCanonicalVibeBadges(
       ]);
 
       for (const row of checkins || []) {
-        const cat = (row.category || '').toLowerCase();
+        const cat = (row.place_category || '').toLowerCase();
         if (cat.includes('food') || cat.includes('cafe') || cat.includes('coffee')) {
           foodCount += 1;
         } else if (cat.includes('night') || cat.includes('bar') || cat.includes('club')) {

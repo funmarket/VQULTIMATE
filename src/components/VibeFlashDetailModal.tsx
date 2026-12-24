@@ -5,10 +5,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, Zap, MapPin, Clock, Users, Sparkles, CheckCircle2, Shield, Camera } from 'lucide-react';
-import { VibeFlashItem } from '../domains/d13_vibe_flash/types';
-import { toggleFlashInterested, toggleFlashGoing } from '../domains/d13_vibe_flash/api';
+import { VibeFlashItem } from '../domains/d13_vibe_flash';
+import { toggleFlashInterested, toggleFlashGoing } from '../domains/d13_vibe_flash';
 import { useUser } from '../contexts/UserContext';
-import { checkPlaceProximity, processLiveCheckReceiptVerification } from '../domains/d03_vibe_orbit/presenceVerifier';
+import { checkPlaceProximity, processLiveCheckReceiptVerification } from '../domains/d03_vibe_orbit';
 
 interface VibeFlashDetailModalProps {
   flash: VibeFlashItem;

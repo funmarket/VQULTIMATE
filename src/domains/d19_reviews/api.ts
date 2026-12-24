@@ -31,7 +31,8 @@ export async function fetchGuardianReviews(guardianId: string): Promise<Guardian
       .from('guardian_reviews')
       .select('*')
       .eq('guardian_id', guardianId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(100);
 
     if (!error && data) {
       remoteReviews = (data as any[]).map(row => ({
@@ -85,7 +86,7 @@ export async function submitGuardianReview(input: {
   }
 
   const newReview: GuardianReview = {
-    id: 'rev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    id: 'rev_' + crypto.randomUUID(),
     guardian_id: input.guardianId,
     reviewer_id: input.reviewerId,
     reviewer_name: input.reviewerName || 'Explorer',

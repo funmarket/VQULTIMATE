@@ -5,8 +5,8 @@
 
 import React, { useState } from 'react';
 import { X, Zap, Sparkles, MapPin, Clock, DollarSign, Shield, Send, Camera } from 'lucide-react';
-import { VibeFlashCategory } from '../domains/d13_vibe_flash/types';
-import { createVibeFlash } from '../domains/d13_vibe_flash/api';
+import { VibeFlashCategory } from '../domains/d13_vibe_flash';
+import { createVibeFlash } from '../domains/d13_vibe_flash';
 import { useUser } from '../contexts/UserContext';
 
 interface CreateVibeFlashModalProps {

@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase';
-import { getAppIdMapper } from '../d01_auth';
+import { spreadOut } from '../../lib/requests';
+import { getAppIdMapper, toAuthId } from '../d01_auth';
 import { PlaceMeetup, CreateMeetupInput } from './types';
 
 function mapRowToMeetup(row: any, appId: (authId: string) => string): PlaceMeetup {
@@ -46,7 +47,8 @@ export async function fetchAllMeetups(): Promise<PlaceMeetup[]> {
       .from('place_meetups')
       .select('*')
       .gte('starts_at', cutoff)
-      .order('starts_at', { ascending: true });
+      .order('starts_at', { ascending: true })
+      .limit(200);
 
     if (error || !data) return [];
     const appId = await getAppIdMapper();
@@ -65,7 +67,8 @@ export async function fetchMeetupsByPlaceId(placeId: string): Promise<PlaceMeetu
       .select('*')
       .eq('place_id', placeId)
       .gte('starts_at', cutoff)
-      .order('starts_at', { ascending: true });
+      .order('starts_at', { ascending: true })
+      .limit(200);
 
     if (error || !data) return [];
     const appId = await getAppIdMapper();
@@ -78,13 +81,19 @@ export async function fetchMeetupsByPlaceId(placeId: string): Promise<PlaceMeetu
 export const fetchPlaceMeetups = fetchMeetupsByPlaceId;
 
 export async function fetchMeetupsByUser(userId: string): Promise<PlaceMeetup[]> {
-  if (!userId) return [];
-  try {
-    const all = await fetchAllMeetups();
-    return all.filter((m) => m.creator_id === userId || m.attendee_ids.includes(userId));
-  } catch {
-    return [];
-  }
+  const authId = await toAuthId(userId);
+  if (!authId) return [];
+  const cutoff = new Date(Date.now() - 4 * 3600 * 1000).toISOString();
+  const { data, error } = await supabase
+    .from('place_meetups')
+    .select('*')
+    .or(`host_user_id.eq.${authId},attendee_ids.cs.{${authId}}`)
+    .gte('starts_at', cutoff)
+    .order('starts_at', { ascending: true })
+    .limit(50);
+  if (error || !data) return [];
+  const appId = await getAppIdMapper();
+  return data.map(row => mapRowToMeetup(row, appId));
 }
 
 export async function createPlaceMeetup(
@@ -213,17 +222,17 @@ export function subscribeToMeetupUpdates(callback: () => void): () => void {
   if (typeof window !== 'undefined') {
     window.addEventListener('vibequest:meetups-updated', handler);
   }
+  const live = spreadOut(callback);
   const channel = supabase
     .channel('public:place_meetups_realtime')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'place_meetups' }, () => {
-      callback();
-    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'place_meetups' }, live.trigger)
     .subscribe();
 
   return () => {
     if (typeof window !== 'undefined') {
       window.removeEventListener('vibequest:meetups-updated', handler);
     }
+    live.cancel();
     supabase.removeChannel(channel);
   };
 }

@@ -4,8 +4,8 @@ import { UserProfile } from '../domains/d02_users';
 import { followUser, unfollowUser, checkIsFollowing } from '../domains/d03_social_graph';
 import { sendConnectionPull } from '../domains/d17_matching';
 import { executeVqTransfer } from '../domains/d06_purse';
-import { fetchMeetupsByUser } from '../domains/d12_meetups/api';
-import { PlaceMeetup } from '../domains/d12_meetups/types';
+import { fetchMeetupsByUser } from '../domains/d12_meetups';
+import { PlaceMeetup } from '../domains/d12_meetups';
 import { MeetupCard } from './MeetupCard';
 
 interface UserProfileCardProps {
@@ -199,10 +199,12 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
           {/* VQ Balance Badge & Send VQ Button row */}
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center space-x-2 flex-wrap gap-y-1">
+              {profile.vq_balance !== undefined && (
               <span className="text-[11px] text-amber-700 dark:text-amber-300 font-bold flex items-center space-x-1.5 bg-amber-50 dark:bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-200 dark:border-amber-500/30">
                 <Coins className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 <span>{profile.vq_balance} VQ</span>
               </span>
+              )}
 
               {!isSelf && (
                 <button
