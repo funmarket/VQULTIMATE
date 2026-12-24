@@ -4,7 +4,7 @@ import { MessageCircle, Camera, ChevronLeft, ChevronRight, CheckCircle2 } from '
 import { pollWhileVisible } from '../lib/requests';
 import { checkPlatformAdmin } from '../domains/d01_auth';
 import { fetchVibePosts, VibePostItem, VibeComment } from '../domains/d05_vibe';
-import { fetchDemoProfiles, UserProfile } from '../domains/d02_users';
+import { fetchDemoProfiles, UserProfile } from '../domains/d02_profiles';
 import { fetchOrbitProfiles, fetchEchoProfiles } from '../domains/d03_social_graph';
 import { fetchPendingPulls, fetchConfirmedVibes, ConnectionPull, ConfirmedVibe } from '../domains/d17_matching';
 import { DirectMessage } from '../domains/d14_messaging';

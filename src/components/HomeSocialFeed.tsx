@@ -6,7 +6,7 @@ import { fetchVibePosts, VibePostItem, addReactionToPost, removeReactionFromPost
 import { fetchOrbitProfiles } from '../domains/d03_social_graph';
 import { fetchConfirmedVibes } from '../domains/d17_matching';
 import { UserProfile } from '../domains/d01_auth';
-import { fetchPublicProfileByHandle } from '../domains/d02_users';
+import { fetchPublicProfileByHandle } from '../domains/d02_profiles';
 import { fetchAllMeetups, subscribeToMeetupUpdates } from '../domains/d12_meetups';
 import { PlaceMeetup } from '../domains/d12_meetups';
 import { MeetupCard } from './MeetupCard';

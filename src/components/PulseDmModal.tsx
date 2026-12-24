@@ -3,7 +3,7 @@ import { SafetyMenu } from './safety/SafetySheet';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, MessageSquare, Settings, ShieldCheck, Send, ArrowLeft } from 'lucide-react';
 import { UserProfile } from '../domains/d01_auth';
-import { fetchProfilesByIds } from '../domains/d02_users';
+import { fetchProfilesByIds } from '../domains/d02_profiles';
 import { fetchAllUserDirectMessages, sendDirectMessage, DirectMessage } from '../domains/d14_messaging';
 
 interface PulseDmModalProps {

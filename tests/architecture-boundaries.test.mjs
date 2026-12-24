@@ -14,7 +14,7 @@ const ALLOWED_READS = new Set([
   'profiles d01_auth', 'profiles d06_purse', 'profiles d07_guardians', 'profiles d07_trails',
   'vibe_trails d08_tours', 'vq_admin_assignments d07_trails',
 ]);
-const PRIMARY_READER = { profiles: 'd02_users', vibe_trails: 'd07_trails', vq_admin_assignments: 'd01_auth' };
+const PRIMARY_READER = { profiles: 'd02_profiles', vibe_trails: 'd07_trails', vq_admin_assignments: 'd01_auth' };
 // Shared upload bucket; each domain has its own folder inside it.
 const SHARED_BUCKETS = new Set(['media', 'vibe-media']);
 // Live subscriptions still opened inside components.

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Avatar } from '../Avatar';
 import { Radio } from 'lucide-react';
-import { UserProfile } from '../../domains/d02_users';
+import { UserProfile } from '../../domains/d02_profiles';
 import { unfollowUser } from '../../domains/d03_social_graph';
 
 interface OrbitPanelProps {

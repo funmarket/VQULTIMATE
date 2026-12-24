@@ -3,7 +3,7 @@ import { Avatar } from '../Avatar';
 import { SafetyMenu } from '../safety/SafetySheet';
 import { Send, Smile } from 'lucide-react';
 import { addCommentToPost, VibeComment } from '../../domains/d05_vibe';
-import { UserProfile } from '../../domains/d02_users';
+import { UserProfile } from '../../domains/d02_profiles';
 import { DriftEmojiPicker } from '../drift/DriftEmojiPicker';
 import { ShareTab } from '../ShareTab';
 import { askForAccount } from '../../domains/d01_auth';

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Avatar } from '../Avatar';
 import { SafetyMenu } from '../safety/SafetySheet';
 import { Send, X, Lock } from 'lucide-react';
-import { UserProfile } from '../../domains/d02_users';
+import { UserProfile } from '../../domains/d02_profiles';
 import { sendDirectMessage, DirectMessage } from '../../domains/d14_messaging';
 
 interface SecureChatModalProps {

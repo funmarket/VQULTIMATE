@@ -6,7 +6,7 @@ import {
   createVibePost, VibePostItem, fetchCommentsForPost, VibeComment,
   addReactionToPost, removeReactionFromPost, fetchVibePosts, VIBE_POSTS_PAGE
 } from '../../domains/d05_vibe';
-import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_users';
+import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_profiles';
 import { DriftEmojiPicker } from '../drift/DriftEmojiPicker';
 import { PlaceMeetup } from '../../domains/d12_meetups';
 import { MeetupCard } from '../MeetupCard';
