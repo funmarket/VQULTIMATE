@@ -6,8 +6,8 @@ import { UserProfile } from '../domains/d02_profiles';
 import { followUser, unfollowUser, checkIsFollowing } from '../domains/d03_social_graph';
 import { sendConnectionPull } from '../domains/d17_matching';
 import { executeVqTransfer } from '../domains/d06_purse';
-import { fetchMeetupsByUser } from '../domains/d12_meetups';
-import { PlaceMeetup } from '../domains/d12_meetups';
+import { fetchMeetupsByUser } from '../domains/d10_activities';
+import { PlaceMeetup } from '../domains/d10_activities';
 import { MeetupCard } from './MeetupCard';
 import { askForAccount } from '../domains/d01_auth';
 

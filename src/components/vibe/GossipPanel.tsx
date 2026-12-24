@@ -8,7 +8,7 @@ import {
 } from '../../domains/d05_vibe';
 import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_profiles';
 import { DriftEmojiPicker } from '../drift/DriftEmojiPicker';
-import { PlaceMeetup } from '../../domains/d12_meetups';
+import { PlaceMeetup } from '../../domains/d10_activities';
 import { MeetupCard } from '../MeetupCard';
 import { askForAccount } from '../../domains/d01_auth';
 

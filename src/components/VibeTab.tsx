@@ -19,8 +19,8 @@ import {
 import { DriftIdentityModal } from './drift/DriftIdentityModal';
 import { DriftRoomView } from './drift/DriftRoomView';
 import { UserProfileCard } from './UserProfileCard';
-import { fetchAllMeetups, subscribeToMeetupUpdates } from '../domains/d12_meetups';
-import { PlaceMeetup } from '../domains/d12_meetups';
+import { fetchAllMeetups, subscribeToMeetupUpdates } from '../domains/d10_activities';
+import { PlaceMeetup } from '../domains/d10_activities';
 import { GossipPanel } from './vibe/GossipPanel';
 import { DriftPanel } from './vibe/DriftPanel';
 import { ConfirmedVibesPanel } from './vibe/ConfirmedVibesPanel';
