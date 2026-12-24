@@ -350,13 +350,12 @@
       "location": "Votre position n’a pas pu être lue. Touchez la carte.",
       "publish": "Le lieu n’a pas pu être publié. Réessayez."
     },
+    "photoUrl": "Ou collez le lien d’une photo (https)",
+    "confirmKind": "Touchez encore pour choisir ce lieu d’un autre type.",
+    "inspect": "Voir sur OpenStreetMap",
     "nameHint": "Nom, si le lien le cache",
-    "otherKindConfirm": "Touchez encore si c’est bien ce lieu.",
-    "osmRecord": "{{name}} sur OpenStreetMap",
     "photoFind": "Chercher des photos libres",
     "photoSearching": "Recherche de photos…",
-    "photoNone": "Aucune photo libre trouvée.",
-    "photoShow": "Aperçu de {{name}}",
-    "photoLink": "Utiliser plutôt l’adresse d’une image"
+    "photoNone": "Aucune photo libre trouvée."
   }
 }

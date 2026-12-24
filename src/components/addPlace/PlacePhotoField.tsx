@@ -3,11 +3,11 @@ import { Camera } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { uploadPlacePhoto } from '../../domains/d05_places';
 import { askForAccount } from '../../domains/d01_auth';
-import { FIELD, LABEL, TEXT_ACTION } from './placeDraft';
+import { FIELD, TEXT_ACTION } from './placeDraft';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
-/** One optional photo: picked from the device and stored at once, or the address of an image. */
+/** One optional photo, stored as soon as it is picked. */
 export function PlacePhotoField({ signedIn, value, onChange, onBusy }: { signedIn: boolean; value: string; onChange: (url: string) => void; onBusy: (busy: boolean) => void }) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
@@ -24,21 +24,16 @@ export function PlacePhotoField({ signedIn, value, onChange, onBusy }: { signedI
   };
 
   return (
-    <div>
     <div className="flex items-center gap-3 flex-wrap">
-      {/^https?:\/\/\S+$/.test(value) && <img src={value} alt={t('addPlace.photo')} className="w-16 h-16 object-cover rounded-xl" />}
+      {value && <img src={value} alt={t('addPlace.photo')} className="w-16 h-16 object-cover rounded-xl" />}
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
         onChange={event => { void pick(event.target.files?.[0]); event.target.value = ''; }} />
       <button type="button" disabled={busy} onClick={() => value ? onChange('') : signedIn ? input.current?.click() : askForAccount()} className={`${TEXT_ACTION} inline-flex items-center gap-2`}>
         <Camera aria-hidden className="w-4 h-4" />{t(busy ? 'addPlace.photoBusy' : value ? 'addPlace.photoRemove' : 'addPlace.photoAdd')}
       </button>
+      <input type="url" dir="ltr" pattern="https://.+" maxLength={2000} value={value} onChange={event => onChange(event.target.value.trim())}
+        aria-label={t('addPlace.photoUrl')} placeholder={t('addPlace.photoUrl')} className={FIELD} />
       {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</p>}
-    </div>
-    <details className="text-xs text-[#65676B] dark:text-neutral-400">
-      <summary className="min-h-11 flex items-center font-bold cursor-pointer">{t('addPlace.photoLink')}</summary>
-      <label className={LABEL}><span className="sr-only">{t('addPlace.photoLink')}</span>
-        <input type="url" dir="ltr" placeholder="https://" value={value} onChange={event => onChange(event.target.value)} className={FIELD} /></label>
-    </details>
     </div>
   );
 }

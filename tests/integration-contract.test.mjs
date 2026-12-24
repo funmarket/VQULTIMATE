@@ -29,6 +29,6 @@ test('photo remains optional; Commons options require user selection',()=>{
 });
 test('Add a Place keeps every option it had',()=>{
  const all=['PlaceLookup','PlaceForm','PlacePhotoField'].map(name=>readFileSync(new URL(`src/components/addPlace/${name}.tsx`,root),'utf8')).join('\n')+readFileSync(new URL('src/components/AddPlaceCard.tsx',root),'utf8');
- for(const key of ['linkLabel','nameHint','city','osmRecord','otherKindConfirm','photoFind','photoShow','photoAdd','photoRemove','photoLink','name','category','here','coordinates','address','phone','note','publish'])
+ for(const key of ['linkLabel','nameHint','city','inspect','confirmKind','photoFind','photoAdd','photoRemove','photoUrl','name','category','here','coordinates','address','phone','note','publish'])
   assert.match(all,new RegExp(`addPlace\\.${key}'`),key);
 });

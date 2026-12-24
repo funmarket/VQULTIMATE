@@ -20,7 +20,8 @@ export function normalizePhotonFeature(f) {
     title, lat: +lat, lng: +lng, address: [...new Set(address)].join(', ') || title,
     kind: clean(props.osm_value || props.osm_key || 'place', 100),
     city: clean(props.city || props.district || props.state || '', 120),
-    country: clean(props.country || '', 120)
+    country: clean(props.country || '', 120),
+    street: props.osm_key === 'highway'
   };
 }
 
@@ -99,6 +100,8 @@ function scoreCandidate(candidate, title, center) {
   // Do not rank a café ahead of the requested restaurant solely because
   // their names contain the same family/business word.
   if (candidate.matchWarning) score -= 14;
+  // A street often carries the name of the place on it; people add places, not streets.
+  if (candidate.street) score -= 14;
   if (center) score += Math.max(0, 7 - kmBetween(candidate, center) / 2);
   return score;
 }

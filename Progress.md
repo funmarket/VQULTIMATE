@@ -217,18 +217,27 @@ can be faked and several accounts could collect gifts. Do this before VQ is ever
 
 The map now carries only a small "Vibe Orbit" label at its top left; the centred three-line caption is gone.
 
-## Add a Place and domain folders (branch hardening/step-6-safety, after main d2d11ad)
+## Add a Place, domain folders and the 18+ switch (branch hardening/step-6-safety, after main d2d11ad)
 
 - Links: the lookup is now `server/places/` (links, shortLinks, search, details, resolve). A pasted link is read at once.
   The name and pin inside the link are used even when OpenStreetMap has no match. The four fallback page readers run
   together (7 seconds at most, before up to 26 in turn). A link with its own name and pin waits 2.5 seconds at most for extra detail. With a pin, matches more than 1 km away are not offered.
   Accepted now: Google's country addresses, Apple Maps, `http://` or no `https://`, plain coordinates, Google's cookie page.
 - `AddPlaceCard.tsx` went from 696 to 128 lines; the rest is in `src/components/addPlace/`. English, French, Arabic.
-  Every earlier option is kept. The app no longer invents a description or address when the person left them empty.
+  Every option of the old form is kept. The app no longer invents a description or address when the person left them empty.
 - A new place showed the table's sample rating (4.5, 25 reviews) until the next refresh. Only real columns are read now.
   The defaults are still in the live table.
 - Domain folders carry the plan's numbers, one commit each. Device location moved from D05 to D04.
+- `20261224210000_age_check_switch.sql` is NOT applied. It turns the 18+ question and its server check off together.
+  It must be switched on again before launch; `docs/release/go-live.md` lists it.
 
-Not tested: name search and short links from the new code against the real services. Full Google and Apple links were read correctly;
-the connection from this environment to the search service kept dropping, while the live site reached it in about a second.
+Lesson: hiding the age question only in the app would have stopped new people from posting, because the server also checks.
+
+Checked on the live site with real links: typed name, phone share, full Google link, OpenStreetMap building and museum,
+coordinates and a Google share token answered in 0.2 to 2.1 seconds. That run found two faults, fixed after the release:
+a dead short link took "Dynamic Link Not Found" for a place name, and streets came before the restaurant on them.
+Not tested: a real maps.app.goo.gl link that works. A share link without a city can match places in other countries: add the city.
+
+Lesson: stubbed answers cannot show what real error pages look like. Try one dead link as well as good ones.
+
 Still large: PlaceDetailModal (718 lines), GuardianDetailModal, HomeTab, ProfileModal, ProfileForm, CurateTrailModal, ExploreTab.

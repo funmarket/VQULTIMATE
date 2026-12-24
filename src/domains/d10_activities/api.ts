@@ -220,14 +220,17 @@ export async function toggleMeetupRsvp(
   }
 }
 
+let listeners = 0;
+
 export function subscribeToMeetupUpdates(callback: () => void): () => void {
   const handler = () => callback();
   if (typeof window !== 'undefined') {
     window.addEventListener('vibequest:meetups-updated', handler);
   }
   const live = spreadOut(callback);
+  // One name per listener: realtime reuses a channel by name, and adding to a subscribed one throws.
   const channel = supabase
-    .channel('public:place_meetups_realtime')
+    .channel(`public:place_meetups_realtime:${++listeners}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'place_meetups' }, live.trigger)
     .subscribe();
 
