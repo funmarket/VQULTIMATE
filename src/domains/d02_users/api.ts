@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { PROFILE_COLUMNS } from '@/lib/profileColumns';
 import { UserProfile } from './types';
 
 /** Hydrate actual published Supabase profile records without invented values. */
@@ -19,7 +20,7 @@ function fromProfile(row: Record<string, unknown>): UserProfile {
 }
 
 export async function fetchDemoProfiles(): Promise<UserProfile[]> {
-  const { data, error } = await supabase.from('profiles').select('*')
+  const { data, error } = await supabase.from('profiles').select(PROFILE_COLUMNS)
     .order('created_at', { ascending: true }).limit(30);
   if (error) { console.warn('Unable to read public profiles:', error.message); return []; }
   return (data || []).map(fromProfile);
@@ -27,7 +28,7 @@ export async function fetchDemoProfiles(): Promise<UserProfile[]> {
 
 export async function fetchPublicProfile(userId: string): Promise<UserProfile | null> {
   const { data, error } = await supabase.from('profiles')
-    .select('*').eq('id', userId).maybeSingle();
+    .select(PROFILE_COLUMNS).eq('id', userId).maybeSingle();
   if (error) { console.warn('Unable to read profile:', error.message); return null; }
   return data ? fromProfile(data) : null;
 }
@@ -36,7 +37,7 @@ export async function fetchPublicProfileByHandle(handle: string): Promise<UserPr
   const cleanHandle = handle.replace(/^@/, '').trim();
   if (!cleanHandle) return null;
   const { data, error } = await supabase.from('profiles')
-    .select('*').ilike('handle', cleanHandle.replace(/[\\%_]/g, '\\$&')).maybeSingle();
+    .select(PROFILE_COLUMNS).ilike('handle', cleanHandle.replace(/[\\%_]/g, '\\$&')).maybeSingle();
   if (error) { console.warn('Unable to read profile by handle:', error.message); return null; }
   return data ? fromProfile(data) : null;
 }
@@ -44,7 +45,7 @@ export async function fetchPublicProfileByHandle(handle: string): Promise<UserPr
 /** Profiles in the order asked for; unknown ids are left out. */
 export async function fetchProfilesByIds(ids: string[]): Promise<UserProfile[]> {
   if (!ids.length) return [];
-  const { data, error } = await supabase.from('profiles').select('*').in('id', ids);
+  const { data, error } = await supabase.from('profiles').select(PROFILE_COLUMNS).in('id', ids);
   if (error) { console.warn('Unable to read profiles:', error.message); return []; }
   const byId = new Map((data || []).map(row => [String(row.id), fromProfile(row)]));
   return ids.flatMap(id => byId.get(id) ?? []);

@@ -6,6 +6,7 @@ import { addCommentToPost, VibeComment } from '../../domains/d05_vibe';
 import { UserProfile } from '../../domains/d02_users';
 import { DriftEmojiPicker } from '../drift/DriftEmojiPicker';
 import { ShareTab } from '../ShareTab';
+import { askForAccount } from '../../domains/d01_auth';
 
 interface CommentsModalProps {
   activePostId: string | null;
@@ -22,7 +23,8 @@ export function CommentsModal({ activePostId, user, setComments, comments, setAc
   const [commentEmojiPickerOpen, setCommentEmojiPickerOpen] = useState(false);
   const handleSendComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activePostId || !newComment.trim() || !user) return;
+    if (!activePostId || !newComment.trim()) return;
+    if (!user) { askForAccount(); return; }
     const added = await addCommentToPost(activePostId, newComment, {
       username: user.username,
       avatar_url: user.avatar_url

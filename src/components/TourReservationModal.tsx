@@ -3,14 +3,14 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Calendar, Clock, Users, Send, Shield, CheckCircle2 } from 'lucide-react';
 import type { CommunityTrail } from '../domains/d07_trails';
 import { requestTourReservation } from '../domains/d08_tours';
+import { askForAccount } from '../domains/d01_auth';
 
 interface TourReservationModalProps {
   tour: CommunityTrail;
   onClose: () => void;
-  onRequireAuth: () => void;
   onToast: (message: string) => void;
 }
-export const TourReservationModal: React.FC<TourReservationModalProps> = ({tour,onClose,onRequireAuth,onToast}) => {
+export const TourReservationModal: React.FC<TourReservationModalProps> = ({tour,onClose,onToast}) => {
   const [date,setDate] = useState('');
   const [time,setTime] = useState('');
   const [partySize,setPartySize] = useState(2);
@@ -29,7 +29,7 @@ export const TourReservationModal: React.FC<TourReservationModalProps> = ({tour,
     } catch (failure) {
       const message = failure instanceof Error ? failure.message : 'Reservation request failed.';
       setError(message);
-      if (message.includes('Sign in')) onRequireAuth();
+      if (message.includes('Sign in')) askForAccount();
     } finally {setSubmitting(false);}
   };
   return (

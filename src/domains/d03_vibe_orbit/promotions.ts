@@ -149,13 +149,6 @@ export async function createOrFundPromotion(payload: {
  */
 export async function fetchPlaceCheckinsCount(placeId: string): Promise<number> {
   if (!placeId) return 0;
-  const { count, error } = await supabase
-    .from('place_checkins')
-    .select('*', { count: 'exact', head: true })
-    .eq('place_id', placeId);
-
-  if (error || typeof count !== 'number') {
-    return 0;
-  }
-  return count;
+  const { data, error } = await supabase.rpc('vq_place_stats', { p_place_ids: [placeId] });
+  return error ? 0 : Number(data?.[0]?.checkins ?? 0);
 }

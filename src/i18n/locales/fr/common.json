@@ -240,5 +240,12 @@
     "title": "Un problème est survenu",
     "hint": "Le reste de l'application fonctionne toujours.",
     "retry": "Réessayer"
+  },
+  "accountPrompt": {
+    "title": "Participez avec un compte gratuit",
+    "hint": "Vous pouvez tout découvrir sans compte. Pour participer, créez un compte ou connectez-vous.",
+    "create": "Créer un compte",
+    "signIn": "J’ai déjà un compte",
+    "later": "Continuer à explorer"
   }
 }

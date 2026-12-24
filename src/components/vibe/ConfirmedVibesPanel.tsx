@@ -4,6 +4,7 @@ import { MessageCircle, Users } from 'lucide-react';
 import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_users';
 import { ConfirmedVibe } from '../../domains/d17_matching';
 import { checkDmAuthorization, fetchDirectMessages, DirectMessage } from '../../domains/d14_messaging';
+import { askForAccount } from '../../domains/d01_auth';
 
 interface ConfirmedVibesPanelProps {
   setDmAuthError: React.Dispatch<React.SetStateAction<string | null>>;
@@ -21,7 +22,7 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
   const handleOpenChat = async (targetUser: { id: string; name: string; handle: string; avatar: string }) => {
     setDmAuthError(null);
     if (!user) {
-      showToast('Authentication required before starting conversations.');
+      askForAccount();
       return;
     }
 

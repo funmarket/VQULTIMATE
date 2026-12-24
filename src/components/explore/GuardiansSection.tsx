@@ -3,10 +3,10 @@ import React, { useState } from 'react';
 import { Sparkles, MapPin, Shield, Clock, Plus, Camera, Handshake, MessageCircle } from 'lucide-react';
 import { CommunityTrail, VibeGuardian, isGuardianFresh, countExpiredGuardians } from '../../domains/d07_trails';
 import { UserProfile } from '../../domains/d01_auth';
+import { askForAccount } from '../../domains/d01_auth';
 
 interface GuardiansSectionProps {
   user: UserProfile | null;
-  onRequireAuth?: () => void;
   guardians: VibeGuardian[];
   showToast: (msg: string) => void;
   setGuardianRegistrationType: React.Dispatch<React.SetStateAction<'local' | 'pro' | undefined>>;
@@ -16,10 +16,10 @@ interface GuardiansSectionProps {
   setSelectedTrail: React.Dispatch<React.SetStateAction<CommunityTrail | null>>;
 }
 
-export function GuardiansSection({ user, onRequireAuth, guardians, showToast, setGuardianRegistrationType, setIsSelfieModalOpen, setSelectedGuardian, trails, setSelectedTrail }: GuardiansSectionProps) {
+export function GuardiansSection({ user, guardians, showToast, setGuardianRegistrationType, setIsSelfieModalOpen, setSelectedGuardian, trails, setSelectedTrail }: GuardiansSectionProps) {
   const [guardianFilter, setGuardianFilter] = useState<'top' | 'pro' | 'local'>('top');
   const openGuardianRegistration = (type?: 'local' | 'pro') => {
-    if (!user) { onRequireAuth?.(); return; }
+    if (!user) { askForAccount(); return; }
     const existing = guardians.find(guardian => guardian.id === user.id);
     if (type === 'local' && existing?.type === 'pro') {
       showToast('This account is already a Pro Guardian. Creating a Local Legend would replace that role.');

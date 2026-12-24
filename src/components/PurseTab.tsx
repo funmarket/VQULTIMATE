@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Wallet, Coins, ArrowUpRight, ArrowDownLeft, Shield, Sparkles, TrendingUp, CheckCircle2, Send, QrCode, PlusCircle, X, AlertCircle } from 'lucide-react';
 import { fetchUserTransactions, fetchVqAccount, executeVqTransfer, lookupUserByHandle, VQTransaction } from '../domains/d06_purse';
 import { UserProfile } from '../domains/d01_auth';
+import { askForAccount } from '../domains/d01_auth';
 
 interface PurseTabProps {
   user: UserProfile | null;
@@ -122,9 +123,9 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
               <span>VQ Genesis Wallet</span>
             </span>
             <span className={`text-xs px-2.5 py-0.5 rounded-full border font-semibold ${
-              isProvisioned ? 'bg-[#E7F3FF] text-[#075CE5] border-[#0866FF]/20 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30' : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/20 dark:text-red-300 dark:border-red-500/30'
+              isProvisioned || !user ? 'bg-[#E7F3FF] text-[#075CE5] border-[#0866FF]/20 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30' : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/20 dark:text-red-300 dark:border-red-500/30'
             }`}>
-              {isProvisioned ? 'Ready' : 'Not set up yet'}
+              {!user ? 'No account' : isProvisioned ? 'Ready' : 'Not set up yet'}
             </span>
           </div>
 
@@ -133,7 +134,7 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
             <h1 className="text-4xl font-black tracking-tight text-[#050505] dark:text-amber-300 mt-1 tabular-nums">
               {accountBalance ?? '—'} <span className="text-lg font-normal text-[#65676B] dark:text-neutral-400">VQ</span>
             </h1>
-            {!loading && !isProvisioned && (
+            {!loading && user && !isProvisioned && (
               <p className="text-xs text-red-600 dark:text-red-400 mt-1">Your balance could not be loaded. Check your connection and reopen the Purse.</p>
             )}
             {lockedBalance > 0 && (
@@ -158,7 +159,7 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
       <div className="grid grid-cols-3 gap-3">
         <button
           onClick={() => {
-            if (!user) { showToast('Please sign in to send VQ.'); return; }
+            if (!user) { askForAccount(); return; }
             setIsSendOpen(true);
           }}
           className="rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 hover:border-[#0866FF] dark:hover:border-teal-500/50 p-3.5 text-center flex flex-col items-center space-y-1.5 transition cursor-pointer group shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-lg"
@@ -171,7 +172,7 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
 
         <button
           onClick={() => {
-            if (!user) { showToast('Please sign in to view receive address.'); return; }
+            if (!user) { askForAccount(); return; }
             setIsReceiveOpen(true);
           }}
           className="rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 hover:border-[#0866FF] dark:hover:border-purple-500/50 p-3.5 text-center flex flex-col items-center space-y-1.5 transition cursor-pointer group shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-lg"
@@ -240,7 +241,7 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
         ) : transactions.length > 0 ? (
           <div className="space-y-2">
             {transactions.map((tx) => {
-              const isCredit = tx.to_user_id === user?.id || tx.amount > 0;
+              const isCredit = tx.incoming;
               return (
                 <div key={tx.id} className="rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-4 flex items-center justify-between shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
                   <div className="flex items-center space-x-3">

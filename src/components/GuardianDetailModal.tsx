@@ -19,6 +19,7 @@ import {
   GuardianReview
 } from '../domains/d19_reviews';
 import { requestTourReservation } from '../domains/d08_tours';
+import { askForAccount } from '../domains/d01_auth';
 
 interface GuardianDetailModalProps {
   guardian: VibeGuardian;
@@ -27,7 +28,6 @@ interface GuardianDetailModalProps {
   onClose: () => void;
   onSelectTrail?: (trail: CulturalTrail) => void;
   onLocateMap?: (guardian: VibeGuardian) => void;
-  onRequireAuth?: () => void;
   onToast?: (message: string) => void;
   onReserveTour?: (tour: CommunityTrail) => void;
   onOpenMessage?: (guardian: VibeGuardian) => void;
@@ -40,7 +40,6 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
   onClose,
   onSelectTrail,
   onLocateMap,
-  onRequireAuth,
   onToast,
   onReserveTour,
   onOpenMessage
@@ -103,8 +102,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
   // Handshake action
   const handleHandshakeAction = async () => {
     if (!currentUser) {
-      onToast?.('Sign in to initiate a Handshake with this Guardian.');
-      onRequireAuth?.();
+      askForAccount();
       return;
     }
     if (isSelf) {
@@ -173,7 +171,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) {
-      onRequireAuth?.();
+      askForAccount();
       return;
     }
     setReviewError(null);
@@ -256,7 +254,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
   const handleConfirmReservation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) {
-      onRequireAuth?.();
+      askForAccount();
       return;
     }
     if (!bookingTour) return;
@@ -284,7 +282,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
 
   const handleMessage = () => {
     if (!currentUser) {
-      onRequireAuth?.();
+      askForAccount();
       return;
     }
     if (onOpenMessage) {

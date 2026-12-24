@@ -11,16 +11,15 @@ import { fetchActiveVibeFlashes, subscribeToVibeFlashes } from '../domains/d13_v
 import { VibeFlashDetailModal } from './VibeFlashDetailModal';
 import { CreateVibeFlashModal } from './CreateVibeFlashModal';
 import { useUser } from '../contexts/UserContext';
+import { askForAccount } from '../domains/d01_auth';
 
 interface VibeFlashBoardProps {
   userCoords?: { lat: number; lng: number };
-  onRequireAuth?: () => void;
   onToast?: (msg: string) => void;
 }
 
 export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
   userCoords,
-  onRequireAuth,
   onToast
 }) => {
   const { user } = useUser();
@@ -60,7 +59,7 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
 
   const handleCreateClick = () => {
     if (!user) {
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
     setIsCreateOpen(true);
@@ -220,7 +219,6 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
           flash={selectedFlash}
           isOpen={Boolean(selectedFlash)}
           onClose={() => setSelectedFlash(null)}
-          onRequireAuth={onRequireAuth}
           onToast={onToast}
         />
       )}
@@ -234,7 +232,6 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
             void loadFlashes();
             if (onToast) onToast('⚡ Vibe Flash published successfully!');
           }}
-          onRequireAuth={onRequireAuth}
         />
       )}
     </div>

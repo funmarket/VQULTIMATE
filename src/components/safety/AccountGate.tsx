@@ -41,7 +41,7 @@ export function AccountGate({ userId, onSignedOut }: { userId: string; onSignedO
     );
   }
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="age-title" className="fixed inset-0 z-[60] bg-white dark:bg-neutral-950 text-[#050505] dark:text-white overflow-y-auto">
+    <div role="dialog" aria-modal="true" aria-labelledby="age-title" className="fixed inset-0 z-[65] bg-white dark:bg-neutral-950 text-[#050505] dark:text-white overflow-y-auto">
       <div className="max-w-md mx-auto min-h-full px-6 py-10 flex flex-col justify-center gap-6">
         <form onSubmit={confirm} className="space-y-4">
           <h2 id="age-title" className="text-xl font-black">{t('safety.age.title')}</h2>

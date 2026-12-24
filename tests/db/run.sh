@@ -17,3 +17,6 @@ run -f supabase/migrations/20261224160000_trust_and_safety.sql
 run -At -f tests/db/trust_and_safety.sql
 run -f supabase/migrations/20261224170000_app_errors.sql
 run -At -f tests/db/app_errors.sql
+run -f supabase/migrations/20261224180000_visitors.sql
+run -At -f tests/db/visitors.sql
+bash tests/db/release_gate.sh

@@ -4,6 +4,7 @@ import { VibePlace } from '../domains/d03_vibe_orbit';
 import { UserProfile } from '../domains/d01_auth';
 import { fetchVqAccount } from '../domains/d06_purse';
 import { createOrFundPromotion, PlacePromotion } from '../domains/d03_vibe_orbit';
+import { askForAccount } from '../domains/d01_auth';
 
 interface PromoteBusinessModalProps {
   place: VibePlace;
@@ -11,7 +12,6 @@ interface PromoteBusinessModalProps {
   isOpen?: boolean;
   onClose: () => void;
   onSuccess: (promotion: PlacePromotion) => void;
-  onRequireAuth?: () => void;
   onOpenBuyVq?: () => void;
 }
 
@@ -24,7 +24,6 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
   isOpen = true,
   onClose,
   onSuccess,
-  onRequireAuth,
   onOpenBuyVq
 }) => {
   const [totalPool, setTotalPool] = useState<number>(1000);
@@ -51,7 +50,7 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
     setErrorMsg(null);
 
     if (!user) {
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
 

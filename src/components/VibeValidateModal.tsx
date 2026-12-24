@@ -12,13 +12,13 @@ import {
   ValidationResponse
 } from '../domains/d03_vibe_orbit';
 import { useUser } from '../contexts/UserContext';
+import { askForAccount } from '../domains/d01_auth';
 
 interface VibeValidateModalProps {
   isOpen: boolean;
   onClose: () => void;
   place: VibePlace;
   onValidated?: (newAverage: number | null, newCount: number) => void;
-  onRequireAuth?: () => void;
 }
 
 const YES_LIVE_TAGS = [
@@ -41,8 +41,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
   isOpen,
   onClose,
   place,
-  onValidated,
-  onRequireAuth
+  onValidated
 }) => {
   const { user } = useUser();
   const [selectedResponse, setSelectedResponse] = useState<ValidationResponse | null>(null);
@@ -98,7 +97,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
 
   const handleSelectResponse = async (resp: ValidationResponse) => {
     if (!user && resp !== 'abstain') {
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
 
@@ -138,7 +137,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
     if (!selectedResponse || selectedResponse === 'abstain' || submitting) return;
 
     if (!user) {
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
 

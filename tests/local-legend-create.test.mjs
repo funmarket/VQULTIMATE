@@ -11,7 +11,7 @@ test('Local Legends tab exposes real creation action to signed-in users', () => 
   assert.match(explore, /guardianFilter === 'local' && \(/);
   assert.match(explore, /Create Local Legend/);
   assert.match(explore, /onClick=\{\(\) => openGuardianRegistration\('local'\)\}/);
-  assert.match(explore, /if \(!user\) \{ onRequireAuth\?\.\(\); return; \}/);
+  assert.match(explore, /if \(!user\) \{ askForAccount\(\); return; \}/);
 });
 
 test('Local action opens existing verified selfie form with an explicit local role', () => {

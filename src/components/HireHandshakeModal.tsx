@@ -3,6 +3,7 @@ import { Avatar } from './Avatar';
 import { X, Handshake, Shield, Sparkles, CheckCircle2 } from 'lucide-react';
 import { VibeGuardian, CommunityTrail, hireGuardian } from '../domains/d07_trails';
 import { UserProfile } from '../domains/d01_auth';
+import { askForAccount } from '../domains/d01_auth';
 
 interface HireHandshakeModalProps {
   guardian: VibeGuardian;
@@ -24,6 +25,7 @@ export const HireHandshakeModal: React.FC<HireHandshakeModalProps> = ({
   const [loading, setLoading] = useState(false);
 
   const handleConfirmHandshake = async () => {
+    if (!currentUser) { askForAccount(); return; }
     setLoading(true);
     const result = await hireGuardian(guardian.id, currentUser?.id);
     setLoading(false);

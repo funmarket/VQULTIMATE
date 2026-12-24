@@ -163,3 +163,26 @@ Verified: typecheck, 109 tests, build, all database tests on a throwaway databas
 Release order (each step needs the owner's approval): migrations 130000, 140000, 150000, 160000, 170000 in order, then the functions `nearby-places` and `delete-account`, then the app straight after. Between migration 160000 and the new app nobody can post, because only the new app can ask for the age confirmation.
 
 Still open: places cannot be reported yet; the birth date is what the person says it is; the administrator screen is English only.
+
+## 2026-12-24 — Visitors, readable screens and release gate
+
+Branch `hardening/step-6-safety`. Repository work only: nothing below is applied or deployed to the live project.
+
+- Owner decision: the app is open without an account. Every tab can be browsed; starting an action opens one account prompt (`askForAccount()` in `d01_auth`, `components/AccountPrompt.tsx`, English, French, Arabic). The screen behind it and typed text stay. The passed-down `onRequireAuth` callbacks are gone; new actions call `askForAccount()`.
+- Unapplied migration `20261224180000_visitors.sql`: strangers cannot read positions, personal check-ins or who joined a gathering. Totals stay public. Profile reads use `lib/profileColumns.ts`, because the database refuses other columns.
+- Readable interface: 12 px text floor, 44 px tap areas, contrast, names on icon buttons, plain wording, initials instead of stock portraits. `tests/readable-interface.test.mjs` keeps it.
+- Release gate: `tests/db/release_gate.sh` runs in CI (40 simultaneous payment attempts, balances against records, backup and restore, emergency switch). `tests/load/browse.js` simulates 200 people. `docs/release` holds the go-live runbook, phone walk-through and privacy policy draft.
+
+Defects found and fixed:
+- `profiles` let anyone read a stored latitude and longitude. Check-ins with name, place and time were public too.
+- Home showed invented events and activities as live, and said that an event, RSVP or trail check-in was saved when nothing was stored. The lists now start empty; creating says it is not available yet.
+- The Purse history showed sent VQ with a plus sign. The profile showed 0 VQ from a column nothing updates.
+- Sign-in opened behind an open place card.
+
+Lesson: a test double must filter like the real server. A stub that returned two profiles for a one-person lookup looked like a sign-in fault.
+
+Verified: typecheck, 117 tests, build, all database tests on a throwaway database. Built app in headless Chromium with stubbed data: guest actions at 320 (dark, Arabic) and 390 (light, English), and an automated accessibility scan of the signed-in screens at 320 and 430. Load: 200 people for two minutes against a local PostgREST, Postgres and the real `nearby-places` code with 20,000 places and 20,000 posts: 12,471 requests, none failed, 95% within 34 ms. That does not measure Supabase's own network, plan limits, sign-in, writes or live updates.
+
+Release order: `docs/release/go-live.md` replaces the earlier lists.
+
+Still open: a real phone; `delete-account` on a running Supabase stack; storing events and activities; the free plan allows 200 live connections; Vercel Hobby is for non-commercial use only.

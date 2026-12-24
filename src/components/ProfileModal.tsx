@@ -22,11 +22,13 @@ interface ProfileModalProps {
   onOpenNotifications: () => void;
   onOpenMessages: () => void;
   onNavigateHome: () => void;
+  /** Opens straight at sign-in or sign-up, for a visitor who just asked for it. */
+  initialPanel?: 'login' | 'register' | null;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   user, onClose, onUserSwitch, themeMode, onToggleTheme,
-  onOpenAdmin, onOpenNotifications, onOpenMessages, onNavigateHome
+  onOpenAdmin, onOpenNotifications, onOpenMessages, onNavigateHome, initialPanel = null
 }) => {
   const profile = user ? {
     photoUrl: user.avatar_url, displayName: user.full_name, handle: user.username,
@@ -45,7 +47,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     return () => { active = false; };
   }, [user?.id]);
   const [safetyOpen, setSafetyOpen] = React.useState(false);
-  const [authPanel, setAuthPanel] = React.useState<'login' | 'register' | 'edit' | null>(null);
+  const [authPanel, setAuthPanel] = React.useState<'login' | 'register' | 'edit' | null>(initialPanel);
   const [verificationNotice, setVerificationNotice] = React.useState<{ email: string; avatarUploadNote?: string } | null>(null);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = React.useState(0);
   const [logoutError, setLogoutError] = React.useState<string | null>(null);
@@ -78,7 +80,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   };
 
   return (
-    <div className="absolute inset-0 z-50 overflow-hidden select-none flex justify-end font-sans">
+    <div className="absolute inset-0 z-[60] overflow-hidden select-none flex justify-end font-sans">
       {/* Black Translucent Soft Backdrop - Plain overlay with no blur */}
       <motion.div 
         initial={{ opacity: 0 }}

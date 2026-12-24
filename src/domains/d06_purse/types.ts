@@ -8,6 +8,8 @@ export interface VqAccount {
 export type TransactionType = 'purchase' | 'reward' | 'tip' | 'transfer' | 'spend' | 'stake' | 'unstake' | 'redemption' | 'earned';
 
 export interface VQTransaction {
+  /** True when the signed-in person received it. */
+  incoming: boolean;
   id: string;
   idempotency_key?: string;
   from_user_id: string | null;

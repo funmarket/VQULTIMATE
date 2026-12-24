@@ -21,6 +21,7 @@ import { HomeSocialFeed } from './HomeSocialFeed';
 import { VibePulsesCarousel } from './VibePulsesCarousel';
 import { HomeEventsSection } from './HomeEventsSection';
 import { HomeActivitiesSection } from './HomeActivitiesSection';
+import { askForAccount } from '../domains/d01_auth';
 
 interface HomeTabProps {
   user: UserProfile | null;
@@ -155,10 +156,8 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
 
   const handleSendComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activePostId || !newComment.trim() || !user) {
-      showToast('Please sign in to comment.');
-      return;
-    }
+    if (!activePostId || !newComment.trim()) return;
+    if (!user) { askForAccount(); return; }
     const added = await addCommentToPost(activePostId, newComment, {
       username: user.username,
       avatar_url: user.avatar_url

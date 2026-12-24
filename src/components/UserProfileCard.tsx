@@ -9,12 +9,12 @@ import { executeVqTransfer } from '../domains/d06_purse';
 import { fetchMeetupsByUser } from '../domains/d12_meetups';
 import { PlaceMeetup } from '../domains/d12_meetups';
 import { MeetupCard } from './MeetupCard';
+import { askForAccount } from '../domains/d01_auth';
 
 interface UserProfileCardProps {
   profile: UserProfile;
   currentUser: UserProfile | null;
   onClose: () => void;
-  onRequireAuth?: () => void;
   onToast?: (message: string) => void;
 }
 
@@ -22,7 +22,6 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   profile,
   currentUser,
   onClose,
-  onRequireAuth,
   onToast
 }) => {
   const [isFollowing, setIsFollowing] = useState(false);
@@ -56,8 +55,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   const handleEcho = async () => {
     setFeedbackError(null);
     if (!currentUser) {
-      setFeedbackError('Guests must authenticate before protected social actions.');
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
     if (isSelf) {
@@ -89,8 +87,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   const handlePull = async () => {
     setFeedbackError(null);
     if (!currentUser) {
-      setFeedbackError('Guests must authenticate before protected social actions.');
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
     if (isSelf) {
@@ -113,8 +110,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
     e.preventDefault();
     setTransferError(null);
     if (!currentUser) {
-      if (onRequireAuth) onRequireAuth();
-      setTransferError('Guests must authenticate before transferring VQ.');
+      askForAccount();
       return;
     }
     if (isSelf) {
@@ -202,7 +198,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
                   type="button"
                   onClick={() => {
                     if (!currentUser) {
-                      if (onRequireAuth) onRequireAuth();
+                      askForAccount();
                       return;
                     }
                     setIsTransferOpen(true);

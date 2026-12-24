@@ -8,23 +8,9 @@ import { supabase } from '@/lib/supabase';
 
 export type ValidationResponse = 'yes' | 'no' | 'abstain';
 
-export interface PlaceValidation {
-  id: string;
-  place_id: string;
-  user_id: string;
-  response: ValidationResponse;
-  confidence_score: number;
-  confidence_change: number;
-  vibe_tags: string[];
-  comment?: string;
-  reward_pts: number;
-  created_at: string;
-}
-
 export interface PlaceValidationSummary {
   averageConfidence: number | null;
   count: number;
-  validations: PlaceValidation[];
   baselineConfidence: number;
 }
 
@@ -56,7 +42,6 @@ export interface ProximityValidationResult {
   newConfirmationsCount: number;
   rewardPoints: number;
   streak: number;
-  validation?: PlaceValidation;
   error?: string;
 }
 
@@ -83,7 +68,7 @@ export function hasUserValidatedToday(_placeId: string, _userId: string): boolea
 }
 
 /**
- * Fetches real validations for a place from Supabase and returns the latest cumulative resulting_confidence.
+ * Latest confidence and number of confirmations for a place. Who confirmed it is not public.
  */
 export async function fetchPlaceValidations(
   placeId: string,
@@ -92,71 +77,17 @@ export async function fetchPlaceValidations(
   const baselineConfidence = Math.round((placeRating ?? 4.0) * 20);
 
   if (!placeId) {
-    return { averageConfidence: null, count: 0, validations: [], baselineConfidence };
+    return { averageConfidence: null, count: 0, baselineConfidence };
   }
 
-  const { data, error, count } = await supabase
-    .from('place_validations')
-    .select('*', { count: 'exact' })
-    .eq('place_id', placeId)
-    .order('created_at', { ascending: false })
-    .limit(50);
-
-  if (error || !Array.isArray(data) || data.length === 0) {
-    return {
-      averageConfidence: null,
-      count: 0,
-      validations: [],
-      baselineConfidence
-    };
-  }
-
-  const validations: PlaceValidation[] = data.map((row: any) => {
-    const resp: ValidationResponse =
-      row.verdict === 'no' || (row.comment && row.comment.includes('NEGATIVE_VALIDATION'))
-        ? 'no'
-        : row.verdict === 'abstain'
-        ? 'abstain'
-        : 'yes';
-    const score = Number(row.resulting_confidence ?? row.confidence_score ?? baselineConfidence);
-    const delta = Number(row.confidence_delta ?? (resp === 'yes' ? 15 : resp === 'no' ? -25 : 0));
-
-    return {
-      id: String(row.id),
-      place_id: String(row.place_id),
-      user_id: String(row.user_id),
-      response: resp,
-      confidence_score: score,
-      confidence_change: delta,
-      vibe_tags: Array.isArray(row.vibe_tags) ? row.vibe_tags : [],
-      comment: row.comment || undefined,
-      reward_pts: Number(row.vq_awarded || 0),
-      created_at: row.created_at || new Date().toISOString()
-    };
-  });
-
-  const validRows = validations.filter((v) => v.response !== 'abstain');
-  if (validRows.length === 0) {
-    return {
-      averageConfidence: null,
-      count: 0,
-      validations: [],
-      baselineConfidence
-    };
-  }
-
-  // Latest row is first because of ORDER BY created_at DESC
-  const latestConfidence = validRows[0].confidence_score;
-
+  const { data, error } = await supabase.rpc('vq_place_stats', { p_place_ids: [placeId] });
+  const stats = error ? undefined : data?.[0];
   return {
-    averageConfidence: latestConfidence,
-    count: count ?? validRows.length,
-    validations: validRows,
+    averageConfidence: stats?.confidence ?? null,
+    count: Number(stats?.confirmations ?? 0),
     baselineConfidence
   };
 }
-
-export const fetchValidationsForPlace = fetchPlaceValidations;
 
 /**
  * Submits ProximityValidator response via rpc_submit_checkin_and_validation.

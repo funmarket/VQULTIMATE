@@ -3,6 +3,7 @@ import { Camera, Zap, Clock3, Video, X, RefreshCw, Share2, SwitchCamera, Circle,
 import type { UserProfile } from '../domains/d01_auth';
 import { createVibePost, VibePostItem } from '../domains/d05_vibe';
 import { uploadDriftMedia } from '../domains/d15_drift';
+import { askForAccount } from '../domains/d01_auth';
 
 type Mode = 'shot' | 'check' | 'flash' | 'snap' | 'dual';
 type Stage = 'camera' | 'selfie' | 'review' | 'details';
@@ -29,6 +30,8 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, initial
 
   const handleShareInApp = async () => {
     if (!capture || !mode) return;
+    // The photo and caption stay here while the visitor makes an account.
+    if (!user) { askForAccount(); return; }
     setPublishing(true);
     setError(null);
     try {
@@ -46,12 +49,12 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, initial
 
       const newPost: VibePostItem = {
         id: 'post_' + crypto.randomUUID(),
-        user_id: user?.id || 'anon_explorer',
-        username: user?.username || 'explorer',
-        avatar_url: user?.avatar_url || '',
+        user_id: user.id,
+        username: user.username,
+        avatar_url: user.avatar_url || '',
         caption: finalCaption,
         image_url: mediaUrl,
-        selfie_url: user?.avatar_url || undefined,
+        selfie_url: user.avatar_url || undefined,
         created_at: new Date().toISOString(),
         reactions_count: 0,
         comments_count: 0

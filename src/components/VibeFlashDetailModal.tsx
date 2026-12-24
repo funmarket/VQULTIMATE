@@ -10,12 +10,12 @@ import { VibeFlashItem } from '../domains/d13_vibe_flash';
 import { toggleFlashInterested, toggleFlashGoing } from '../domains/d13_vibe_flash';
 import { useUser } from '../contexts/UserContext';
 import { checkPlaceProximity, processLiveCheckReceiptVerification } from '../domains/d03_vibe_orbit';
+import { askForAccount } from '../domains/d01_auth';
 
 interface VibeFlashDetailModalProps {
   flash: VibeFlashItem;
   isOpen: boolean;
   onClose: () => void;
-  onRequireAuth?: () => void;
   onToast?: (msg: string) => void;
 }
 
@@ -23,7 +23,6 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
   flash,
   isOpen,
   onClose,
-  onRequireAuth,
   onToast
 }) => {
   const { user } = useUser();
@@ -60,7 +59,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
 
   const handleToggleInterested = async () => {
     if (!user) {
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
     const res = await toggleFlashInterested(flash.id, user.id);
@@ -72,7 +71,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
 
   const handleToggleGoing = async () => {
     if (!user) {
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
     const res = await toggleFlashGoing(flash.id, user.id);
@@ -145,7 +144,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
 
     if (!user) {
       setCapturing(false);
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
 

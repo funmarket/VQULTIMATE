@@ -240,5 +240,12 @@
     "title": "Something went wrong",
     "hint": "The rest of the app still works.",
     "retry": "Try again"
+  },
+  "accountPrompt": {
+    "title": "Join in with a free account",
+    "hint": "You can look around without one. To take part, create an account or sign in.",
+    "create": "Create account",
+    "signIn": "I already have an account",
+    "later": "Keep browsing"
   }
 }

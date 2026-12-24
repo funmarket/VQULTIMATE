@@ -9,7 +9,7 @@ test('client calls only send arguments the server functions declare', () => {
   const files = ['d03_vibe_orbit/validations', 'd03_vibe_orbit/presenceVerifier', 'd03_vibe_orbit/promotions', 'd12_meetups/api', 'd13_vibe_flash/api'];
   let calls = 0;
   for (const file of files) {
-    for (const [, fn, body] of read(`src/domains/${file}.ts`).matchAll(/rpc\('(\w+)', \{([\s\S]*?)\n\s*\}\)/g)) {
+    for (const [, fn, body] of read(`src/domains/${file}.ts`).matchAll(/rpc\('(\w+)', \{\n([\s\S]*?)\n\s*\}\)/g)) {
       const declared = sql.match(new RegExp(`create function public\\.${fn}\\(([^)]*)\\)`));
       if (!declared) continue;
       calls++;

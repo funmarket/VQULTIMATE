@@ -35,17 +35,16 @@ import { NearbyWaypoints } from './explore/NearbyWaypoints';
 import { TrailsSection } from './explore/TrailsSection';
 import { areaKey, useExploreLocation } from './explore/useExploreLocation';
 import { GuardiansSection } from './explore/GuardiansSection';
+import { askForAccount } from '../domains/d01_auth';
 
 interface ExploreTabProps {
   user?: UserProfile | null;
   onSelectPlace: (place: VibePlace) => void;
-  onRequireAuth?: () => void;
 }
 
 export const ExploreTab: React.FC<ExploreTabProps> = ({
   user = null,
-  onSelectPlace,
-  onRequireAuth
+  onSelectPlace
 }) => {
   const mapInstance = useRef<MapLibreMap | null>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -180,7 +179,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   }, [locationState.status, locationState.coords, mapReady]);
 
   const handleSaveTrail = async (trailId: string) => {
-    if (!user) { onRequireAuth?.(); return; }
+    if (!user) { askForAccount(); return; }
     try {
       const saved = await toggleSavedTrail(trailId);
       setTrails(prev => prev.map(t => t.id === trailId ? saved : t));
@@ -197,7 +196,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     }
   };
   const openAdoptEditor = (source: CommunityTrail) => {
-    if (!user) { onRequireAuth?.(); return; }
+    if (!user) { askForAccount(); return; }
     setSelectedTrail(null);
     setAdoptingTrail(source);
     setIsCurateOpen(true);
@@ -386,7 +385,6 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           setIsDraftModeActive(false);
         }}
         onToast={showToast}
-        onRequireAuth={() => onRequireAuth?.()}
         draftCoords={draftCoords}
         onUpdateDraftCoords={setDraftCoords}
         onFocusDraftCoords={({ lat, lng }) => {
@@ -429,7 +427,6 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
       <GuardiansSection
         user={user}
-        onRequireAuth={onRequireAuth}
         guardians={guardians}
         showToast={showToast}
         setGuardianRegistrationType={setGuardianRegistrationType}
@@ -465,7 +462,6 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             setSelectedTrail(t);
           }}
           onLocateMap={handleLocateGuardian}
-          onRequireAuth={onRequireAuth}
           onToast={showToast}
           onReserveTour={(tour) => {
             setSelectedGuardian(null);
@@ -492,7 +488,6 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             showToast(`Curated trail "${newTrail.title}" is now active in directory!`);
           }}
           onToast={showToast}
-          onRequireSignIn={() => onRequireAuth?.()}
         />
       )}
 
@@ -519,7 +514,6 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       {reservationTour && <TourReservationModal
         tour={reservationTour}
         onClose={()=>setReservationTour(null)}
-        onRequireAuth={()=>onRequireAuth?.()}
         onToast={showToast}
       />}
 

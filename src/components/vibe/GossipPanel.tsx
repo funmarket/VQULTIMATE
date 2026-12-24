@@ -10,6 +10,7 @@ import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_users
 import { DriftEmojiPicker } from '../drift/DriftEmojiPicker';
 import { PlaceMeetup } from '../../domains/d12_meetups';
 import { MeetupCard } from '../MeetupCard';
+import { askForAccount } from '../../domains/d01_auth';
 
 interface GossipPanelProps {
   setActivePostId: React.Dispatch<React.SetStateAction<string | null>>;
@@ -47,7 +48,7 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
   };
   const handleToggleLike = async (postId: string) => {
     if (!user) {
-      showToast('Sign in to like posts.');
+      askForAccount();
       return;
     }
     const liked = !likedPosts.has(postId);
@@ -66,10 +67,8 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
   };
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPostCaption.trim() || !user) {
-      showToast('Please sign in to publish a vibe post.');
-      return;
-    }
+    if (!newPostCaption.trim()) return;
+    if (!user) { askForAccount(); return; }
     const newPost: VibePostItem = {
       id: 'post_' + crypto.randomUUID(),
       user_id: user.id,

@@ -4,6 +4,7 @@ import { VibeCategory, VibePlace, UserCoordinates } from '../domains/d03_vibe_or
 import { UserProfile } from '../domains/d01_auth';
 import { resolvePlaceLink, readOsmPlaceDetails, searchLicensedPlacePhotos, publishPlace, uploadPlacePhoto } from '../domains/places';
 import type { OSMCandidate, OsmRef, LicensedPhoto } from '../domains/places';
+import { askForAccount } from '../domains/d01_auth';
 
 // Match the accepted ZIP's venue-kind classification. Do not guess identity from a map camera.
 function mapToVibeCategory(value: string, title = ''): VibeCategory {
@@ -20,7 +21,6 @@ interface AddPlaceCardProps {
   userCoords: UserCoordinates | null;
   onPlaceAdded: (newPlace: VibePlace) => void;
   onToast: (msg: string) => void;
-  onRequireAuth: () => void;
   draftCoords: { lat: number; lng: number } | null;
   onUpdateDraftCoords: (coords: { lat: number; lng: number } | null) => void;
   onFocusDraftCoords?: (coords: { lat: number; lng: number }) => void;
@@ -32,7 +32,6 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
   userCoords,
   onPlaceAdded,
   onToast,
-  onRequireAuth,
   draftCoords,
   onUpdateDraftCoords,
   onFocusDraftCoords,
@@ -261,7 +260,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
   const handleSavePlace = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      onRequireAuth();
+      askForAccount();
       return;
     }
     if (uploadingImage) {

@@ -11,6 +11,7 @@ import { fetchAllMeetups, subscribeToMeetupUpdates } from '../domains/d12_meetup
 import { PlaceMeetup } from '../domains/d12_meetups';
 import { MeetupCard } from './MeetupCard';
 import { VibeFlashBoard } from './VibeFlashBoard';
+import { askForAccount } from '../domains/d01_auth';
 
 interface HomeSocialFeedProps {
   user: UserProfile | null;
@@ -65,6 +66,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
   }, [user]);
 
   const handleToggleLike = async (postId: string) => {
+    if (!user) { askForAccount(); return; }
     const isLiked = likedPosts.has(postId);
     setLikedPosts(prev => {
       const next = new Set(prev);
@@ -101,7 +103,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
     const content = commentInputs[postId]?.trim();
     if (!content) return;
     if (!user) {
-      onToast('Please sign in to comment.');
+      askForAccount();
       return;
     }
 

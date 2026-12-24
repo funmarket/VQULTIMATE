@@ -8,12 +8,12 @@ import { X, Zap, Sparkles, MapPin, Clock, DollarSign, Shield, Send, Camera } fro
 import { VibeFlashCategory } from '../domains/d13_vibe_flash';
 import { createVibeFlash } from '../domains/d13_vibe_flash';
 import { useUser } from '../contexts/UserContext';
+import { askForAccount } from '../domains/d01_auth';
 
 interface CreateVibeFlashModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreated: () => void;
-  onRequireAuth?: () => void;
 }
 
 const CATEGORIES: VibeFlashCategory[] = [
@@ -65,8 +65,7 @@ function compressImage(file: File): Promise<string> {
 export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
   isOpen,
   onClose,
-  onCreated,
-  onRequireAuth
+  onCreated
 }) => {
   const { user } = useUser();
   const [title, setTitle] = useState('');
@@ -101,7 +100,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
     if (!title.trim()) {

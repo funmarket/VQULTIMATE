@@ -2,13 +2,14 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { BottomNav, TabType } from './components/BottomNav';
 import { HomeTab } from './components/HomeTab';
-import { subscribeAuthProfile, UserProfile } from './domains/d01_auth';
+import { onAccountNeeded, subscribeAuthProfile, UserProfile } from './domains/d01_auth';
 import { VibePlace } from './domains/d03_vibe_orbit';
 import { CheckCircle2 } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useTheme } from './lib/theme';
 import { useProfileSettings } from './features/profile/hooks/useProfileSettings';
 import { ErrorScreen } from './components/ErrorScreen';
+import { AccountPrompt } from './components/AccountPrompt';
 import { AccountGate } from './components/safety/AccountGate';
 import { onHiddenPeopleChanged } from './domains/d21_safety';
 import { fetchNotifications } from './domains/d08_notifications';
@@ -35,6 +36,8 @@ export default function App() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [accountPanel, setAccountPanel] = useState<'login' | 'register' | null>(null);
+  const [isAccountPromptOpen, setIsAccountPromptOpen] = useState(false);
   const [isMessagesOpen, setIsMessagesOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [selectedPlace, setSelectedPlace] = useState<VibePlace | null>(null);
@@ -42,6 +45,7 @@ export default function App() {
   const [appToast, setAppToast] = useState<string | null>(null);
 
   useEffect(() => subscribeAuthProfile(setUser), []);
+  useEffect(() => onAccountNeeded(() => setIsAccountPromptOpen(true)), []);
   useEffect(() => {
     let active = true;
     void fetchNotifications().then(items => {
@@ -69,6 +73,7 @@ export default function App() {
     showToast(t('safety.changed'));
   }), [t]);
 
+  const closeProfile = () => { setIsProfileOpen(false); setAccountPanel(null); };
   const isRtl = lang === 'ar';
 
   return (
@@ -114,7 +119,6 @@ export default function App() {
               <ExploreTab
                 user={user}
                 onSelectPlace={(place) => setSelectedPlace(place)}
-                onRequireAuth={() => setIsProfileOpen(true)}
               />
             )}
             {activeTab === 'share' && (
@@ -138,27 +142,6 @@ export default function App() {
         {isNotificationsOpen && (
           <NotificationModal onClose={() => setIsNotificationsOpen(false)} />
         )}
-      </Suspense>
-      </ErrorScreen>
-
-      <ErrorScreen area="profile" kind="window" onClose={() => setIsProfileOpen(false)}>
-      <Suspense fallback={null}>
-        <AnimatePresence>
-          {isProfileOpen && (
-            <ProfileModal
-              key="reference-profile-sidebar"
-              user={user}
-              onClose={() => setIsProfileOpen(false)}
-              onUserSwitch={setUser}
-              themeMode={themeMode}
-              onToggleTheme={toggleTheme}
-              onOpenAdmin={() => setIsAdminOpen(true)}
-              onOpenNotifications={() => setIsNotificationsOpen(true)}
-              onOpenMessages={() => setIsMessagesOpen(true)}
-              onNavigateHome={() => setActiveTab('home')}
-            />
-          )}
-        </AnimatePresence>
       </Suspense>
       </ErrorScreen>
 
@@ -188,7 +171,6 @@ export default function App() {
               setSelectedPlace(null);
               setActiveTab('explore');
             }}
-            onRequireAuth={() => setIsProfileOpen(true)}
           />
         )}
       </Suspense>
@@ -201,12 +183,41 @@ export default function App() {
             profile={inspectedProfile}
             currentUser={user}
             onClose={() => setInspectedProfile(null)}
-            onRequireAuth={() => setIsProfileOpen(true)}
             onToast={showToast}
           />
         )}
       </Suspense>
       </ErrorScreen>
+
+      {/* Last, so that it opens above a place, person or trail the visitor was looking at */}
+      <ErrorScreen area="profile" kind="window" onClose={closeProfile}>
+      <Suspense fallback={null}>
+        <AnimatePresence>
+          {isProfileOpen && (
+            <ProfileModal
+              key="reference-profile-sidebar"
+              user={user}
+              initialPanel={accountPanel}
+              onClose={closeProfile}
+              onUserSwitch={setUser}
+              themeMode={themeMode}
+              onToggleTheme={toggleTheme}
+              onOpenAdmin={() => setIsAdminOpen(true)}
+              onOpenNotifications={() => setIsNotificationsOpen(true)}
+              onOpenMessages={() => setIsMessagesOpen(true)}
+              onNavigateHome={() => setActiveTab('home')}
+            />
+          )}
+        </AnimatePresence>
+      </Suspense>
+      </ErrorScreen>
+
+      {isAccountPromptOpen && !user && (
+        <AccountPrompt
+          onClose={() => setIsAccountPromptOpen(false)}
+          onChoose={panel => { setIsAccountPromptOpen(false); setAccountPanel(panel); setIsProfileOpen(true); }}
+        />
+      )}
     </div>
   );
 }

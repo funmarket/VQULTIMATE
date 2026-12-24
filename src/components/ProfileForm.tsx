@@ -311,7 +311,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
               onChange={(e) => setPhotoUrl(e.target.value)}
               className="w-full h-10 px-3.5 bg-white dark:bg-zinc-950 border border-[#DBDBDB] dark:border-white/10 rounded-xl text-xs text-[#050505] dark:text-zinc-200 focus:outline-none focus:border-[#0866FF] dark:focus:border-vibe-primary transition-colors font-mono"
             />
-            <label className="block text-xs font-semibold text-[#075CE5] dark:text-vibe-primary cursor-pointer">
+            <label className="block text-xs font-semibold text-[#075CE5] dark:text-teal-400 cursor-pointer">
               Upload a JPG, PNG or WebP photo (up to 5 MB)
               <input
                 type="file"
@@ -469,6 +469,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
           <label className="relative inline-flex items-center cursor-pointer select-none">
             <input 
               type="checkbox" 
+              aria-label="Cozy Diary Mode"
               checked={oracleMode} 
               onChange={() => setOracleMode(!oracleMode)}
               className="sr-only peer" 
@@ -513,6 +514,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
                 How to contact you
               </label>
               <select
+                aria-label="How to contact you"
                 value={contactMethod}
                 onChange={(e) => setContactMethod(e.target.value)}
                 className="w-full h-10 bg-white dark:bg-zinc-950 border border-[#DBDBDB] dark:border-white/10 rounded-lg text-xs text-[#050505] dark:text-zinc-300 focus:outline-none px-2 cursor-pointer"

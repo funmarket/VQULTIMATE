@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { PROFILE_COLUMNS } from '@/lib/profileColumns';
 import { UserProfile, ProfileRegistration, RegistrationResult, ProfileEdits } from './types';
 import { shareRequest } from '../../lib/requests';
 import { queuePendingProfileAvatar, uploadPendingProfileAvatar, uploadProfileAvatar } from './profileAvatar';
@@ -8,7 +9,7 @@ type ProfileRow = Record<string, unknown>;
 async function linkedProfile(authId: string): Promise<UserProfile | null> {
   let row: ProfileRow | null = null;
   for (const id of ['usr_' + authId, authId]) {
-    const { data, error } = await supabase.from('profiles').select('*').eq('id', id).maybeSingle();
+    const { data, error } = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle();
     if (error) throw new Error(error.message);
     if (data) { row = data; break; }
   }
@@ -17,7 +18,7 @@ async function linkedProfile(authId: string): Promise<UserProfile | null> {
       .select('legacy_profile_id').eq('auth_user_id', authId).maybeSingle();
     if (error) throw new Error(error.message);
     if (link) {
-      const found = await supabase.from('profiles').select('*').eq('id', link.legacy_profile_id).maybeSingle();
+      const found = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', link.legacy_profile_id).maybeSingle();
       if (found.error) throw new Error(found.error.message);
       row = found.data;
     }
@@ -296,4 +297,10 @@ export async function toAuthId(profileId: string): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
   const mine = data.session?.user.id;
   return mine && (await getAppIdMapper())(mine) === profileId ? mine : null;
+}
+
+/** Everything for a signed-in person, only the listed columns for a visitor. The database enforces the same. */
+export async function columnsFor(visitorColumns: string): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  return data.session ? '*' : visitorColumns;
 }

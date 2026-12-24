@@ -26,12 +26,12 @@ import { PlaceMeetup } from '../domains/d12_meetups';
 import { PromoteBusinessModal } from './PromoteBusinessModal';
 import { VibeValidateModal } from './VibeValidateModal';
 import { CreateMeetupModal } from './CreateMeetupModal';
+import { askForAccount } from '../domains/d01_auth';
 
 export interface PlaceDetailModalProps {
   place: VibePlace;
   onClose: () => void;
   onViewMap?: (place: VibePlace) => void;
-  onRequireAuth?: () => void;
 }
 
 type ActiveTab = 'info' | 'mayor' | 'meetups';
@@ -51,8 +51,7 @@ function getCategoryIcon(category: string) {
 export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
   place,
   onClose,
-  onViewMap,
-  onRequireAuth
+  onViewMap
 }) => {
   const { user } = useUser();
   const [activeTab, setActiveTab] = useState<ActiveTab>('info');
@@ -77,7 +76,6 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
   const [validationSummary, setValidationSummary] = useState<PlaceValidationSummary>({
     averageConfidence: null,
     count: 0,
-    validations: [],
     baselineConfidence: Math.round((place.rating ?? 4.0) * 20)
   });
   const [placeMeetups, setPlaceMeetups] = useState<PlaceMeetup[]>([]);
@@ -168,7 +166,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
   const handlePromoteClick = () => {
     if (!user) {
       pendingOpenPromoteRef.current = true;
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
     setShowPromoteModal(true);
@@ -176,7 +174,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
 
   const handleVibeValidateClick = () => {
     if (!user) {
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
     setShowValidateModal(true);
@@ -487,8 +485,8 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          if (onRequireAuth && !user) {
-                            onRequireAuth();
+                          if (!user) {
+                            askForAccount();
                           } else {
                             handleVibeValidateClick();
                           }
@@ -688,7 +686,6 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
           place={place}
           user={user}
           onSuccess={(promo: any) => setPromotion(promo)}
-          onRequireAuth={onRequireAuth}
         />
       )}
 
@@ -698,7 +695,6 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
           onClose={() => setShowValidateModal(false)}
           place={place}
           onValidated={handleValidationSuccess}
-          onRequireAuth={onRequireAuth}
         />
       )}
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { UserProfile } from '../../domains/d02_users';
 import { getOrCreateDriftAlias, DriftRoom, DriftAlias } from '../../domains/d15_drift';
+import { askForAccount } from '../../domains/d01_auth';
 
 interface DriftPanelProps {
   user: UserProfile | null;
@@ -19,7 +20,7 @@ export function DriftPanel({ user, showToast, effectiveUserId, setCurrentDriftAl
   const handleEnterDriftRoom = async (room: DriftRoom) => {
     setTunedWavelength(room.id);
     if (!user) {
-      showToast('Sign in to join Drift rooms.');
+      askForAccount();
       return;
     }
     // Check if alias exists

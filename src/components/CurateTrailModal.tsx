@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { X, Plus, Trash2, Route, Clock, Sparkles, MapPin, Compass, ArrowUp, ArrowDown } from 'lucide-react';
 import { CommunityTrail, TrailStop, TimeOfDay, createCommunityTrail, fetchCulturalTrails, photoLimit, requireTrailGallery, uploadTrailPhotos, validateTrailPhotos } from '../domains/d07_trails';
 import { UserProfile } from '../domains/d01_auth';
+import { askForAccount } from '../domains/d01_auth';
 
 interface CurateTrailModalProps {
   user: UserProfile | null;
@@ -9,7 +10,6 @@ interface CurateTrailModalProps {
   onClose: () => void;
   onCreated: (trail: CommunityTrail) => void;
   onToast: (msg: string) => void;
-  onRequireSignIn: () => void;
   initialTrail?: CommunityTrail | null;
   initialIsTour?: boolean;
 }
@@ -20,7 +20,6 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
   onClose,
   onCreated,
   onToast,
-  onRequireSignIn,
   initialTrail = null,
   initialIsTour = false
 }) => {
@@ -114,7 +113,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) { onRequireSignIn(); return; }
+    if (!user) { askForAccount(); return; }
     if (!title.trim() || !city.trim()) {
       onToast('Please provide a Trail title and city.');
       setActiveTab('overview');
@@ -246,7 +245,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                if (!user) { onRequireSignIn(); return; }
+                if (!user) { askForAccount(); return; }
                 if (!['pro', 'business'].includes(user.accountType || '')) {
                   onToast('Only Pro and Business accounts can create Tours.'); return;
                 }

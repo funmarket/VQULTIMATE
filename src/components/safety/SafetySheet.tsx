@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Ban, ChevronLeft, Flag, MoreHorizontal, VolumeX, X } from 'lucide-react';
+import { askForAccount } from '../../domains/d01_auth';
 import { REPORT_REASONS, ReportReason, ReportSubject, SafetyError, SafetyPerson, reportContent, setPersonHidden } from '../../domains/d21_safety';
 
 interface SafetySheetProps {
@@ -22,13 +23,16 @@ export function SafetySheet({ subject, person, onClose }: SafetySheetProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SafetyError | null>(null);
 
+  const refuse = (reasonGiven: SafetyError) => {
+    if (reasonGiven === 'signIn') { onClose(); askForAccount(); } else setError(reasonGiven);
+  };
   const hide = async (kind: 'block' | 'mute') => {
     if (!person || busy) return;
     setBusy(true);
     setError(null);
     const result = await setPersonHidden(person, kind);
     setBusy(false);
-    if (result.success === false) setError(result.error);
+    if (result.success === false) refuse(result.error);
     else onClose();
   };
   const send = async (event: React.FormEvent) => {
@@ -38,7 +42,7 @@ export function SafetySheet({ subject, person, onClose }: SafetySheetProps) {
     setError(null);
     const result = await reportContent(subject, reason, details);
     setBusy(false);
-    if (result.success === false) setError(result.error);
+    if (result.success === false) refuse(result.error);
     else setStep('sent');
   };
   const title = step === 'report' ? t('safety.report') : step === 'block' ? t('safety.blockTitle', { name: person?.label })

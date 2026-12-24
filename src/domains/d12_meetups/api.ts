@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import { spreadOut } from '../../lib/requests';
-import { getAppIdMapper, toAuthId } from '../d01_auth';
+import { columnsFor, getAppIdMapper, toAuthId } from '../d01_auth';
 import { PlaceMeetup, CreateMeetupInput } from './types';
 
 function mapRowToMeetup(row: any, appId: (authId: string) => string): PlaceMeetup {
@@ -26,13 +26,16 @@ function mapRowToMeetup(row: any, appId: (authId: string) => string): PlaceMeetu
     starts_at: row.starts_at,
     scheduled_at: row.starts_at,
     max_attendees: Number(row.max_capacity),
-    attendee_ids: (row.attendee_ids || []).map(appId),
+    // Visitors get the number going, not who: nameless entries keep the count right on every screen.
+    attendee_ids: row.attendee_ids ? row.attendee_ids.map(appId) : new Array(row.attendee_count ?? 0).fill(''),
     attendee_handles: [],
     photo_url: photo,
     photoUrl: photo,
     created_at: row.created_at,
   };
 }
+
+const VISITOR_COLUMNS = 'id,place_id,place_title,place_address,place_category,lat,lng,host_user_id,host_name,host_avatar,title,description,photo_url,starts_at,expires_at,max_capacity,attendee_count,created_at';
 
 function emitMeetupsUpdated() {
   if (typeof window !== 'undefined') {
@@ -45,7 +48,7 @@ export async function fetchAllMeetups(): Promise<PlaceMeetup[]> {
     const cutoff = new Date(Date.now() - 4 * 3600 * 1000).toISOString();
     const { data, error } = await supabase
       .from('place_meetups')
-      .select('*')
+      .select(await columnsFor(VISITOR_COLUMNS))
       .gte('starts_at', cutoff)
       .order('starts_at', { ascending: true })
       .limit(200);
@@ -64,7 +67,7 @@ export async function fetchMeetupsByPlaceId(placeId: string): Promise<PlaceMeetu
     const cutoff = new Date(Date.now() - 4 * 3600 * 1000).toISOString();
     const { data, error } = await supabase
       .from('place_meetups')
-      .select('*')
+      .select(await columnsFor(VISITOR_COLUMNS))
       .eq('place_id', placeId)
       .gte('starts_at', cutoff)
       .order('starts_at', { ascending: true })
@@ -157,7 +160,7 @@ export async function createPlaceMeetup(
     const { data, error } = await supabase
       .from('place_meetups')
       .insert(payload)
-      .select('*')
+      .select(await columnsFor(VISITOR_COLUMNS))
       .single();
 
     if (error || !data) {

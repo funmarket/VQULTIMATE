@@ -1,7 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import { spreadOut } from '../../lib/requests';
 import { VibeFlashEvent, CreateVibeFlashInput, VibeFlashCategory } from './types';
-import { getAppIdMapper } from '../d01_auth';
+import { columnsFor, getAppIdMapper } from '../d01_auth';
 import { fetchAllMeetups, toggleMeetupRsvp } from '../d12_meetups';
 
 function mapRowToVibeFlash(row: any, appId: (authId: string) => string): VibeFlashEvent {
@@ -33,8 +33,9 @@ function mapRowToVibeFlash(row: any, appId: (authId: string) => string): VibeFla
     entry_type: row.entry_type || 'Free',
     entry_price_tnd: row.entry_price_tnd || undefined,
     max_capacity: Number(row.max_capacity),
-    interested_ids: (row.interested_ids || []).map(appId),
-    going_ids: (row.going_ids || []).map(appId),
+    // Visitors get the numbers, not who.
+    interested_ids: row.interested_ids ? row.interested_ids.map(appId) : new Array(row.interested_count ?? 0).fill(''),
+    going_ids: row.going_ids ? row.going_ids.map(appId) : new Array(row.going_count ?? 0).fill(''),
     claimed_ids: (row.claimed_reward_ids || []).map(appId),
     photo_url: photo,
     photoUrl: photo,
@@ -42,6 +43,8 @@ function mapRowToVibeFlash(row: any, appId: (authId: string) => string): VibeFla
     created_at: row.created_at,
   };
 }
+
+const VISITOR_COLUMNS = 'id,title,description,vibe_type,place_id,venue_name,address,lat,lng,creator_id,creator_name,creator_avatar,photo_url,starts_at,expires_at,entry_type,entry_price_tnd,max_capacity,going_count,interested_count,created_at';
 
 function emitFlashesUpdated() {
   if (typeof window !== 'undefined') {
@@ -54,7 +57,7 @@ export async function fetchRawVibeFlashes(): Promise<VibeFlashEvent[]> {
     const nowIso = new Date().toISOString();
     const { data, error } = await supabase
       .from('vibe_flash_events')
-      .select('*')
+      .select(await columnsFor(VISITOR_COLUMNS))
       .gt('expires_at', nowIso)
       .order('starts_at', { ascending: true })
       .limit(200);
@@ -115,7 +118,8 @@ export async function fetchActiveVibeFlashes(
         vq_bounty: 30,
         entry_type: 'Free',
         max_capacity: m.max_attendees || 12,
-        interested_ids: [],
+        // Visitors get the numbers, not who.
+    interested_ids: [],
         going_ids: m.attendee_ids,
         claimed_ids: [],
         photo_url: photo,
@@ -205,7 +209,7 @@ export async function createVibeFlash(
     const { data, error } = await supabase
       .from('vibe_flash_events')
       .insert(payload)
-      .select('*')
+      .select(await columnsFor(VISITOR_COLUMNS))
       .single();
 
     if (error || !data) {

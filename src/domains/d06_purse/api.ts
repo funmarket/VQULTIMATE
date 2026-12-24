@@ -40,7 +40,7 @@ export async function fetchUserTransactions(userId: string): Promise<VQTransacti
       return { transactions: [], error: 'Could not load your transactions.' };
     }
 
-    return { transactions: (data || []) as VQTransaction[], error: null };
+    return { transactions: (data || []).map(row => ({ ...row, incoming: row.to_user_id === authUuid })) as VQTransaction[], error: null };
   } catch {
     return { transactions: [], error: 'Could not load your transactions.' };
   }

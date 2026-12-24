@@ -5,6 +5,7 @@ import { Users, MapPin, Calendar, Radio, Check, UserPlus } from 'lucide-react';
 import { PlaceMeetup } from '../domains/d12_meetups';
 import { toggleMeetupRsvp } from '../domains/d12_meetups';
 import { UserProfile } from '../domains/d01_auth';
+import { askForAccount } from '../domains/d01_auth';
 
 interface MeetupCardProps {
   meetup: PlaceMeetup;
@@ -37,7 +38,8 @@ export const MeetupCard: React.FC<MeetupCardProps> = ({
 
   const handleToggleRsvp = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!currentUser?.id || isHost || submitting) return;
+    if (!currentUser?.id) { askForAccount(); return; }
+    if (isHost || submitting) return;
 
     setSubmitting(true);
     const res = await toggleMeetupRsvp(meetup.id, currentUser.id);
