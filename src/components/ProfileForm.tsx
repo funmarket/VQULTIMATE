@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { AGE_GATE } from '../lib/features';
 import { useTranslation } from 'react-i18next';
 import { UserProfile, registerProfile as registerExistingProfile, updateExistingProfile, isHandleAvailable } from '../domains/d01_auth';
 const cn = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
@@ -559,7 +560,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
             placeholder="English, Arabic" className="w-full h-10 px-3 bg-white dark:bg-zinc-950 border border-[#DBDBDB] dark:border-white/10 rounded-xl text-xs text-[#050505] dark:text-white" />
         </div>
 
-        {!isEditing && <p className="text-xs text-[#65676B] dark:text-zinc-400">{t('safety.adultsOnly')}</p>}
+        {!isEditing && AGE_GATE && <p className="text-xs text-[#65676B] dark:text-zinc-400">{t('safety.adultsOnly')}</p>}
         {/* Action button */}
         <button
           type="submit"

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { signOutUser } from '../../domains/d01_auth';
+import { AGE_GATE } from '../../lib/features';
 import { AccountStatus, SafetyError, confirmAdult, fetchAccountStatus } from '../../domains/d21_safety';
 import { DeleteAccount } from './DeleteAccount';
 
@@ -31,7 +32,7 @@ export function AccountGate({ userId, onSignedOut }: { userId: string; onSignedO
   };
 
   if (!status) return null;
-  if (status.adult) {
+  if (status.adult || !AGE_GATE) {
     if (!status.suspendedUntil) return null;
     const until = new Date(status.suspendedUntil);
     return (
