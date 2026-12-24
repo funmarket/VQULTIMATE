@@ -6,8 +6,8 @@
 import React, { useState, useEffect } from 'react';
 import { SafetyMenu } from './safety/SafetySheet';
 import { X, Zap, MapPin, Clock, Users, Sparkles, CheckCircle2, Shield, Camera } from 'lucide-react';
-import { VibeFlashItem } from '../domains/d13_vibe_flash';
-import { toggleFlashInterested, toggleFlashGoing } from '../domains/d13_vibe_flash';
+import { VibeFlashItem } from '../domains/d18_challenges';
+import { toggleFlashInterested, toggleFlashGoing } from '../domains/d18_challenges';
 import { useUser } from '../contexts/UserContext';
 import { checkPlaceProximity, processLiveCheckReceiptVerification } from '../domains/d03_vibe_orbit';
 import { askForAccount } from '../domains/d01_auth';

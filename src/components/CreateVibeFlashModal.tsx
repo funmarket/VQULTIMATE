@@ -5,8 +5,8 @@
 
 import React, { useState } from 'react';
 import { X, Zap, Sparkles, MapPin, Clock, DollarSign, Shield, Send, Camera } from 'lucide-react';
-import { VibeFlashCategory } from '../domains/d13_vibe_flash';
-import { createVibeFlash } from '../domains/d13_vibe_flash';
+import { VibeFlashCategory } from '../domains/d18_challenges';
+import { createVibeFlash } from '../domains/d18_challenges';
 import { useUser } from '../contexts/UserContext';
 import { askForAccount } from '../domains/d01_auth';
 
