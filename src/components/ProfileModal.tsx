@@ -8,7 +8,7 @@ import { UserProfile, signOutUser, signInWithGoogle } from '../domains/d01_auth'
 import { useProfileSettings } from '../features/profile/hooks/useProfileSettings';
 import { useLocalDeviceAiSettings } from '../features/profile/hooks/useLocalDeviceAiSettings';
 import { AppLocale } from '../features/profile/types/profileTypes';
-import { fetchVqAccount } from '../domains/d06_purse';
+import { fetchVqAccount } from '../domains/d20_vq_ledger';
 import { fetchNotifications } from '../domains/d08_notifications';
 const cn = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 

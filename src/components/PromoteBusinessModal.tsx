@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Sparkles, Coins, ArrowUpRight, CheckCircle2, AlertCircle, ShoppingCart } from 'lucide-react';
 import { VibePlace } from '../domains/d03_vibe_orbit';
 import { UserProfile } from '../domains/d01_auth';
-import { fetchVqAccount } from '../domains/d06_purse';
+import { fetchVqAccount } from '../domains/d20_vq_ledger';
 import { createOrFundPromotion, PlacePromotion } from '../domains/d03_vibe_orbit';
 import { askForAccount } from '../domains/d01_auth';
 

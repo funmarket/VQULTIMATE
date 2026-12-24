@@ -26,7 +26,7 @@ test('No tab is closed to visitors', () => {
 });
 
 test('The Purse shows sent VQ as sent', () => {
-  assert.match(read('src/domains/d06_purse/api.ts'), /incoming: row\.to_user_id === authUuid/);
+  assert.match(read('src/domains/d20_vq_ledger/api.ts'), /incoming: row\.to_user_id === authUuid/);
   assert.match(read('src/components/PurseTab.tsx'), /const isCredit = tx\.incoming;/);
 });
 
