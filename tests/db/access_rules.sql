@@ -189,7 +189,7 @@ select pg_temp.denied($$insert into storage.objects(bucket_id,name,owner_id) val
 reset role;
 insert into public.profiles(id,handle,display_name) values ('old_carl','oldcarl','Carl') on conflict (id) do nothing;
 insert into public.s00_test_identity_links(auth_user_id,legacy_profile_id,handle,cohort_id,source_refs)
-  values ('33333333-3333-3333-3333-333333333333','old_carl','oldcarl','test','{}');
+  values ('33333333-3333-3333-3333-333333333333','old_carl','oldcarl','test','[]');
 set role authenticated; select pg_temp.login('3');
 select pg_temp.allowed($$insert into public.vibe_posts(id,user_id,username,caption) values ('p3','old_carl','x','old')$$);
 select pg_temp.allowed($$update public.vibe_posts set caption='mine' where id='p3'$$);
