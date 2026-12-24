@@ -16,7 +16,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ onClose, o
   }, []);
 
   const handleMarkRead = async (id: string) => {
-    await markNotificationRead(id);
+    if (!(await markNotificationRead(id))) return;
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
   };
 

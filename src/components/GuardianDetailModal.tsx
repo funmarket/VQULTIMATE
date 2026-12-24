@@ -144,6 +144,8 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
       if (res.success) {
         setHandshakeStatus('accepted');
         onToast?.('🤝 Handshake accepted and verified!');
+      } else {
+        onToast?.(res.error || 'Could not accept the Handshake.');
       }
     } finally {
       setHandshakeLoading(false);
@@ -158,6 +160,8 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
       if (res.success) {
         setHandshakeStatus('declined');
         onToast?.('Handshake request declined.');
+      } else {
+        onToast?.(res.error || 'Could not decline the Handshake.');
       }
     } finally {
       setHandshakeLoading(false);

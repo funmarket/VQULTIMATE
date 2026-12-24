@@ -123,6 +123,10 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
     if (!pendingIdentityRoom) return;
     const room = pendingIdentityRoom;
     const alias = await getOrCreateDriftAlias(room.id, effectiveUserId, handle, color);
+    if (!alias) {
+      showToast('Could not join this Drift room. Please try again.');
+      return;
+    }
     setCurrentDriftAlias(alias);
     setPendingIdentityRoom(null);
     setActiveDriftRoom(room);
@@ -225,7 +229,10 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
       reactions_count: 0,
       comments_count: 0
     };
-    await createVibePost(newPost);
+    if (!(await createVibePost(newPost))) {
+      showToast('Your post was not published. Please try again.');
+      return;
+    }
     setPosts([newPost, ...posts]);
     setNewPostCaption('');
     showToast('Vibe broadcast published to district live feed!');

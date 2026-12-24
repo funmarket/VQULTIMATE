@@ -66,26 +66,7 @@ export async function fetchDirectMessages(user1Id: string, user2Id: string): Pro
     console.warn('Error fetching direct messages from Supabase:', err);
   }
 
-  let localMessages: DirectMessage[] = [];
-  try {
-    const key1 = `vq_dms_${user1Id}_${user2Id}`;
-    const key2 = `vq_dms_${user2Id}_${user1Id}`;
-    const raw = typeof window !== 'undefined' ? (localStorage.getItem(key1) || localStorage.getItem(key2)) : null;
-    if (raw) {
-      localMessages = JSON.parse(raw);
-    }
-  } catch {}
-
-  const map = new Map<string, DirectMessage>();
-  [...remoteMessages, ...localMessages].forEach(m => {
-    if (!map.has(m.id)) {
-      map.set(m.id, m);
-    }
-  });
-
-  const merged = Array.from(map.values());
-  merged.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-  return merged;
+  return remoteMessages;
 }
 
 export async function fetchAllUserDirectMessages(userId: string): Promise<DirectMessage[]> {
@@ -105,68 +86,5 @@ export async function fetchAllUserDirectMessages(userId: string): Promise<Direct
     console.warn('Error fetching all DMs from Supabase:', err);
   }
 
-  let localMessages: DirectMessage[] = [];
-  try {
-    const targetId = userId || 'guest';
-    const raw = typeof window !== 'undefined' ? localStorage.getItem(`vq_all_dms_${targetId}`) : null;
-    if (raw) {
-      localMessages = JSON.parse(raw);
-    }
-  } catch {}
-
-  const map = new Map<string, DirectMessage>();
-  [...remoteMessages, ...localMessages].forEach(m => {
-    if (!map.has(m.id)) {
-      map.set(m.id, m);
-    }
-  });
-
-  const merged = Array.from(map.values());
-  if (merged.length === 0) {
-    return [
-      {
-        id: 'dm_demo_1',
-        sender_id: 'shibuya_voyager',
-        recipient_id: userId || 'guest',
-        content: "Thanks for pinging! I just claimed +150 VQ points near the station.",
-        read: false,
-        created_at: new Date(Date.now() - 3600000 * 216).toISOString()
-      },
-      {
-        id: 'dm_demo_2',
-        sender_id: 'shibuya_voyager',
-        recipient_id: userId || 'guest',
-        content: "ho",
-        read: true,
-        created_at: new Date(Date.now() - 3600000 * 215).toISOString()
-      },
-      {
-        id: 'dm_demo_3',
-        sender_id: 'shibuya_voyager',
-        recipient_id: userId || 'guest',
-        content: "Super happy to connect! Let me know when you're nearby.",
-        read: false,
-        created_at: new Date(Date.now() - 3600000 * 214).toISOString()
-      },
-      {
-        id: 'dm_demo_4',
-        sender_id: 'shibuya_voyager',
-        recipient_id: userId || 'guest',
-        content: "hi",
-        read: true,
-        created_at: new Date(Date.now() - 3600000 * 213).toISOString()
-      },
-      {
-        id: 'dm_demo_5',
-        sender_id: 'shibuya_voyager',
-        recipient_id: userId || 'guest',
-        content: "hi",
-        read: true,
-        created_at: new Date(Date.now() - 3600000 * 48).toISOString()
-      }
-    ];
-  }
-  merged.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  return merged;
+  return remoteMessages;
 }
-

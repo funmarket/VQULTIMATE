@@ -90,10 +90,13 @@ Product Owner constraints: free services only; repository stays public; no live 
 - Migration `20261224130000_access_rules.sql` written and tested on a throwaway rebuild (`tests/db/access_rules.sql`). **Not applied to live.** It must go live together with this branch's app.
 - Private: direct messages, notifications (new owner column), handshakes, VibeChecks, search signals, Drift private threads/reveals/aliases. Owner-only changes on posts, comments, activity, community members, place reviews, VibeFlashes, meetups and flash events. Drift moderators cannot appoint themselves; `drift_emoji` is read-only.
 - Server now decides bottle pickup, identity reveal, post/comment author names and post counters. Drift requires sign-in. Receipt photos go to the private `media` bucket; `media` and `users` buckets become private.
-- App no longer reports a direct message or Handshake as sent when the server refused it.
+- App no longer reports a message, post, Handshake, notification read, reaction or Drift identity as saved when the server refused it. Demo direct messages and the made-up Drift alias fallback are removed.
+- Sending VQ goes through `rpc_send_vq`: the server finds the recipient and an unknown name moves nothing. The hardcoded ID map is removed.
+- One reaction per person per post, one pending Handshake per pair, one handle whatever the capitals. Upload size and type limits. Expired Drift data is swept by a scheduled job where `pg_cron` exists (not testable on the throwaway database).
 
 Still open, not covered by step 3:
 - Drift anonymity: signed-in users can read `sender_user_id` / `user_id` on Drift rows, so aliases can be traced to profiles.
 - `vibe-media` and `drift_media` stay public by link; `place_checkins` (who was where) and VibeFlash response locations are publicly readable.
-- App writes that do not match the live tables: VibeFlash uses `vibe_flashes` columns that do not exist, meetup creation uses wrong column names, Drift `gender` and search-signal columns do not exist, `place_photos` bucket does not exist.
-- Demo direct messages are shown when an inbox is empty.
+- App writes that do not match the live tables: VibeFlash uses `vibe_flashes` columns that do not exist, meetup creation uses wrong column names, search-signal columns do not exist, `place_photos` bucket does not exist.
+- Report, block, mute, account deletion, moderation queue and age gate do not exist yet.
+- A double tap can still send VQ or fund a promotion twice; not checked on a real device.

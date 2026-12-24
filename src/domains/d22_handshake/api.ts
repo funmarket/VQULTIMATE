@@ -88,9 +88,18 @@ export async function acceptHandshake(
   handshakeId: string,
   guardianId: string
 ): Promise<{ success: boolean; error?: string }> {
-  if (!handshakeId || !guardianId) return { success: false, error: 'Invalid Handshake acceptance.' };
+  if (!handshakeId || !guardianId) return { success: false, error: 'Invalid Handshake decision.' };
 
-  // Update local
+  const { data, error } = await supabase
+    .from('handshakes')
+    .update({ status: 'active' })
+    .eq('id', handshakeId)
+    .eq('guardian_id', guardianId)
+    .select('id');
+  if (error || !data?.length) {
+    console.warn('Supabase acceptHandshake notice:', error?.message);
+    return { success: false, error: 'Could not accept the Handshake. Please try again.' };
+  }
   const localList = getLocalHandshakes();
   const index = localList.findIndex(h => h.id === handshakeId && h.guardian_id === guardianId);
   if (index !== -1) {
@@ -98,22 +107,7 @@ export async function acceptHandshake(
     localList[index].updated_at = new Date().toISOString();
     saveLocalHandshakes(localList);
   }
-
-  // Update Supabase
-  try {
-    const { error } = await supabase
-      .from('handshakes')
-      .update({ status: 'active' })
-      .eq('id', handshakeId)
-      .eq('guardian_id', guardianId);
-
-    if (error) {
-      console.warn('Supabase acceptHandshake notice:', error.message);
-    }
-    return { success: true };
-  } catch {
-    return { success: true };
-  }
+  return { success: true };
 }
 
 export async function declineHandshake(
@@ -122,7 +116,16 @@ export async function declineHandshake(
 ): Promise<{ success: boolean; error?: string }> {
   if (!handshakeId || !guardianId) return { success: false, error: 'Invalid Handshake decision.' };
 
-  // Update local
+  const { data, error } = await supabase
+    .from('handshakes')
+    .update({ status: 'declined' })
+    .eq('id', handshakeId)
+    .eq('guardian_id', guardianId)
+    .select('id');
+  if (error || !data?.length) {
+    console.warn('Supabase declineHandshake notice:', error?.message);
+    return { success: false, error: 'Could not decline the Handshake. Please try again.' };
+  }
   const localList = getLocalHandshakes();
   const index = localList.findIndex(h => h.id === handshakeId && h.guardian_id === guardianId);
   if (index !== -1) {
@@ -130,22 +133,7 @@ export async function declineHandshake(
     localList[index].updated_at = new Date().toISOString();
     saveLocalHandshakes(localList);
   }
-
-  // Update Supabase
-  try {
-    const { error } = await supabase
-      .from('handshakes')
-      .update({ status: 'declined' })
-      .eq('id', handshakeId)
-      .eq('guardian_id', guardianId);
-
-    if (error) {
-      console.warn('Supabase declineHandshake notice:', error.message);
-    }
-    return { success: true };
-  } catch {
-    return { success: true };
-  }
+  return { success: true };
 }
 
 export async function getHandshakeStatus(

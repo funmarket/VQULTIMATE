@@ -219,16 +219,11 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
       avatarColor: newColor,
       gender: newGender
     });
-    const updated = res.alias || {
-      id: currentAlias.id,
-      room_id: room.id,
-      user_id: currentUserId,
-      handle: newHandle,
-      avatar_color: newColor,
-      gender: newGender,
-      created_at: new Date().toISOString(),
-      expires_at: new Date(Date.now() + 3 * 3600 * 1000).toISOString()
-    };
+    if (!res.alias) {
+      showToast(res.error || 'Your Drift identity was not saved.');
+      return;
+    }
+    const updated = res.alias;
     setCurrentAlias((prev) => ({
       ...prev,
       handle: updated.handle,

@@ -74,10 +74,10 @@ grant update (read) on public.direct_messages to authenticated;
 -- Notifications had no owner at all. Old rows stay ownerless and are no longer readable.
 alter table public.notifications add column user_id text default auth.uid()::text;
 create policy notif_read on public.notifications for select to authenticated using (user_id = any((select public.vq_my_ids())::text[]));
-create policy notif_add on public.notifications for insert to authenticated with check (user_id = any((select public.vq_my_ids())::text[]));
+-- Only the server writes notifications.
 create policy notif_mark_read on public.notifications for update to authenticated
   using (user_id = any((select public.vq_my_ids())::text[])) with check (user_id = any((select public.vq_my_ids())::text[]));
-revoke update on public.notifications from authenticated;
+revoke insert, update, delete on public.notifications from authenticated;
 grant update (read) on public.notifications to authenticated;
 
 -- Handshakes: the requester asks, only the other side answers.
@@ -227,7 +227,7 @@ revoke insert, update, delete on public.drift_emojis, public.drift_emoji from au
 alter view public.drift_emoji set (security_invoker = true);
 
 -- Moderators are appointed outside the app.
-create policy moderators_read on public.drift_room_moderators for select to authenticated using (true);
+create policy moderators_read on public.drift_room_moderators for select to authenticated using (public.vq_can_moderate(room_id));
 revoke insert, update, delete on public.drift_room_moderators from authenticated;
 
 create policy moderation_read on public.drift_moderation_actions for select to authenticated
@@ -269,9 +269,8 @@ create policy bottles_read on public.drift_bottles for select to authenticated
 create policy bottles_cast on public.drift_bottles for insert to authenticated
   with check (sender_user_id = any((select public.vq_my_ids())::text[]) and picked_up is not true and picked_up_by_user_id is null
     and expires_at <= now() + interval '12 hours 5 minutes');
--- The app sweeps expired bottles; senders may also take theirs back.
-create policy bottles_remove on public.drift_bottles for delete to authenticated
-  using (sender_user_id = any((select public.vq_my_ids())::text[]) or expires_at < now());
+-- Senders may take theirs back; expired ones are swept by the scheduled job below.
+create policy bottles_remove on public.drift_bottles for delete to authenticated using (sender_user_id = any((select public.vq_my_ids())::text[]));
 revoke update on public.drift_bottles from authenticated;
 
 create policy threads_read on public.drift_private_threads for select to authenticated
@@ -378,5 +377,56 @@ create policy vq_shared_media_own_delete on storage.objects for delete to authen
   using (bucket_id in ('vibe-media','drift_media') and owner_id = auth.uid()::text);
 -- 'media' and 'users' are read through signed links only.
 update storage.buckets set public = false where id in ('media','users');
+
+-- One effect per double tap or second device; one owner per handle whatever the capitals.
+create unique index profiles_handle_lower_unique on public.profiles (lower(handle));
+create unique index vibe_reactions_one_per_person on public.vibe_reactions (post_id, user_id) where user_id is not null;
+create unique index handshakes_one_pending on public.handshakes (user_id, guardian_id) where status = 'pending';
+
+-- Sending VQ: the server finds the recipient; an unknown name moves nothing.
+create function public.rpc_send_vq(p_recipient text, p_amount numeric, p_type text, p_note text, p_key text)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_uid uuid := auth.uid(); v_name text := regexp_replace(trim(coalesce(p_recipient,'')), '^@', ''); v_profile text; v_to uuid;
+  v_uuid constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+begin
+  if v_uid is null then raise exception 'Sign in to send VQ' using errcode='42501'; end if;
+  if p_type not in ('tip','transfer') or p_amount is null or p_amount <= 0 or coalesce(p_key,'') = '' then
+    return jsonb_build_object('success',false,'error','Invalid transfer.');
+  end if;
+  select id into v_profile from public.profiles where id = v_name or lower(handle) = lower(v_name)
+    order by (id = v_name) desc limit 1;
+  v_profile := coalesce(v_profile, v_name);
+  if regexp_replace(v_profile, '^usr_', '') ~* v_uuid then v_to := regexp_replace(v_profile, '^usr_', '')::uuid;
+  else select auth_user_id into v_to from public.s00_test_identity_links where legacy_profile_id = v_profile limit 1;
+  end if;
+  if v_to is null or not exists(select 1 from auth.users where id = v_to) then
+    return jsonb_build_object('success',false,'error','That explorer was not found.');
+  end if;
+  if v_to = v_uid then return jsonb_build_object('success',false,'error','You cannot send VQ to yourself.'); end if;
+  perform public.execute_vq_transfer(v_uid::text||':'||p_key, v_to, p_amount, p_type, left(p_note, 200));
+  return jsonb_build_object('success',true);
+end $$;
+revoke execute on function public.execute_vq_transfer(text,uuid,numeric,text,text) from public, anon, authenticated;
+revoke execute on function public.rpc_send_vq(text,numeric,text,text,text) from public, anon;
+grant execute on function public.rpc_send_vq(text,numeric,text,text,text) to authenticated;
+
+-- Older privileged functions: fixed search path. Drift cleanup runs on the server only.
+alter function public.execute_vq_transfer(text,uuid,numeric,text,text) set search_path = public, pg_temp;
+alter function public.rpc_get_unified_vibe_flash_board() set search_path = public, pg_temp;
+alter function public.rpc_get_venue_mayor_and_badges(text,uuid) set search_path = public, pg_temp;
+alter function public.cleanup_expired_drift() set search_path = public, pg_temp;
+revoke execute on function public.cleanup_expired_drift() from public, anon, authenticated;
+do $$ begin
+  if exists(select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron;
+    perform cron.schedule('vq-cleanup-expired-drift', '*/10 * * * *', 'select public.cleanup_expired_drift()');
+  end if;
+end $$;
+
+-- Upload limits (the free plan caps a file at 50 MB).
+update storage.buckets set file_size_limit = 52428800,
+  allowed_mime_types = array['image/jpeg','image/png','image/webp','audio/*','video/*'] where id in ('vibe-media','drift_media');
+update storage.buckets set file_size_limit = 10485760,
+  allowed_mime_types = array['image/jpeg','image/png','image/webp'] where id in ('media','users');
 
 commit;

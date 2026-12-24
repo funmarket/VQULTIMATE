@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Heart, MessageCircle, Share2, Sparkles, Send, Users } from 'lucide-react';
-import { fetchVibePosts, VibePostItem, addReactionToPost, fetchCommentsForPost, addCommentToPost, VibeComment } from '../domains/d05_vibe';
+import { fetchVibePosts, VibePostItem, addReactionToPost, removeReactionFromPost, fetchCommentsForPost, addCommentToPost, VibeComment } from '../domains/d05_vibe';
 import { fetchOrbitProfiles } from '../domains/d03_social_graph';
 import { fetchConfirmedVibes } from '../domains/d17_matching';
 import { UserProfile } from '../domains/d01_auth';
@@ -69,7 +69,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
       else next.add(postId);
       return next;
     });
-    const success = await addReactionToPost(postId);
+    const success = await (isLiked ? removeReactionFromPost(postId) : addReactionToPost(postId));
     if (!success) {
       setLikedPosts(prev => {
         const next = new Set(prev);

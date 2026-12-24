@@ -43,7 +43,11 @@ select pg_temp.allowed($$update public.direct_messages set read=true where id='d
 
 -- Notifications
 select pg_temp.login('1');
-select pg_temp.allowed($$insert into public.notifications(id,title,message) values ('n1','t','m')$$);
+select pg_temp.denied($$insert into public.notifications(id,title,message) values ('n1','t','m')$$);
+reset role;
+insert into public.notifications(id,title,message,user_id) values ('n1','t','m','usr_11111111-1111-1111-1111-111111111111');
+set role authenticated;
+select pg_temp.allowed($$select * from public.notifications$$);
 select pg_temp.denied($$insert into public.notifications(id,title,message,user_id) values ('n2','t','m','22222222-2222-2222-2222-222222222222')$$);
 select pg_temp.login('2');
 select pg_temp.denied($$select * from public.notifications$$);
@@ -195,6 +199,28 @@ select pg_temp.allowed($$insert into public.vibe_posts(id,user_id,username,capti
 select pg_temp.allowed($$update public.vibe_posts set caption='mine' where id='p3'$$);
 select pg_temp.allowed($$insert into public.vibe_comments(id,post_id,username,content) values ('c3','p3','x','y')$$);
 do $$ begin assert (select user_id='old_carl' and username='oldcarl' from public.vibe_comments where id='c3'), 'linked profile ignored'; end $$;
+
+-- One effect per double tap; one owner per handle
+select pg_temp.login('2');
+do $$ begin insert into public.vibe_reactions(post_id) values ('p1'); raise 'double like';
+exception when unique_violation then null; end $$;
+reset role;
+do $$ begin insert into public.profiles(id,handle) values ('usr_x','ANNA'); raise 'handle reused';
+exception when unique_violation then null; end $$;
+
+-- Sending VQ
+insert into public.vq_accounts(user_id,available_balance) values ('11111111-1111-1111-1111-111111111111',100)
+  on conflict (user_id) do update set available_balance=100;
+set role authenticated; select pg_temp.login('1');
+select pg_temp.denied($$select public.execute_vq_transfer('k','22222222-2222-2222-2222-222222222222',5,'reward')$$);
+do $$ begin
+  assert not (public.rpc_send_vq('nobody_here',5,'tip',null,'k1')->>'success')::bool, 'sent to nobody';
+  assert not (public.rpc_send_vq('anna',5,'tip',null,'k2')->>'success')::bool, 'sent to self';
+  assert not (public.rpc_send_vq('bob',5,'reward',null,'k3')->>'success')::bool, 'client chose reward';
+  assert (public.rpc_send_vq('@BOB',5,'tip',null,'k4')->>'success')::bool;
+  assert (public.rpc_send_vq('@BOB',5,'tip',null,'k4')->>'success')::bool;
+  assert (select available_balance from public.vq_accounts where user_id='11111111-1111-1111-1111-111111111111')=95, 'retry paid twice';
+end $$;
 
 reset role; set role anon; select set_config('request.jwt.claim.sub','',false);
 select pg_temp.denied($$insert into storage.objects(bucket_id,name) values ('vibe-media','anon.jpg')$$);

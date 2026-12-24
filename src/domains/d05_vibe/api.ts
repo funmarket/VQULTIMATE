@@ -54,15 +54,6 @@ export async function fetchVibePosts(): Promise<VibePostItem[]> {
 
 export async function createVibePost(post: VibePostItem): Promise<boolean> {
   try {
-    const raw = typeof window !== 'undefined' ? localStorage.getItem(LOCAL_POSTS_KEY) : null;
-    const list: VibePostItem[] = raw ? JSON.parse(raw) : [];
-    list.unshift(post);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(LOCAL_POSTS_KEY, JSON.stringify(list));
-    }
-  } catch {}
-
-  try {
     const { error } = await supabase
       .from('vibe_posts')
       .insert([{
@@ -81,6 +72,14 @@ export async function createVibePost(post: VibePostItem): Promise<boolean> {
       console.warn('Supabase vibe_posts insert warning:', error);
       return false;
     }
+    try {
+      const raw = typeof window !== 'undefined' ? localStorage.getItem(LOCAL_POSTS_KEY) : null;
+      const list: VibePostItem[] = raw ? JSON.parse(raw) : [];
+      list.unshift(post);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(LOCAL_POSTS_KEY, JSON.stringify(list));
+      }
+    } catch {}
     return true;
   } catch (err) {
     console.warn('Supabase vibe_posts insert exception:', err);
@@ -93,10 +92,17 @@ export async function addReactionToPost(postId: string): Promise<boolean> {
     const { error } = await supabase
       .from('vibe_reactions')
       .insert([{ post_id: postId, created_at: new Date().toISOString() }]);
-    return !error;
+    // 23505: already liked, so the like is in place.
+    return !error || error.code === '23505';
   } catch {
     return false;
   }
+}
+
+export async function removeReactionFromPost(postId: string): Promise<boolean> {
+  // The database only lets you delete your own reaction.
+  const { error } = await supabase.from('vibe_reactions').delete().eq('post_id', postId);
+  return !error;
 }
 
 export async function fetchCommentsForPost(postId: string): Promise<VibeComment[]> {

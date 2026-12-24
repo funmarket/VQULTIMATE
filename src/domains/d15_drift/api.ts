@@ -190,7 +190,6 @@ export async function recordRoomPresence(
       avatar_color: avatarColor,
       last_heartbeat: new Date().toISOString()
     };
-    if (gender) upsertData.gender = gender;
     await supabase
       .from('drift_room_presence')
       .upsert(upsertData, { onConflict: 'room_id,user_id' });
@@ -219,7 +218,7 @@ export async function getOrCreateDriftAlias(
   customHandle?: string,
   avatarColor?: string,
   gender?: 'M' | 'F' | null
-): Promise<DriftAlias> {
+): Promise<DriftAlias | null> {
   const now = new Date().toISOString();
   try {
     // Check if active alias already exists for this room & user
@@ -251,7 +250,6 @@ export async function getOrCreateDriftAlias(
       created_at: now,
       expires_at: expiresAt
     };
-    if (gender) upsertData.gender = gender;
 
     const { data: created, error: insertErr } = await supabase
       .from('drift_aliases')
@@ -260,25 +258,13 @@ export async function getOrCreateDriftAlias(
       .single();
 
     if (!insertErr && created) {
-      return created as DriftAlias;
+      return { ...created, gender } as DriftAlias;
     }
   } catch (err) {
     console.warn('getOrCreateDriftAlias exception:', err);
   }
 
-  // Graceful in-session alias fallback if DB is unmigrated
-  const gen = generateRandomHandle();
-  return {
-    id: `local_alias_${Date.now()}`,
-    room_id: roomId,
-    user_id: userId,
-    handle: customHandle || gen.handle,
-    avatar_color: avatarColor || gen.color,
-    avatar_mask: 'neon_mask',
-    gender: gender || 'M',
-    created_at: now,
-    expires_at: new Date(Date.now() + 3 * 3600 * 1000).toISOString()
-  };
+  return null;
 }
 
 export async function updateDriftAlias(payload: {
@@ -304,7 +290,6 @@ export async function updateDriftAlias(payload: {
       created_at: now,
       expires_at: expiresAt
     };
-    if (payload.gender) upsertData.gender = payload.gender;
 
     const { data, error } = await supabase
       .from('drift_aliases')
@@ -312,24 +297,11 @@ export async function updateDriftAlias(payload: {
       .select()
       .maybeSingle();
 
-    if (error) {
+    if (error || !data) {
       console.warn('updateDriftAlias warning:', error);
+      return { success: false, error: 'Your Drift identity was not saved.' };
     }
-
-    return {
-      success: true,
-      alias: data ? (data as DriftAlias) : {
-        id: `alias_${Date.now()}`,
-        room_id: payload.roomId,
-        user_id: payload.userId,
-        handle: cleanHandle,
-        avatar_color: payload.avatarColor || '#14b8a6',
-        avatar_mask: 'neon_mask',
-        gender: payload.gender || 'M',
-        created_at: now,
-        expires_at: expiresAt
-      }
-    };
+    return { success: true, alias: { ...data, gender: payload.gender } as DriftAlias };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Failed to update alias' };
   }
@@ -411,7 +383,6 @@ export async function sendRoomMessage(payload: {
       created_at: new Date().toISOString(),
       expires_at: expiresAt
     };
-    if (payload.gender) insertObj.gender = payload.gender;
 
     const { data, error } = await supabase
       .from('drift_messages')
@@ -435,7 +406,7 @@ export async function toggleMessageReaction(
   messageId: string,
   aliasHandle: string,
   emoji: string
-): Promise<boolean> {
+): Promise<boolean | null> {
   try {
     const { data: existing, error } = await supabase
       .from('drift_message_reactions')
@@ -445,28 +416,19 @@ export async function toggleMessageReaction(
       .eq('emoji', emoji)
       .maybeSingle();
 
-    if (error && (error as any).code === 'PGRST205') {
-      console.warn('drift_message_reactions table pending Supabase migration. Optimistic toggle active.');
-      return true;
-    }
+    if (error) return null;
 
     if (existing) {
-      await supabase.from('drift_message_reactions').delete().eq('id', existing.id);
-      return false; // removed
-    } else {
-      await supabase.from('drift_message_reactions').insert([
-        {
-          message_id: messageId,
-          alias_handle: aliasHandle,
-          emoji,
-          created_at: new Date().toISOString()
-        }
-      ]);
-      return true; // added
+      const removed = await supabase.from('drift_message_reactions').delete().eq('id', existing.id);
+      return removed.error ? null : false;
     }
+    const added = await supabase.from('drift_message_reactions').insert([
+      { message_id: messageId, alias_handle: aliasHandle, emoji, created_at: new Date().toISOString() }
+    ]);
+    return added.error ? null : true;
   } catch (err) {
     console.warn('toggleMessageReaction error:', err);
-    return true;
+    return null;
   }
 }
 
@@ -530,13 +492,7 @@ export async function castDriftBottle(payload: {
 export async function fetchFloatingBottles(_roomId?: string): Promise<DriftBottle[]> {
   try {
     const now = new Date().toISOString();
-    // 1. Authoritative cleanup: delete all expired bottles older than 12 hours
-    await supabase
-      .from('drift_bottles')
-      .delete()
-      .lt('expires_at', now);
-
-    // 2. Fetch all active floating bottles across ALL 12 rooms
+    // Active floating bottles across ALL 12 rooms
     const { data, error } = await supabase
       .from('drift_bottles')
       .select('*')
