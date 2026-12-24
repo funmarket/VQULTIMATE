@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SafetyMenu } from './safety/SafetySheet';
 import {
   X, Clock, Route, GitFork, Download, Heart, Footprints, Car, Bus, Map,
   ChevronDown, ChevronRight, CheckCircle2, Sparkles, MapPin, Compass
@@ -134,6 +135,7 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
           >
             <X className="w-4 h-4" />
           </button>
+          <SafetyMenu className="absolute top-3 right-14 z-10 text-white drop-shadow" subject={{ type: 'trail', id: trail.id }} person={trail.authorId ? { id: trail.authorId, label: trail.authorName } : undefined} />
 
           {/* Badges Overlay */}
           <div className="absolute top-4 left-4 flex items-center space-x-2 z-10">

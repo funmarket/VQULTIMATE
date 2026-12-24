@@ -1,4 +1,5 @@
 import React from 'react';
+import { SafetySettings } from './safety/SafetySettings';
 import { motion } from 'motion/react';
 import { X, Coins, MessageSquare, Bell, Settings, HelpCircle, Languages, LogOut, Sparkles, User, ShieldCheck, Cpu, Sun, Moon } from 'lucide-react';
 import { ProfileLogin } from './ProfileLogin';
@@ -34,6 +35,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const isPlatformAdmin = user?.role === 'admin';
   const theme = themeMode === 'cream' ? 'light' : 'dark';
   const toggleTheme = onToggleTheme;
+  const [safetyOpen, setSafetyOpen] = React.useState(false);
   const [authPanel, setAuthPanel] = React.useState<'login' | 'register' | 'edit' | null>(null);
   const [verificationNotice, setVerificationNotice] = React.useState<{ email: string; avatarUploadNote?: string } | null>(null);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = React.useState(0);
@@ -507,6 +509,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <span className="text-[14px] font-medium uppercase tracking-wider text-[#050505] dark:text-zinc-300">{t('profile.deviceSettings')}</span>
             </button>
 
+            {user && <button
+              onClick={() => { triggerHaptic('light'); setSafetyOpen(true); }}
+              className="w-full hover:bg-[#F0F2F5] dark:hover:bg-zinc-900 rounded-xl p-3 flex items-center transition-colors text-left gap-3 cursor-pointer"
+            >
+              <ShieldCheck className="w-4 h-4 text-[#65676B] dark:text-zinc-500" />
+              <span className="text-[14px] font-medium uppercase tracking-wider text-[#050505] dark:text-zinc-300">{t('safety.settings')}</span>
+            </button>}
+
             {/* Help & Support */}
             <button 
               disabled title="No verified help destination is configured"
@@ -542,6 +552,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
         </div>
       </motion.div>
+      {safetyOpen && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/85 p-4">
+          <SafetySettings onClose={() => setSafetyOpen(false)} onDeleted={() => { onUserSwitch(null); onNavigateHome(); onClose(); }} />
+        </div>
+      )}
       {authPanel && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/85 p-4 overflow-y-auto">
           {authPanel === 'login' ? (

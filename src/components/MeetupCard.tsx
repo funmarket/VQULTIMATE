@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SafetyMenu } from './safety/SafetySheet';
 import { Users, MapPin, Calendar, Radio, Check, UserPlus } from 'lucide-react';
 import { PlaceMeetup } from '../domains/d12_meetups';
 import { toggleMeetupRsvp } from '../domains/d12_meetups';
@@ -80,6 +81,7 @@ export const MeetupCard: React.FC<MeetupCardProps> = ({
         <span className="text-xs font-bold text-[#65676B] dark:text-neutral-400 bg-[#EFEFEF] dark:bg-neutral-900 px-2 py-0.5 rounded-lg border border-[#DBDBDB] dark:border-neutral-800 shrink-0">
           👥 {attendeeCount} going
         </span>
+        {meetup.host_user_id !== currentUser?.id && <SafetyMenu className="-my-3 -me-2 text-[#65676B] dark:text-neutral-400" subject={{ type: 'meetup', id: meetup.id }} person={{ id: meetup.host_user_id, label: meetup.host_name }} />}
       </div>
 
       {/* Meetup Title & Description */}

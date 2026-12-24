@@ -22,7 +22,7 @@ interface DriftUserActionModalProps {
   onCastBottleToUser: (handle: string) => void;
   onPinMessage?: (message: DriftMessage, scope: 'room' | 'all') => void;
   onDeleteMessage?: (message: DriftMessage) => void;
-  onReport: (handle: string) => void;
+  onReport?: () => void;
   onClose: () => void;
 }
 
@@ -102,21 +102,18 @@ export const DriftUserActionModal: React.FC<DriftUserActionModalProps> = ({
             </div>
           </button>
 
-          <button
-            onClick={() => {
-              onReport(targetHandle);
-              onClose();
-            }}
+          {onReport && <button
+            onClick={onReport}
             className="w-full p-3 rounded-2xl bg-[#FAFAFA] dark:bg-neutral-950 hover:bg-[#F0F2F5] dark:hover:bg-neutral-800 border border-[#E4E6EB] dark:border-neutral-800 flex items-center space-x-3 transition cursor-pointer text-left group"
           >
             <div className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center group-hover:scale-105 transition">
               <Flag className="w-4 h-4" />
             </div>
             <div className="flex-1">
-              <h5 className="font-bold text-xs text-[#050505] dark:text-white">Report / Block</h5>
-              <p className="text-[10px] text-[#65676B] dark:text-neutral-400">Report inappropriate content or mute soul</p>
+              <h5 className="font-bold text-xs text-[#050505] dark:text-white">Report, mute or block</h5>
+              <p className="text-[10px] text-[#65676B] dark:text-neutral-400">Stop seeing them, or tell the administrator</p>
             </div>
-          </button>
+          </button>}
 
           {/* Admin / Moderator actions */}
           {isModerator && selectedMessage && (

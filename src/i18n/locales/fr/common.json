@@ -175,5 +175,65 @@
     "overpassError": "Impossible de contacter le service de découverte. Vérifiez votre connexion ou changez de catégorie.",
     "noSpotsFound": "Aucun endroit trouvé à proximité. Essayez une autre catégorie.",
     "categories": "Catégories"
+  },
+  "safety": {
+    "options": "Signaler, masquer ou bloquer",
+    "report": "Signaler",
+    "mute": "Masquer",
+    "muteHint": "Vous ne verrez plus cette personne. Elle n'en sera pas informée.",
+    "block": "Bloquer",
+    "blockTitle": "Bloquer {{name}}",
+    "blockHint": "Vous ne vous verrez plus, et aucun de vous ne pourra écrire à l'autre ni le rejoindre. Les abonnements et demandes en cours entre vous sont supprimés. La personne n'en sera pas informée.",
+    "reasonQuestion": "Quel est le problème ?",
+    "detailsPlaceholder": "Autre chose à nous dire ? (facultatif)",
+    "danger": "Si quelqu'un est en danger immédiat, appelez les secours de votre pays.",
+    "send": "Envoyer le signalement",
+    "sentTitle": "Signalement envoyé",
+    "sentHint": "Merci. Une personne va l'examiner. La personne signalée ne saura pas qui l'a signalée.",
+    "reasons": {
+      "harassment": "Harcèlement ou intimidation",
+      "hate": "Haine",
+      "sexual": "Contenu sexuel",
+      "violence": "Violence ou menaces",
+      "self_harm": "Automutilation",
+      "minor": "Personne de moins de 18 ans",
+      "spam": "Spam",
+      "scam": "Arnaque ou fraude",
+      "other": "Autre chose"
+    },
+    "settings": "Confidentialité et sécurité",
+    "hiddenPeople": "Personnes bloquées et masquées",
+    "nobodyHidden": "Vous n'avez bloqué ni masqué personne.",
+    "blocked": "Bloqué",
+    "muted": "Masqué",
+    "undo": "Annuler",
+    "changed": "C'est fait. Vos listes sont à jour.",
+    "suspendedUntil": "Votre compte est suspendu jusqu'au {{date}}. Vous pouvez lire, mais pas publier ni écrire.",
+    "suspendedForever": "Votre compte est suspendu. Vous pouvez lire, mais pas publier ni écrire.",
+    "adultsOnly": "VibeQuest est réservé aux personnes de 18 ans ou plus.",
+    "age": {
+      "title": "Quelle est votre date de naissance ?",
+      "hint": "VibeQuest est réservé aux personnes de 18 ans ou plus. Nous ne gardons pas votre date de naissance, seulement votre confirmation.",
+      "label": "Date de naissance",
+      "confirm": "Confirmer",
+      "signOut": "Se déconnecter"
+    },
+    "delete": {
+      "title": "Supprimer mon compte",
+      "hint": "Votre profil, vos publications, messages, parcours et photos seront effacés définitivement. Les VQ restants sont perdus. Les écritures VQ restent, sans votre nom, pour que les soldes des autres restent justes.",
+      "type": "Tapez {{word}} pour confirmer",
+      "word": "SUPPRIMER",
+      "confirm": "Supprimer définitivement",
+      "busy": "Suppression…"
+    },
+    "errors": {
+      "signIn": "Connectez-vous d'abord.",
+      "gone": "Ce contenu n'est plus disponible.",
+      "limit": "Vous avez envoyé beaucoup de signalements aujourd'hui. Réessayez demain.",
+      "under18": "Vous devez avoir 18 ans ou plus pour utiliser VibeQuest.",
+      "invalidDate": "Indiquez votre vraie date de naissance.",
+      "administrator": "Un compte administrateur ne peut pas être supprimé ici.",
+      "failed": "Cela n'a pas fonctionné. Réessayez."
+    }
   }
 }

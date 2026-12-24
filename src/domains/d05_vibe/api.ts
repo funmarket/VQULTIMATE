@@ -102,6 +102,7 @@ export async function fetchCommentsForPost(postId: string): Promise<VibeComment[
     return (data as any[]).reverse().map((row) => ({
       id: String(row.id),
       post_id: row.post_id,
+      user_id: row.user_id ?? undefined,
       username: row.username || row.handle || 'explorer',
       avatar_url: row.avatar_url || row.avatar || '',
       content: row.content || row.comment || '',

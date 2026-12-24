@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { SafetyMenu } from './safety/SafetySheet';
 import { X, Award, Shield, Coins, MapPin, Check, AlertCircle, Send, Users } from 'lucide-react';
 import { UserProfile } from '../domains/d02_users';
 import { followUser, unfollowUser, checkIsFollowing } from '../domains/d03_social_graph';
@@ -159,6 +160,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
         >
           <X className="w-4 h-4" />
         </button>
+        {!isSelf && <SafetyMenu className="absolute top-2.5 right-14 z-20 text-white drop-shadow" subject={{ type: 'profile', id: profile.id }} person={{ id: profile.id, label: `@${profile.username}` }} />}
 
         {/* Photo-First Hero Section */}
         <div className="relative aspect-[4/4.5] w-full bg-[#EFEFEF] dark:bg-neutral-950 overflow-hidden">

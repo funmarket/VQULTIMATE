@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SafetyMenu } from '../safety/SafetySheet';
 import { Send, X, Lock } from 'lucide-react';
 import { UserProfile } from '../../domains/d02_users';
 import { sendDirectMessage, DirectMessage } from '../../domains/d14_messaging';
@@ -15,6 +16,8 @@ interface SecureChatModalProps {
 
 export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMessages, setDmAuthError, setActiveChatUser, dmAuthError }: SecureChatModalProps) {
   const [newChatMessage, setNewChatMessage] = useState('');
+  // A report from here is about the newest message received.
+  const lastReceived = chatMessages.filter(message => message.sender_id === activeChatUser?.id).at(-1);
   const handleSendChatMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeChatUser || !newChatMessage.trim() || !user) return;
@@ -39,9 +42,12 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
                 <img src={activeChatUser.avatar && activeChatUser.avatar.trim() !== '' ? activeChatUser.avatar : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'} alt={activeChatUser.name} className="w-9 h-9 rounded-full object-cover border border-[#DBDBDB] dark:border-teal-500/40" />
                 <div>
                   <h4 className="font-bold text-sm text-[#050505] dark:text-white">{activeChatUser.name}</h4>
-                  <p className="text-[10px] text-[#0866FF] dark:text-teal-400">@{activeChatUser.handle} • SOC-002 Encrypted</p>
+                  <p className="text-[10px] text-[#0866FF] dark:text-teal-400">@{activeChatUser.handle}</p>
                 </div>
               </div>
+              <SafetyMenu className="ms-auto text-[#65676B] dark:text-neutral-400"
+                subject={lastReceived ? { type: 'direct_message', id: lastReceived.id } : { type: 'profile', id: activeChatUser.id }}
+                person={{ id: activeChatUser.id, label: `@${activeChatUser.handle}` }} />
               <button
                 onClick={() => {
                   setActiveChatUser(null);

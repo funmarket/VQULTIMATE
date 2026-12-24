@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { SafetyMenu } from './safety/SafetySheet';
 import { X, Zap, MapPin, Clock, Users, Sparkles, CheckCircle2, Shield, Camera } from 'lucide-react';
 import { VibeFlashItem } from '../domains/d13_vibe_flash';
 import { toggleFlashInterested, toggleFlashGoing } from '../domains/d13_vibe_flash';
@@ -197,6 +198,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
               </p>
             </div>
           </div>
+          <SafetyMenu className="ms-auto text-[#65676B] dark:text-neutral-400" subject={{ type: 'flash', id: flash.id }} person={flash.creator_id !== user?.id ? { id: flash.creator_id, label: `@${flash.creator_name}` } : undefined} />
           <button
             onClick={onClose}
             aria-label="Close"

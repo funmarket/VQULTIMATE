@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { SafetySheet } from '../safety/SafetySheet';
+import type { ReportSubject, SafetyPerson } from '../../domains/d21_safety';
 import { CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { spreadOut } from '../../lib/requests';
@@ -66,6 +68,7 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
 
   // Modals state
+  const [safetyTarget, setSafetyTarget] = useState<{ subject: ReportSubject; person: SafetyPerson } | null>(null);
   const [selectedActionSoul, setSelectedActionSoul] = useState<{ handle: string; userId?: string; color?: string } | null>(null);
   const [selectedActionMessage, setSelectedActionMessage] = useState<DriftMessage | null>(null);
   const [bottleModalOpen, setBottleModalOpen] = useState(false);
@@ -367,7 +370,7 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
             soulsSearchQuery={soulsSearchQuery}
             onChangeSearchQuery={setSoulsSearchQuery}
             onClose={() => setSoulsDrawerOpen(false)}
-            onSelectSoul={(soul) => setSelectedActionSoul(soul)}
+            onSelectSoul={(soul) => { setSelectedActionMessage(null); setSelectedActionSoul(soul); }}
             onStartPrivateDrift={handleStartPrivateDrift}
             showToast={showToast}
           />
@@ -432,13 +435,22 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
           onCastBottleToUser={() => setBottleModalOpen(true)}
           onPinMessage={(msg, scope) => pinMessage(msg, scope, setPinnedAnnouncement, setPinnedBannerDismissed)}
           onDeleteMessage={(msg) => deleteMessage(msg, setMessages)}
-          onReport={(h) => showToast(`Report logged for ${h}. Moderators notified.`)}
+          onReport={selectedActionSoul.userId && selectedActionSoul.userId !== currentUserId ? () => {
+            setSafetyTarget({
+              subject: selectedActionMessage ? { type: 'drift_message', id: selectedActionMessage.id } : { type: 'drift_person', id: selectedActionSoul.userId! },
+              person: { id: selectedActionSoul.userId!, label: selectedActionSoul.handle },
+            });
+            setSelectedActionSoul(null);
+            setSelectedActionMessage(null);
+          } : undefined}
           onClose={() => {
             setSelectedActionSoul(null);
             setSelectedActionMessage(null);
           }}
         />
       )}
+
+      {safetyTarget && <SafetySheet {...safetyTarget} onClose={() => setSafetyTarget(null)} />}
 
       {/* CAST / PICK UP DRIFT BOTTLE MODAL */}
       {bottleModalOpen && (

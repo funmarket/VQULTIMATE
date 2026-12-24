@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { SafetyMenu } from '../safety/SafetySheet';
 import {
   ChevronLeft,
   Sparkles,
@@ -78,6 +79,8 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
 
   const partnerHandle = thread.user_1_id === currentUserId ? thread.alias_2_handle : thread.alias_1_handle;
   const partnerUserId = thread.user_1_id === currentUserId ? thread.user_2_id : thread.user_1_id;
+  // A report from here is about the newest message received.
+  const lastReceived = messages.filter(message => message.sender_user_id === partnerUserId).at(-1);
 
   // Calculate 3-hour expiry remaining time
   const [timeLeft, setTimeLeft] = useState('02:59:59');
@@ -284,6 +287,8 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
         </div>
 
         <div className="flex items-center space-x-2">
+          <SafetyMenu subject={lastReceived ? { type: 'drift_private_message', id: lastReceived.id } : { type: 'drift_person', id: partnerUserId }}
+            person={{ id: partnerUserId, label: partnerHandle }} />
           {/* 3-Hour Expiry badge */}
           <div className="px-2.5 py-1 rounded-full bg-[#F0F2F5] dark:bg-neutral-950 border border-pink-300 dark:border-pink-500/40 text-pink-600 dark:text-pink-400 font-mono text-[11px] flex items-center space-x-1">
             <Clock className="w-3 h-3" />

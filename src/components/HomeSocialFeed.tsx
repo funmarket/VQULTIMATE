@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { SafetyMenu } from './safety/SafetySheet';
 import { Heart, MessageCircle, Share2, Sparkles, Send, Users } from 'lucide-react';
 import { fetchVibePosts, VibePostItem, addReactionToPost, removeReactionFromPost, fetchCommentsForPost, addCommentToPost, VibeComment } from '../domains/d05_vibe';
 import { fetchOrbitProfiles } from '../domains/d03_social_graph';
@@ -293,6 +294,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
                   <div className="px-2.5 py-1 rounded-lg bg-[#E7F3FF] border border-[#0866FF]/20 text-[#0866FF] dark:bg-amber-950/40 dark:border-amber-500/40 dark:text-amber-400 font-black text-[10px] tracking-wider shadow-sm">
                     VERIFIED SYNC
                   </div>
+                  <SafetyMenu subject={{ type: 'post', id: post.id }} person={post.user_id !== user?.id ? { id: post.user_id, label: `@${post.username}` } : undefined} />
                 </div>
 
                 {/* 3. Caption */}
@@ -349,7 +351,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between">
                                 <span
-                                  onClick={() => handleInspectAuthor('u-comm-' + comm.id, comm.username, comm.avatar_url, comm.created_at)}
+                                  onClick={() => handleInspectAuthor(comm.user_id || 'u-comm-' + comm.id, comm.username, comm.avatar_url, comm.created_at)}
                                   className="font-bold text-xs text-[#050505] dark:text-amber-300 cursor-pointer hover:underline"
                                 >
                                   @{comm.username}
@@ -360,6 +362,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
                               </div>
                               <p className="text-xs text-[#262626] dark:text-neutral-300 mt-0.5">{comm.content}</p>
                             </div>
+                            <SafetyMenu subject={{ type: 'comment', id: comm.id }} person={comm.user_id && comm.user_id !== user?.id ? { id: comm.user_id, label: `@${comm.username}` } : undefined} />
                           </div>
                         ))
                       ) : (

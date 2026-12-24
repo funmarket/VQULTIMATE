@@ -8,6 +8,8 @@ import { CheckCircle2 } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useTheme } from './lib/theme';
 import { useProfileSettings } from './features/profile/hooks/useProfileSettings';
+import { AccountGate } from './components/safety/AccountGate';
+import { onHiddenPeopleChanged } from './domains/d21_safety';
 import { fetchNotifications } from './domains/d08_notifications';
 
 // Only Home ships in the first load; other tabs and dialogs are fetched when first opened.
@@ -26,7 +28,7 @@ export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const mainScrollRef = useRef<HTMLElement>(null);
   const [activeTab, setActiveTab] = useState<TabType>('home');
-  const { locale: lang } = useProfileSettings();
+  const { locale: lang, t } = useProfileSettings();
   const { theme, toggleTheme } = useTheme();
   const themeMode = theme === 'light' ? 'cream' : 'midnight';
   const [unreadCount, setUnreadCount] = useState(0);
@@ -57,6 +59,15 @@ export default function App() {
     if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
   }, [activeTab]);
 
+  // After a block or mute, open the current tab again so that every list is loaded afresh.
+  const [listsVersion, setListsVersion] = useState(0);
+  useEffect(() => onHiddenPeopleChanged(() => {
+    setListsVersion(version => version + 1);
+    setInspectedProfile(null);
+    setIsMessagesOpen(false);
+    showToast(t('safety.changed'));
+  }), [t]);
+
   const isRtl = lang === 'ar';
 
   return (
@@ -84,8 +95,10 @@ export default function App() {
         />
       </div>
 
+      {user && <AccountGate userId={user.id} onSignedOut={() => setUser(null)} />}
+
       {/* Main Content Container */}
-      <main ref={mainScrollRef} className="max-w-md mx-auto px-4 pt-4 w-full box-border flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain pb-24">
+      <main key={listsVersion} ref={mainScrollRef} className="max-w-md mx-auto px-4 pt-4 w-full box-border flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain pb-24">
         {activeTab === 'home' && (
           <HomeTab
             user={user}
@@ -150,7 +163,7 @@ export default function App() {
 
       <Suspense fallback={null}>
         {isAdminOpen && (
-          <AdminModal user={user} onClose={() => setIsAdminOpen(false)} />
+          <AdminModal onClose={() => setIsAdminOpen(false)} />
         )}
       </Suspense>
 

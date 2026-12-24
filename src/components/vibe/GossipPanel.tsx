@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SafetyMenu } from '../safety/SafetySheet';
 import { Heart, MessageCircle, Share2, Sparkles, Send, Camera, Users, Smile } from 'lucide-react';
 import {
   createVibePost, VibePostItem, fetchCommentsForPost, VibeComment,
@@ -263,6 +264,7 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
                       >
                         <Share2 className="w-4 h-4" />
                       </button>
+                      <SafetyMenu subject={{ type: 'post', id: post.id }} person={post.user_id !== user?.id ? { id: post.user_id, label: `@${post.username}` } : undefined} />
                     </div>
 
                     {/* Post Image with PIP Selfie - only if image_url is provided */}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SafetyMenu } from '../safety/SafetySheet';
 import { Send, Smile } from 'lucide-react';
 import { addCommentToPost, VibeComment } from '../../domains/d05_vibe';
 import { UserProfile } from '../../domains/d02_users';
@@ -61,6 +62,7 @@ export function CommentsModal({ activePostId, user, setComments, comments, setAc
                       </div>
                       <p className="text-xs text-[#262626] dark:text-neutral-300 mt-1">{comm.content}</p>
                     </div>
+                    <SafetyMenu subject={{ type: 'comment', id: comm.id }} person={comm.user_id && comm.user_id !== user?.id ? { id: comm.user_id, label: `@${comm.username}` } : undefined} />
                   </div>
                 ))
               ) : (

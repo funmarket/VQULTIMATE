@@ -230,11 +230,13 @@ begin
     when 'drift_message' then select m.sender_user_id, jsonb_build_object('text', m.content, 'image', m.media_url) into author, evidence from public.drift_messages m where m.id = p_id::uuid;
     when 'drift_private_message' then select m.sender_user_id, jsonb_build_object('text', m.content, 'image', m.media_url) into author, evidence from public.drift_private_messages m
       where m.id = p_id::uuid and public.vq_in_drift_thread(m.thread_id);
-    when 'drift_person' then select a.user_id, jsonb_build_object('text', a.handle) into author, evidence from public.drift_aliases a where a.id = p_id::uuid;
+    when 'drift_person' then -- The person's id: evidence is their Drift name and newest room messages.
+      select p_id, jsonb_build_object('text', max(a.handle)||coalesce(E'\n'||(select string_agg(m.content, E'\n') from
+        (select content from public.drift_messages where sender_user_id = p_id order by created_at desc limit 10) m), '')) into author, evidence
+      from public.drift_aliases a where a.user_id = p_id having count(*) > 0;
     when 'meetup' then select m.host_user_id::text, jsonb_build_object('text', m.title||E'\n'||m.description, 'image', m.photo_url) into author, evidence from public.place_meetups m where m.id = p_id::uuid;
     when 'flash' then select f.creator_id::text, jsonb_build_object('text', f.title||E'\n'||f.description, 'image', f.photo_url) into author, evidence from public.vibe_flash_events f where f.id = p_id::uuid;
     when 'trail' then select t.author_id, jsonb_build_object('text', t.name||E'\n'||coalesce(t.story,'')) into author, evidence from public.vibe_trails t where t.id = p_id;
-    when 'place' then select p.created_by, jsonb_build_object('text', p.name||E'\n'||coalesce(p.description,''), 'image', p.image_url) into author, evidence from public.places p where p.id = p_id::uuid;
     else raise exception 'This cannot be reported.' using errcode = '22023';
   end case;
 end $$;
@@ -299,14 +301,13 @@ begin
       when 'direct_message' then delete from public.direct_messages where id = p_id;
       when 'drift_message' then delete from public.drift_messages where id = p_id::uuid;
       when 'drift_private_message' then delete from public.drift_private_messages where id = p_id::uuid;
-      when 'drift_person' then delete from public.drift_messages where alias_id = p_id::uuid;
+      when 'drift_person' then delete from public.drift_messages where sender_user_id = p_id;
       when 'meetup' then delete from public.place_meetups where id = p_id::uuid;
       when 'flash' then delete from public.vibe_flash_events where id = p_id::uuid;
       when 'trail' then
         delete from public.trail_media where trail_id = p_id;
         delete from public.tour_reservation_requests where tour_id = p_id;
         delete from public.vibe_trails where id = p_id;
-      when 'place' then delete from public.places where id = p_id::uuid;
     end case;
   end if;
   update public.reports set status = case when v_action = '' then 'dismissed' else 'actioned' end, handled_by = auth.uid(), handled_at = now()
