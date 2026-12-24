@@ -13,3 +13,5 @@ run -f supabase/migrations/20261224140000_places_in_view.sql
 run -At -f tests/db/places_in_view.sql
 run -f supabase/migrations/20261224150000_load_and_pulls.sql
 run -At -f tests/db/load_and_pulls.sql
+run -f supabase/migrations/20261224160000_trust_and_safety.sql
+run -At -f tests/db/trust_and_safety.sql
