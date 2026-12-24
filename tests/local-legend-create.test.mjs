@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const explore = readFileSync(new URL('../src/components/ExploreTab.tsx', import.meta.url), 'utf8');
+const explore = ['ExploreTab.tsx', 'explore/GuardiansSection.tsx']
+  .map(file => readFileSync(new URL('../src/components/' + file, import.meta.url), 'utf8')).join('\n');
 const selfie = readFileSync(new URL('../src/components/LiveSelfieModal.tsx', import.meta.url), 'utf8');
 const guardians = readFileSync(new URL('../src/domains/d07_guardians/api.ts', import.meta.url), 'utf8');
 

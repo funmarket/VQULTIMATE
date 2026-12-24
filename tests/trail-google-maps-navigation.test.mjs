@@ -80,7 +80,7 @@ test('Hop On opens the first transit leg and offers remaining legs in the Trail 
 
 test('Four exact approved button labels and per-stop navigation appear in detail UI', () => {
   const detail = readFileSync(new URL('../src/components/TrailDetailModal.tsx', import.meta.url), 'utf8');
-  const explore = readFileSync(new URL('../src/components/ExploreTab.tsx', import.meta.url), 'utf8');
+  const explore = ['ExploreTab.tsx', 'explore/TrailsSection.tsx'].map(file => readFileSync(new URL('../src/components/' + file, import.meta.url), 'utf8')).join('\n');
   for (const label of ['Chill Walk', 'Cruise To It', 'Hop On', 'Best']) assert.ok(detail.includes(label));
   assert.match(detail, /grid grid-cols-4/);
   assert.match(detail, /Navigate to this stop in Google Maps/);
