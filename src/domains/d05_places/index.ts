@@ -7,8 +7,6 @@ export * from './validations';
 export * from './gamification';
 export {
   MAX_PRESENCE_METERS,
-  calculateHaversineMeters,
-  acquireHighAccuracyPosition,
   checkPlaceProximity,
   hasUserScannedReceiptRecently,
   recordReceiptScanCooldown,
@@ -28,3 +26,4 @@ export * from './resolver';
 export * from './publish';
 export * from './openingHours';
 export * from './freshness';
+export * from './category';
