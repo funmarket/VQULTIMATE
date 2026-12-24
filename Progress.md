@@ -63,3 +63,10 @@ This is an **approved desired experience**, not a claim that a server-side resol
 **Historical UI claims to preserve for later verification, not assert as completed:** no horizontal overflow, mobile-first shell, hidden scrollbars, auto-hiding bottom navigation, Vibe six subtabs, proper camera preview, EN/FR/AR/RTL and accurate accessible loading/error states.
 
 **Do not turn a documentation refresh into an implementation command.**
+
+## 2026-12-24 — Build foundation (branch `hardening/step-1-build-foundation`)
+
+- `esbuild` raised to `^0.28.0` to match Vite's peer range; `bun.lock` refreshed. Bun remains the package manager.
+- Added `test` and `typecheck` scripts and a CI workflow (install, typecheck, test, build).
+- Four contract tests updated to match changes already on `main` (light theme classes, nav reset dependency, community place catalog replacing the fixed 23 km scope). Local result: 89/89.
+- Not done: database structure snapshot; no live database change; nothing merged or deployed.

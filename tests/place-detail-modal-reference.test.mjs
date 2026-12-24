@@ -65,15 +65,20 @@ test('retiring paid venue API preserves leisure-classification and D03 contracts
   assert.match(edgeContent, /mapPlaceToCategory/);
   assert.match(edgeContent, /calculateHaversineMeters/);
   assert.match(edgeContent, /normalizeCategory/);
-  assert.match(edgeContent, /maxCutoffMeters/);
+  // 35b0eb6 removed the fixed 23 km discovery scope on purpose.
+  assert.doesNotMatch(edgeContent, /maxCutoffMeters/);
   for (const value of ['restaurant', 'cafe', 'bar', 'bank', 'school', 'hospital', 'lawyer']) {
     assert.ok(edgeContent.includes(value), 'Preserve classification for ' + value);
   }
 
   // Remove only the Google API request, credential and photo proxy.
-  for (const token of ['GOOGLE_PLACES_API_KEY', 'maps.googleapis.com', 'queryGooglePlacesTextSearch', 'fetch(']) assert.ok(!edgeContent.includes(token), 'Paid API removed: ' + token);
-  assert.match(edgeContent, /VENUE_DISCOVERY_UNAVAILABLE/);
-  assert.match(edgeContent, /status: 503/);
+  for (const token of ['GOOGLE_PLACES_API_KEY', 'maps.googleapis.com', 'queryGooglePlacesTextSearch']) assert.ok(!edgeContent.includes(token), 'Paid API removed: ' + token);
+  // The only network call left is to our own place catalog.
+  assert.equal(edgeContent.split('fetch(').length - 1, 1);
+  assert.match(edgeContent, /new URL\(`\$\{supabaseUrl\.replace\(\/\\\/\$\/, ''\)\}\/rest\/v1\/places`\)/);
+  // Discovery now reads the community catalog instead of answering 'unavailable'.
+  assert.doesNotMatch(edgeContent, /VENUE_DISCOVERY_UNAVAILABLE/);
+  assert.match(edgeContent, /Community place catalog/);
   assert.match(edgeContent, /PHOTO_PROXY_RETIRED/);
   assert.match(edgeContent, /status: 410/);
   assert.match(edgeContent, /status: 400/);

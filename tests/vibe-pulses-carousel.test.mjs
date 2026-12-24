@@ -15,7 +15,7 @@ test('VibePulsesCarousel component satisfies reference visual and behavioral con
   assert.match(carouselContent, /PulseWaveIcon|d="M3 12H7L9\.5 5L14\.5 19L17 12H21"/, 'Must render pulse wave SVG icon');
 
   // 3. Active card emphasis and dimensions
-  assert.match(carouselContent, /ring-2 ring-purple-400/, 'Active card must feature illuminated glowing purple ring');
+  assert.match(carouselContent, /ring-2 ring-\[#0866FF\] dark:ring-purple-400/, 'Active card must feature illuminated glowing purple ring');
   assert.match(carouselContent, /scale-100/, 'Active card must have scale emphasis');
   assert.match(carouselContent, /scale-95/, 'Side cards must have scaled down preview styling');
 
