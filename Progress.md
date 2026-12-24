@@ -240,4 +240,13 @@ Not tested: a real maps.app.goo.gl link that works. A share link without a city 
 
 Lesson: stubbed answers cannot show what real error pages look like. Try one dead link as well as good ones.
 
-Still large: PlaceDetailModal (718 lines), GuardianDetailModal, HomeTab, ProfileModal, ProfileForm, CurateTrailModal, ExploreTab.
+Still large: ), GuardianDetailModal, HomeTab, ProfileModal, ProfileForm, CurateTrailModal, ExploreTab.
+
+## Place details split into parts
+
+`PlaceDetailModal.tsx` went from 718 lines to 146. It keeps the window, the tabs and the three sub-windows; the rest is in `src/components/placeDetail/`:
+`usePlaceDetail` (all reads, RSVP and check-in result), `PlaceHero`, `PlaceTabs`, `InfoTab`, `VibeMatchCard`, `PlaceActions`, `MayorTab`, `MeetupsTab`, `CloseDetails`.
+No text, style or behaviour changed. Checked by running the old and new versions side by side in a browser: 3 places, signed in and visitor,
+with and without a promotion and meetups, 231 snapshots, same page and same requests in all. The promote, check-in and meetup windows were stand-ins there; their files did not change.
+
+Lesson: compare a refactor with the old version, not with expectations, and wait until the page settles before each snapshot.
