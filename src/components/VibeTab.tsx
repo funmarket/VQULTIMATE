@@ -91,11 +91,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
     return () => clearInterval(interval);
   }, []);
 
-  const effectiveUserId = user?.id || 'anon_voyager_' + (typeof window !== 'undefined' ? (window.localStorage.getItem('vq_anon_id') || (() => {
-    const id = 'anon_' + Math.random().toString(36).substring(2, 9);
-    window.localStorage.setItem('vq_anon_id', id);
-    return id;
-  })()) : 'anon');
+  const effectiveUserId = user?.id || '';
 
   const isPlatformAdmin = Boolean(
     user && (
@@ -109,6 +105,10 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
 
   const handleEnterDriftRoom = async (room: DriftRoom) => {
     setTunedWavelength(room.id);
+    if (!user) {
+      showToast('Sign in to join Drift rooms.');
+      return;
+    }
     // Check if alias exists
     const alias = await getOrCreateDriftAlias(room.id, effectiveUserId);
     if (alias) {

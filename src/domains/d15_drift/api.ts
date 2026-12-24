@@ -555,70 +555,18 @@ export async function fetchFloatingBottles(_roomId?: string): Promise<DriftBottl
 
 export async function pickupDriftBottle(
   bottleId: string,
-  pickerUserId: string,
+  _pickerUserId: string,
   pickerHandle: string
 ): Promise<{ success: boolean; threadId?: string; error?: string }> {
-  try {
-    // 1. Fetch bottle
-    const { data: bottle, error: bErr } = await supabase
-      .from('drift_bottles')
-      .select('*')
-      .eq('id', bottleId)
-      .maybeSingle();
-
-    if (bErr || !bottle) return { success: false, error: 'Bottle was not found or has already expired.' };
-    if (bottle.picked_up) return { success: false, error: 'This bottle was already scooped up by another voyager.' };
-    if (bottle.sender_user_id === pickerUserId) return { success: false, error: 'You cannot pick up your own bottle.' };
-
-    // 2. Atomic concurrency-safe claim: prevent multiple users from claiming the same bottle
-    const { data: updatedRows, error: updateErr } = await supabase
-      .from('drift_bottles')
-      .update({
-        picked_up: true,
-        picked_up_by_user_id: pickerUserId,
-        picked_up_by_handle: pickerHandle,
-        picked_up_at: new Date().toISOString()
-      })
-      .eq('id', bottleId)
-      .eq('picked_up', false)
-      .select();
-
-    if (updateErr || !updatedRows || updatedRows.length === 0) {
-      return { success: false, error: 'Another voyager scooped up this bottle first in the current!' };
-    }
-
-    // 3. Create private anonymous conversation between bottle caster & picker
-    const threadRes = await createOrGetPrivateThread({
-      roomId: bottle.room_id,
-      user1Id: bottle.sender_user_id,
-      alias1Handle: bottle.sender_alias_handle,
-      user2Id: pickerUserId,
-      alias2Handle: pickerHandle
-    });
-
-    if (threadRes.success && threadRes.thread) {
-      // Send the initial bottle message into the thread
-      await sendPrivateMessage({
-        threadId: threadRes.thread.id,
-        senderUserId: bottle.sender_user_id,
-        senderAliasHandle: bottle.sender_alias_handle,
-        content: `🌊 [Bottle Picked Up]: "${bottle.content}"`
-      });
-    }
-
-    // 4. Immediately delete the picked up bottle from drift_bottles so it disappears from all rooms
-    await supabase
-      .from('drift_bottles')
-      .delete()
-      .eq('id', bottleId);
-
-    return {
-      success: true,
-      threadId: threadRes.thread?.id
-    };
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Failed to pickup bottle' };
+  // The server checks the bottle, opens the private thread and posts the message.
+  const { data, error } = await supabase.rpc('rpc_pickup_drift_bottle', {
+    p_bottle_id: bottleId,
+    p_handle: pickerHandle
+  });
+  if (error || !data?.success) {
+    return { success: false, error: error?.message || data?.error || 'Failed to pickup bottle' };
   }
+  return { success: true, threadId: data.thread_id };
 }
 
 // 6b. App Admin Pinning & Unpinning (Specific Room OR Across All 12 Rooms)
@@ -844,74 +792,15 @@ export async function fetchRevealRequest(threadId: string): Promise<DriftRevealR
 
 export async function requestVibeReveal(
   threadId: string,
-  requesterUserId: string,
-  targetUserId: string
+  _requesterUserId: string,
+  _targetUserId: string
 ): Promise<{ success: boolean; mutualAccepted?: boolean; error?: string }> {
-  try {
-    // 1. Check if other user already requested reveal
-    const { data: counterReq } = await supabase
-      .from('drift_reveal_requests')
-      .select('*')
-      .eq('thread_id', threadId)
-      .eq('requester_user_id', targetUserId)
-      .eq('status', 'pending')
-      .maybeSingle();
-
-    if (counterReq) {
-      // Mutual reveal established!
-      // Update counterReq to accepted
-      await supabase
-        .from('drift_reveal_requests')
-        .update({ status: 'accepted', updated_at: new Date().toISOString() })
-        .eq('id', counterReq.id);
-
-      // Insert our own accepted record
-      await supabase
-        .from('drift_reveal_requests')
-        .upsert({
-          thread_id: threadId,
-          requester_user_id: requesterUserId,
-          target_user_id: targetUserId,
-          status: 'accepted',
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'thread_id,requester_user_id' });
-
-      // Establish D17 Confirmed Vibe
-      await supabase
-        .from('confirmed_vibes')
-        .insert([
-          {
-            user_1_id: requesterUserId,
-            user_2_id: targetUserId,
-            vibe_score: 98,
-            unlocked_at: new Date().toISOString()
-          }
-        ]);
-
-      return { success: true, mutualAccepted: true };
-    }
-
-    // Otherwise record our single-sided pending request
-    const { error: insErr } = await supabase
-      .from('drift_reveal_requests')
-      .upsert(
-        {
-          thread_id: threadId,
-          requester_user_id: requesterUserId,
-          target_user_id: targetUserId,
-          status: 'pending',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        },
-        { onConflict: 'thread_id,requester_user_id' }
-      );
-
-    if (insErr) return { success: false, error: insErr.message };
-
-    return { success: true, mutualAccepted: false };
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Failed to request reveal' };
+  // The server knows who is asking and only unlocks when both sides asked.
+  const { data, error } = await supabase.rpc('rpc_request_drift_reveal', { p_thread_id: threadId });
+  if (error || !data?.success) {
+    return { success: false, error: error?.message || data?.error || 'Failed to request reveal' };
   }
+  return { success: true, mutualAccepted: Boolean(data.mutual) };
 }
 
 // 9. Media & Voice Upload to dedicated `drift_media` bucket

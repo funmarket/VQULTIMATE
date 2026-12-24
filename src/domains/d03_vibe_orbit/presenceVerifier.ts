@@ -254,30 +254,16 @@ export async function processLiveCheckReceiptVerification(params: {
   }
 
   let receiptUrl: string | undefined;
-  const storagePath = `receipts/${params.placeId}/${params.userId}_${Date.now()}.jpg`;
-
-  if (params.file) {
+  const { data: auth } = await supabase.auth.getUser();
+  const authId = auth.user?.id;
+  const receipt = params.file
+    || (params.receiptImageData ? await fetch(params.receiptImageData).then(res => res.blob()).catch(() => undefined) : undefined);
+  if (authId && receipt) {
+    const storagePath = `${authId}/receipts/${Date.now()}.jpg`;
     const { error: uploadError } = await supabase.storage
-      .from('vibe-media')
-      .upload(storagePath, params.file, { cacheControl: '3600', upsert: true });
-    if (!uploadError) {
-      const { data: pubData } = supabase.storage.from('vibe-media').getPublicUrl(storagePath);
-      receiptUrl = pubData?.publicUrl;
-    }
-  } else if (params.receiptImageData) {
-    try {
-      const res = await fetch(params.receiptImageData);
-      const blob = await res.blob();
-      const { error: uploadError } = await supabase.storage
-        .from('vibe-media')
-        .upload(storagePath, blob, { contentType: 'image/jpeg', upsert: true });
-      if (!uploadError) {
-        const { data: pubData } = supabase.storage.from('vibe-media').getPublicUrl(storagePath);
-        receiptUrl = pubData?.publicUrl;
-      }
-    } catch {
-      receiptUrl = params.receiptImageData;
-    }
+      .from('media')
+      .upload(storagePath, receipt, { contentType: receipt.type || 'image/jpeg', upsert: false });
+    if (!uploadError) receiptUrl = storagePath;
   }
 
   const coords = params.userCoords;

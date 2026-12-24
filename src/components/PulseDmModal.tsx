@@ -40,8 +40,8 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
     if (!replyContent.trim() || !selectedRecipient) return;
     setSending(true);
     try {
-      await sendDirectMessage(userId, selectedRecipient, replyContent.trim());
-      setReplyContent('');
+      const res = await sendDirectMessage(userId, selectedRecipient, replyContent.trim());
+      if (res.success) setReplyContent('');
       await loadMessages();
     } catch (err) {
       console.warn('Failed to send DM:', err);

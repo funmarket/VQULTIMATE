@@ -139,7 +139,7 @@ export async function createVibeFlash(
       const path = `vibe_flashes/${input.creatorId}_${Date.now()}.${ext}`;
       const { error: uploadErr } = await supabase.storage
         .from('vibe-media')
-        .upload(path, input.photoFile, { cacheControl: '3600', upsert: true });
+        .upload(path, input.photoFile, { cacheControl: '3600', upsert: false });
       if (!uploadErr) {
         const { data: pub } = supabase.storage.from('vibe-media').getPublicUrl(path);
         resolvedPhotoUrl = pub?.publicUrl;
@@ -151,7 +151,7 @@ export async function createVibeFlash(
         const path = `vibe_flashes/${input.creatorId}_${Date.now()}.jpg`;
         const { error: uploadErr } = await supabase.storage
           .from('vibe-media')
-          .upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: true });
+          .upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false });
         if (!uploadErr) {
           const { data: pub } = supabase.storage.from('vibe-media').getPublicUrl(path);
           if (pub?.publicUrl) resolvedPhotoUrl = pub.publicUrl;

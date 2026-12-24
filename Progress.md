@@ -80,7 +80,20 @@ This is an **approved desired experience**, not a claim that a server-side resol
 - Database test `tests/db/run.sh` runs in CI against a rebuild of the baseline.
 - The live database now expects this branch's app; older builds cannot check in, fund or RSVP. Deploying the app is still to be done.
 
-### Next: step 3 (harden) — not started
+### Next: step 3 (harden) — see the access rules entry below
 
 Private-only access to direct messages, notifications, handshakes, drift data and uploads; owner-only edit/delete on posts, activity, community members, reviews, vibe checks and flashes; no self-granted drift moderator; close the writable `drift_emoji` view. Must finish before the first outside user. Then: map and speed, clean structure, features.
 Product Owner constraints: free services only; repository stays public; no live database change, merge or deploy without explicit approval; no pull request unless asked.
+
+## 2026-12-24 — Access rules (branch `hardening/step-3-access-rules`)
+
+- Migration `20261224130000_access_rules.sql` written and tested on a throwaway rebuild (`tests/db/access_rules.sql`). **Not applied to live.** It must go live together with this branch's app.
+- Private: direct messages, notifications (new owner column), handshakes, VibeChecks, search signals, Drift private threads/reveals/aliases. Owner-only changes on posts, comments, activity, community members, place reviews, VibeFlashes, meetups and flash events. Drift moderators cannot appoint themselves; `drift_emoji` is read-only.
+- Server now decides bottle pickup, identity reveal, post/comment author names and post counters. Drift requires sign-in. Receipt photos go to the private `media` bucket; `media` and `users` buckets become private.
+- App no longer reports a direct message or Handshake as sent when the server refused it.
+
+Still open, not covered by step 3:
+- Drift anonymity: signed-in users can read `sender_user_id` / `user_id` on Drift rows, so aliases can be traced to profiles.
+- `vibe-media` and `drift_media` stay public by link; `place_checkins` (who was where) and VibeFlash response locations are publicly readable.
+- App writes that do not match the live tables: VibeFlash uses `vibe_flashes` columns that do not exist, meetup creation uses wrong column names, Drift `gender` and search-signal columns do not exist, `place_photos` bucket does not exist.
+- Demo direct messages are shown when an inbox is empty.

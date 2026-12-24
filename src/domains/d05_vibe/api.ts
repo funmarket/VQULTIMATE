@@ -155,15 +155,6 @@ export async function addCommentToPost(
       return null;
     }
 
-    // Increment comments_count on vibe_posts
-    try {
-      const { data: postData } = await supabase.from('vibe_posts').select('comments_count').eq('id', postId).maybeSingle();
-      const currentCount = (postData?.comments_count || 0) + 1;
-      await supabase.from('vibe_posts').update({ comments_count: currentCount }).eq('id', postId);
-    } catch (e) {
-      console.warn('Failed to increment comments_count on vibe_posts:', e);
-    }
-
     return data as VibeComment;
   } catch (err) {
     console.warn('Supabase addCommentToPost exception:', err);

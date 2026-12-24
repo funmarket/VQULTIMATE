@@ -111,7 +111,8 @@ export async function markAllNotificationsRead(): Promise<boolean> {
   try {
     await supabase
       .from('notifications')
-      .update({ read: true });
+      .update({ read: true })
+      .eq('read', false);
     return true;
   } catch {
     return false;

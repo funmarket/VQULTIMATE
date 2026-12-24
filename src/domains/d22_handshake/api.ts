@@ -53,41 +53,35 @@ export async function initiateHandshake(
     updated_at: now
   };
 
-  // Local fallback persistence
-  const localList = getLocalHandshakes();
-  localList.unshift(newHandshake);
-  saveLocalHandshakes(localList);
+  // The request only exists once the server has accepted it.
+  const { data, error } = await supabase
+    .from('handshakes')
+    .insert([{
+      id: newHandshake.id,
+      user_id: requesterId,
+      guardian_id: guardianId,
+      action_type: 'handshake',
+      status: 'pending',
+      issued_at: now,
+      expires_at: expiresAt
+    }])
+    .select()
+    .single();
 
-  // Supabase remote persistence using the actual public.handshakes schema
-  try {
-    const { data, error } = await supabase
-      .from('handshakes')
-      .insert([{
-        id: newHandshake.id,
-        user_id: requesterId,
-        guardian_id: guardianId,
-        action_type: 'handshake',
-        status: 'pending',
-        issued_at: now,
-        expires_at: expiresAt
-      }])
-      .select()
-      .single();
-
-    if (error || !data) {
-      console.warn('Supabase handshakes insert notice:', error?.message);
-      return { success: true, handshake: newHandshake };
-    }
-    const record: HandshakeRecord = {
-      ...data,
-      requester_id: data.user_id,
-      created_at: data.issued_at || now,
-      updated_at: data.issued_at || now
-    };
-    return { success: true, handshake: record };
-  } catch {
-    return { success: true, handshake: newHandshake };
+  if (error || !data) {
+    console.warn('Supabase handshakes insert notice:', error?.message);
+    return { success: false, error: 'Handshake request was not saved. Please try again.' };
   }
+  const record: HandshakeRecord = {
+    ...data,
+    requester_id: data.user_id,
+    created_at: data.issued_at || now,
+    updated_at: data.issued_at || now
+  };
+  const localList = getLocalHandshakes();
+  localList.unshift(record);
+  saveLocalHandshakes(localList);
+  return { success: true, handshake: record };
 }
 
 export async function acceptHandshake(

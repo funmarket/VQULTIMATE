@@ -32,33 +32,17 @@ export async function sendDirectMessage(
     created_at: new Date().toISOString()
   };
 
-  try {
-    const key1 = `vq_dms_${senderId}_${recipientId}`;
-    const key2 = `vq_dms_${recipientId}_${senderId}`;
-    const raw = typeof window !== 'undefined' ? (localStorage.getItem(key1) || localStorage.getItem(key2)) : null;
-    const list: DirectMessage[] = raw ? JSON.parse(raw) : [];
-    list.push(newMessage);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(key1, JSON.stringify(list));
-      localStorage.setItem(key2, JSON.stringify(list));
-    }
-  } catch {}
+  const { data, error } = await supabase
+    .from('direct_messages')
+    .insert([newMessage])
+    .select()
+    .single();
 
-  try {
-    const { data, error } = await supabase
-      .from('direct_messages')
-      .insert([newMessage])
-      .select()
-      .single();
-
-    if (error || !data) {
-      console.warn('Supabase sendDirectMessage warning:', error);
-      return { success: true, message: newMessage };
-    }
-    return { success: true, message: data as DirectMessage };
-  } catch {
-    return { success: true, message: newMessage };
+  if (error || !data) {
+    console.warn('Supabase sendDirectMessage warning:', error);
+    return { success: false, error: 'Message was not sent. Please try again.' };
   }
+  return { success: true, message: data as DirectMessage };
 }
 
 export async function fetchDirectMessages(user1Id: string, user2Id: string): Promise<DirectMessage[]> {
