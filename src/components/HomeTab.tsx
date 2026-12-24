@@ -7,7 +7,7 @@ import {
 import { fetchNearbyPlaces, VibePlace, getDeviceLocation } from '../domains/d03_vibe_orbit';
 import { fetchCulturalTrails, fetchVibeGuardians, CulturalTrail, VibeGuardian, TrailWaypoint } from '../domains/d06_trails';
 import { fetchActiveFlashEvent, fetchFlashEvents, submitVibeSuggestion, FlashEvent, SuggestionCategory } from '../domains/d11_events';
-import { fetchCommentsForPost, addCommentToPost, VibeComment } from '../domains/d05_vibe';
+import { fetchCommentsForPost, addCommentToPost, VibeComment } from '../domains/d12_social';
 import { fetchCityPulses, VibePulsesSummary, CityPulse } from '../domains/d04_geo_presence';
 import { UserProfile } from '../domains/d01_auth';
 import { pollWhileVisible } from '../lib/requests';

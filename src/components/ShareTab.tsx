@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Zap, Clock3, Video, X, RefreshCw, Share2, SwitchCamera, Circle, Square, AlertCircle, ArrowLeft } from 'lucide-react';
 import type { UserProfile } from '../domains/d01_auth';
-import { createVibePost, VibePostItem } from '../domains/d05_vibe';
+import { createVibePost, VibePostItem } from '../domains/d12_social';
 import { uploadDriftMedia } from '../domains/d15_drift';
 import { askForAccount } from '../domains/d01_auth';
 

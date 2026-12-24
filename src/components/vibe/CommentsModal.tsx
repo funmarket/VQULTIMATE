@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Avatar } from '../Avatar';
 import { SafetyMenu } from '../safety/SafetySheet';
 import { Send, Smile } from 'lucide-react';
-import { addCommentToPost, VibeComment } from '../../domains/d05_vibe';
+import { addCommentToPost, VibeComment } from '../../domains/d12_social';
 import { UserProfile } from '../../domains/d02_profiles';
 import { DriftEmojiPicker } from '../drift/DriftEmojiPicker';
 import { ShareTab } from '../ShareTab';
