@@ -12,7 +12,6 @@ function fromProfile(row: Record<string, unknown>): UserProfile {
     city: typeof row.city === 'string' ? row.city : '',
     district: typeof row.city === 'string' ? row.city : '',
     interests: Array.isArray(row.interests) ? row.interests as string[] : [],
-    vq_balance: Number(row.points ?? 0),
     reputation: 0,
     role: row.account_type === 'pro' ? 'guardian' : 'explorer',
     created_at: String(row.created_at || ''),

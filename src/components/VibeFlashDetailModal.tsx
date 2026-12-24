@@ -186,7 +186,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-[#E4E6EB] dark:border-neutral-800 flex items-center justify-between bg-[#FAFAFA] dark:bg-gradient-to-r dark:from-fuchsia-950/40 dark:via-neutral-900 dark:to-neutral-900">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-fuchsia-50 dark:bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-400 border border-fuchsia-200 dark:border-fuchsia-500/40">
+            <div className="p-2.5 rounded-xl bg-fuchsia-50 dark:bg-fuchsia-500/20 text-fuchsia-700 dark:text-fuchsia-400 border border-fuchsia-200 dark:border-fuchsia-500/40">
               <Zap className="w-5 h-5 fill-fuchsia-500 dark:fill-fuchsia-400" />
             </div>
             <div>
@@ -194,7 +194,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
                 {flash.title}
               </h3>
               <p className="text-xs text-[#65676B] dark:text-neutral-400 truncate max-w-[240px]">
-                Hosted by <span className="text-fuchsia-600 dark:text-fuchsia-300 font-semibold">@{flash.creator_name}</span>
+                Hosted by <span className="text-fuchsia-700 dark:text-fuchsia-300 font-semibold">@{flash.creator_name}</span>
               </p>
             </div>
           </div>
@@ -224,9 +224,9 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
 
           {successClaimed && (
             <div className="p-4 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200 rounded-2xl text-center space-y-1">
-              <CheckCircle2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto" />
+              <CheckCircle2 className="w-8 h-8 text-emerald-700 dark:text-emerald-400 mx-auto" />
               <div className="font-black text-sm">LiveCheck Verified!</div>
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-300/80">{earnedVq > 0 ? `+${earnedVq} VQ credited to your Purse.` : 'Arrival recorded. This venue has no sponsor reward right now.'}</p>
+              <p className="text-xs text-emerald-700 dark:text-emerald-300/80">{earnedVq > 0 ? `+${earnedVq} VQ credited to your Purse.` : 'Arrival recorded. This venue has no sponsor reward right now.'}</p>
             </div>
           )}
 
@@ -236,7 +236,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
                 <MapPin className="w-4 h-4 text-orange-500 dark:text-orange-400" />
                 <span>{flash.venue_name}</span>
               </span>
-              <span className="text-[#65676B] dark:text-neutral-400 font-mono text-[11px]">{flash.address}</span>
+              <span className="text-[#65676B] dark:text-neutral-400 font-mono text-xs">{flash.address}</span>
             </div>
 
             {flash.description && (
@@ -247,12 +247,12 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
 
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E4E6EB] dark:border-neutral-800">
               <div>
-                <span className="text-[10px] text-[#65676B] dark:text-neutral-500 uppercase font-bold">Entry Type</span>
+                <span className="text-xs text-[#65676B] dark:text-neutral-400 uppercase font-bold">Entry Type</span>
                 <div className="font-bold text-[#050505] dark:text-white text-xs">{flash.entry_type} {flash.entry_price_tnd ? `(${flash.entry_price_tnd})` : ''}</div>
               </div>
               <div>
-                <span className="text-[10px] text-[#65676B] dark:text-neutral-500 uppercase font-bold">Capacity</span>
-                <div className="font-bold text-fuchsia-600 dark:text-fuchsia-300 text-xs">{flash.going_ids.length} / {flash.max_capacity} Going</div>
+                <span className="text-xs text-[#65676B] dark:text-neutral-400 uppercase font-bold">Capacity</span>
+                <div className="font-bold text-fuchsia-700 dark:text-fuchsia-300 text-xs">{flash.going_ids.length} / {flash.max_capacity} Going</div>
               </div>
             </div>
           </div>
@@ -287,7 +287,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
           <div className="rounded-2xl bg-amber-50/80 dark:bg-gradient-to-br dark:from-amber-950/40 dark:via-neutral-900 dark:to-neutral-900 border border-amber-200 dark:border-amber-500/40 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-black text-amber-700 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <Sparkles className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                 <span>VQ Hunt & Arrival (≤33m)</span>
               </span>
               <span className="font-mono text-amber-700 dark:text-amber-300 font-bold">Sponsor reward</span>
@@ -331,7 +331,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
               <div className="relative w-full max-w-md bg-white dark:bg-neutral-900 rounded-3xl overflow-hidden border border-emerald-500/50 shadow-2xl space-y-4 p-4 text-center">
                 <div className="flex items-center justify-between">
                   <span className="font-black text-emerald-700 dark:text-emerald-400 text-xs uppercase tracking-wider">LiveCheck Camera Receipt Viewfinder</span>
-                  <button
+                  <button aria-label="Close"
                     onClick={() => {
                       streamRef.current?.getTracks().forEach(t => t.stop());
                       setShowCamera(false);
@@ -343,7 +343,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
                 </div>
                 <div className="relative aspect-square w-full bg-black rounded-2xl overflow-hidden border border-[#DBDBDB] dark:border-neutral-800">
                   <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
-                  <div className="absolute bottom-3 left-3 right-3 p-2 rounded-xl bg-black/60 backdrop-blur-md border border-white/10 text-[10px] text-emerald-300 font-mono">
+                  <div className="absolute bottom-3 left-3 right-3 p-2 rounded-xl bg-black/60 backdrop-blur-md border border-white/10 text-xs text-emerald-300 font-mono">
                     📍 {flash.title} • Live GPS Verified (≤33m) • {new Date().toLocaleTimeString()}
                   </div>
                 </div>

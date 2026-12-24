@@ -157,7 +157,7 @@ export const LiveSelfieModal: React.FC<LiveSelfieModalProps> = ({
           className="bg-white dark:bg-[#110F15] border border-[#DBDBDB] dark:border-white/10 rounded-3xl w-full max-w-lg max-h-[90dvh] overflow-y-auto text-left shadow-2xl relative flex flex-col">
           <div className="bg-[#FAFAFA] dark:bg-[#17141E] border-b border-[#E4E6EB] dark:border-white/10 p-4 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#E7F3FF] dark:bg-purple-500/20 border border-[#0866FF]/20 dark:border-purple-500/30 flex items-center justify-center text-[#0866FF] dark:text-purple-300">
+              <div className="w-8 h-8 rounded-xl bg-[#E7F3FF] dark:bg-purple-500/20 border border-[#0866FF]/20 dark:border-purple-500/30 flex items-center justify-center text-[#075CE5] dark:text-purple-300">
                 <Camera className="w-4 h-4" />
               </div>
               <h3 className="text-sm font-extrabold text-[#050505] dark:text-white">

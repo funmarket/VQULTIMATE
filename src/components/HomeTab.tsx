@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { Avatar } from './Avatar';
 import {
   Sparkles, MapPin, Shield, Compass, ChevronRight, ChevronLeft, Flame, Award,
   Users, Zap, Clock, Route, GitFork, CheckCircle2, Send, X, CalendarCheck
@@ -103,7 +104,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
     setRsvpLoading(true);
     // Real D11 Events RSVP backend contract is not yet provisioned in Supabase (tables flash_events / flash_event_rsvps do not exist).
     setRsvpLoading(false);
-    showToast('RSVP is unavailable: Flash Event backend is not yet provisioned in Supabase.');
+    showToast('Joining these events is not available yet.');
   };
 
   const handleSuggestSubmit = async (value: { title: string; description: string; category: SuggestionCategory }) => {
@@ -143,7 +144,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
   };
 
   const handleWaypointCheckIn = (wp: TrailWaypoint, tr: CulturalTrail) => {
-    showToast(`Checked in at "${wp.title}" on ${tr.title}. Reward verification is not yet available.`);
+    showToast('Checking in at trail stops is not available yet.');
   };
 
   const handleOpenComments = async (postId: string) => {
@@ -181,7 +182,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
       {/* Home Header: Location and Username (Clean, unboxed) */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center space-x-1.5 text-xs font-semibold text-[#65676B] dark:text-neutral-300">
-          <MapPin className="w-4 h-4 text-[#0866FF] dark:text-amber-400 flex-shrink-0" />
+          <MapPin className="w-4 h-4 text-[#075CE5] dark:text-amber-400 flex-shrink-0" />
           <span className="truncate">{user?.city || user?.district || 'Location unavailable'}</span>
         </div>
         <div className="text-xs font-bold text-[#050505] dark:text-white tracking-wide truncate">
@@ -192,7 +193,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
       {/* VIBE CHECK-INS Section (Matching Reference 2) */}
       <div className="space-y-3">
         <div className="flex items-center space-x-2">
-          <div className="p-1.5 rounded-xl bg-[#E7F3FF] text-[#0866FF] border border-[#0866FF]/20 dark:bg-purple-500/20 dark:text-purple-400 dark:border-purple-500/40">
+          <div className="p-1.5 rounded-xl bg-[#E7F3FF] text-[#075CE5] border border-[#0866FF]/20 dark:bg-purple-500/20 dark:text-purple-400 dark:border-purple-500/40">
             <CalendarCheck className="w-4 h-4" />
           </div>
           <h2 className="text-sm font-black tracking-wider uppercase text-[#050505] dark:text-white">VIBE CHECK-INS</h2>
@@ -205,8 +206,8 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
               <Flame className="w-4 h-4 sm:w-5 sm:h-5 text-orange-500 animate-pulse" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] sm:text-xs text-[#65676B] dark:text-neutral-300 font-medium truncate">Current Vibe:</div>
-              <div className={`text-sm sm:text-base truncate mt-0.5 ${currentVibe ? 'font-black text-[#0866FF] dark:text-orange-400' : 'text-[#65676B] dark:text-neutral-500 italic text-[11px]'}`}>
+              <div className="text-xs text-[#65676B] dark:text-neutral-300 font-medium">Current Vibe:</div>
+              <div className={`text-sm sm:text-base truncate mt-0.5 ${currentVibe ? 'font-black text-[#075CE5] dark:text-orange-400' : 'text-[#65676B] dark:text-neutral-400 italic text-xs'}`}>
                 {currentVibe || 'No vibe set'}
               </div>
             </div>
@@ -215,11 +216,11 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
           {/* Last Check-in Card */}
           <div className="rounded-3xl border border-[#DBDBDB] dark:border-fuchsia-500/40 bg-white dark:bg-gradient-to-br dark:from-[#1e1924] dark:via-[#16131c] dark:to-[#121017] p-3 sm:p-4 flex items-center space-x-2.5 sm:space-x-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-lg min-w-0">
             <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-[#F0F2F5] dark:bg-neutral-950/80 border border-[#E4E6EB] dark:border-neutral-800 flex items-center justify-center flex-shrink-0 shadow-inner">
-              <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-[#0866FF] dark:text-amber-400" />
+              <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-[#075CE5] dark:text-amber-400" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] sm:text-xs text-[#65676B] dark:text-neutral-300 font-medium truncate">Last Check-in:</div>
-              <div className={`text-sm sm:text-base truncate mt-0.5 ${lastCheckin ? 'font-bold text-[#050505] dark:text-white' : 'text-[#65676B] dark:text-neutral-500 italic text-[11px]'}`}>
+              <div className="text-xs text-[#65676B] dark:text-neutral-300 font-medium">Last Check-in:</div>
+              <div className={`text-sm sm:text-base truncate mt-0.5 ${lastCheckin ? 'font-bold text-[#050505] dark:text-white' : 'text-[#65676B] dark:text-neutral-400 italic text-xs'}`}>
                 {lastCheckin || 'No check-ins'}
               </div>
             </div>
@@ -292,14 +293,14 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
               <Award className="w-5 h-5 text-amber-500 dark:text-amber-400" />
               <span>Cultural Vibes Trails & Tours</span>
             </h2>
-            <p className="text-[11px] text-[#65676B] dark:text-neutral-400">Curated multi-stop circuits & pro guided expeditions</p>
+            <p className="text-xs text-[#65676B] dark:text-neutral-400">Curated multi-stop circuits & pro guided expeditions</p>
           </div>
           <div className="flex items-center space-x-3">
             {trails.length > 3 && (
               <button
                 type="button"
                 onClick={() => setShowAllTrails(v => !v)}
-                className="text-xs font-bold text-[#0866FF] dark:text-teal-400 hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#075CE5] dark:text-teal-400 hover:underline cursor-pointer"
               >
                 {showAllTrails ? 'Show Less' : `View All (${trails.length})`}
               </button>
@@ -308,14 +309,14 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
             <div className="flex items-center space-x-1 pl-2">
               <button
                 onClick={() => handleScrollTrails('left')}
-                className="p-1 rounded-lg bg-white border border-[#DBDBDB] text-[#050505] hover:bg-[#EFEFEF] dark:bg-neutral-900 dark:border-neutral-800 dark:text-teal-400 dark:hover:bg-neutral-800 cursor-pointer"
+                className="p-3 rounded-lg bg-white border border-[#DBDBDB] text-[#050505] hover:bg-[#EFEFEF] dark:bg-neutral-900 dark:border-neutral-800 dark:text-teal-400 dark:hover:bg-neutral-800 cursor-pointer"
                 aria-label="Scroll trails left"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => handleScrollTrails('right')}
-                className="p-1 rounded-lg bg-white border border-[#DBDBDB] text-[#050505] hover:bg-[#EFEFEF] dark:bg-neutral-900 dark:border-neutral-800 dark:text-teal-400 dark:hover:bg-neutral-800 cursor-pointer"
+                className="p-3 rounded-lg bg-white border border-[#DBDBDB] text-[#050505] hover:bg-[#EFEFEF] dark:bg-neutral-900 dark:border-neutral-800 dark:text-teal-400 dark:hover:bg-neutral-800 cursor-pointer"
                 aria-label="Scroll trails right"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -344,7 +345,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
                   <div className="absolute inset-0 bg-gradient-to-t from-neutral-900/80 via-neutral-900/20 to-transparent" />
 
                   <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-                    <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border backdrop-blur-md ${
+                    <span className={`text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full border backdrop-blur-md ${
                       t.isTour
                         ? 'bg-amber-950/80 text-amber-300 border-amber-500/40'
                         : 'bg-neutral-950/80 text-emerald-300 border-emerald-500/30'
@@ -356,7 +357,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
                     </span>
                   </div>
 
-                  <div className="absolute bottom-2.5 left-3 right-3 flex items-center space-x-2 text-[11px] text-white">
+                  <div className="absolute bottom-2.5 left-3 right-3 flex items-center space-x-2 text-xs text-white">
                     <span className="flex items-center space-x-1 bg-neutral-950/70 px-2 py-0.5 rounded-lg backdrop-blur-md">
                       <Clock className="w-3 h-3 text-teal-400" />
                       <span>{t.durationHours ? `${t.durationHours}h` : `${t.duration_mins}m`}</span>
@@ -383,16 +384,16 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
 
                   <div className="pt-2 border-t border-[#E4E6EB] dark:border-neutral-800/80 flex items-center justify-between text-xs">
                     <div className="flex items-center space-x-2">
-                      <img
-                        src={t.authorAvatarUrl || t.guardian_avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'}
-                        alt={t.authorName || t.guardian_name}
+                      <Avatar
+                        src={t.authorAvatarUrl || t.guardian_avatar}
+                        alt={t.authorName || t.guardian_name || ''}
                         className="w-6 h-6 rounded-full object-cover border border-[#DBDBDB] dark:border-orange-500/40"
                       />
-                      <span className="text-[11px] text-[#262626] dark:text-neutral-300 font-medium truncate max-w-[120px]">
+                      <span className="text-xs text-[#262626] dark:text-neutral-300 font-medium truncate max-w-[120px]">
                         {t.authorName || t.guardian_name}
                       </span>
                     </div>
-                    <span className="text-[11px] text-[#0866FF] dark:text-teal-400 font-bold flex items-center space-x-0.5 group-hover:translate-x-0.5 transition">
+                    <span className="text-xs text-[#075CE5] dark:text-teal-400 font-bold flex items-center space-x-0.5 group-hover:translate-x-0.5 transition">
                       <span>Explore</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </span>
@@ -405,7 +406,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
           <div className="rounded-2xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800/80 p-5 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
             <Award className="w-8 h-8 text-amber-500/70 dark:text-amber-400/60 mx-auto" />
             <h4 className="font-bold text-xs text-[#050505] dark:text-white">No cultural trails published yet</h4>
-            <p className="text-[11px] text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
+            <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
               Certified pathfinders and guardians are mapping the next historical trail.
             </p>
           </div>
@@ -417,17 +418,17 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold flex items-center space-x-2 text-[#050505] dark:text-white">
-              <Shield className="w-5 h-5 text-[#0866FF] dark:text-teal-400" />
+              <Shield className="w-5 h-5 text-[#075CE5] dark:text-teal-400" />
               <span>Active Guardians & Local Legends</span>
             </h2>
-            <p className="text-[11px] text-[#65676B] dark:text-neutral-400">Verified human guides & friendly neighborhood sentinels</p>
+            <p className="text-xs text-[#65676B] dark:text-neutral-400">Verified human guides & friendly neighborhood sentinels</p>
           </div>
           <div className="flex items-center space-x-3">
             {guardians.length > 3 && (
               <button
                 type="button"
                 onClick={() => setShowAllGuardians(v => !v)}
-                className="text-xs font-bold text-[#0866FF] dark:text-teal-400 hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#075CE5] dark:text-teal-400 hover:underline cursor-pointer"
               >
                 {showAllGuardians ? 'Show Less' : `View All (${guardians.length})`}
               </button>
@@ -436,14 +437,14 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
             <div className="flex items-center space-x-1 pl-2">
               <button
                 onClick={() => handleScrollGuardians('left')}
-                className="p-1 rounded-lg bg-white border border-[#DBDBDB] text-[#050505] hover:bg-[#EFEFEF] dark:bg-neutral-900 dark:border-neutral-800 dark:text-teal-400 dark:hover:bg-neutral-800 cursor-pointer"
+                className="p-3 rounded-lg bg-white border border-[#DBDBDB] text-[#050505] hover:bg-[#EFEFEF] dark:bg-neutral-900 dark:border-neutral-800 dark:text-teal-400 dark:hover:bg-neutral-800 cursor-pointer"
                 aria-label="Scroll guardians left"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => handleScrollGuardians('right')}
-                className="p-1 rounded-lg bg-white border border-[#DBDBDB] text-[#050505] hover:bg-[#EFEFEF] dark:bg-neutral-900 dark:border-neutral-800 dark:text-teal-400 dark:hover:bg-neutral-800 cursor-pointer"
+                className="p-3 rounded-lg bg-white border border-[#DBDBDB] text-[#050505] hover:bg-[#EFEFEF] dark:bg-neutral-900 dark:border-neutral-800 dark:text-teal-400 dark:hover:bg-neutral-800 cursor-pointer"
                 aria-label="Scroll guardians right"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -467,8 +468,8 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
                 >
                   <div className="flex items-center space-x-3">
                     <div className="relative flex-shrink-0">
-                      <img
-                        src={g.avatarUrl || g.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'}
+                      <Avatar
+                        src={g.avatarUrl || g.avatar_url}
                         alt={g.name}
                         className="w-12 h-12 rounded-full object-cover border border-[#DBDBDB] dark:border-teal-500/40 group-hover:scale-105 transition duration-300"
                       />
@@ -476,19 +477,19 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center space-x-1.5">
-                        <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.2 rounded border ${
+                        <span className={`text-xs font-black uppercase tracking-wider px-2 py-0.2 rounded border ${
                           isPro
                             ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30'
-                            : 'bg-[#E7F3FF] text-[#0866FF] border-[#0866FF]/20 dark:bg-teal-500/10 dark:text-teal-300 dark:border-teal-500/30'
+                            : 'bg-[#E7F3FF] text-[#075CE5] border-[#0866FF]/20 dark:bg-teal-500/10 dark:text-teal-300 dark:border-teal-500/30'
                         }`}>
                           {g.tier || (isPro ? 'PRO GUIDE' : 'LOCAL LEGEND')}
                         </span>
                         {g.hourlyRate ? (
-                          <span className="text-[10px] font-bold text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/10 px-1.5 py-0.2 rounded">
+                          <span className="text-xs font-bold text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/10 px-1.5 py-0.2 rounded">
                             ${g.hourlyRate}/h
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 dark:text-teal-300 dark:bg-teal-500/10 px-1.5 py-0.2 rounded">
+                          <span className="text-xs font-bold text-emerald-700 bg-emerald-50 dark:text-teal-300 dark:bg-teal-500/10 px-1.5 py-0.2 rounded">
                             Free
                           </span>
                         )}
@@ -505,10 +506,10 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
                   </p>
 
                   <div className="flex items-center justify-between pt-2 border-t border-[#E4E6EB] dark:border-neutral-800 text-xs">
-                    <span className="text-[11px] text-emerald-600 dark:text-emerald-300 font-bold">
+                    <span className="text-xs text-emerald-700 dark:text-emerald-300 font-bold">
                       Trust {g.trustScore || g.trust_score || 95}%
                     </span>
-                    <span className="text-[11px] text-[#0866FF] dark:text-teal-400 font-bold flex items-center space-x-0.5 group-hover:translate-x-0.5 transition">
+                    <span className="text-xs text-[#075CE5] dark:text-teal-400 font-bold flex items-center space-x-0.5 group-hover:translate-x-0.5 transition">
                       <span>Inspect</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </span>
@@ -519,10 +520,10 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
           </div>
         ) : (
           <div className="rounded-2xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800/80 p-5 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
-            <Shield className="w-8 h-8 text-[#0866FF]/60 dark:text-teal-400/60 mx-auto" />
+            <Shield className="w-8 h-8 text-[#075CE5]/60 dark:text-teal-400/60 mx-auto" />
             <h4 className="font-bold text-xs text-[#050505] dark:text-white">No guardians registered on duty</h4>
-            <p className="text-[11px] text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
-              District guardian rotation active. New guardians sync when signed into Supabase.
+            <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
+              No guardians to show yet.
             </p>
           </div>
         )}
@@ -530,14 +531,12 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
 
       {/* Home Events Section */}
       <HomeEventsSection
-        user={user}
         onNavigateTab={onNavigateTab}
         onToast={showToast}
       />
 
       {/* Home Activities Section */}
       <HomeActivitiesSection
-        user={user}
         onNavigateTab={onNavigateTab}
         onToast={showToast}
       />
@@ -566,11 +565,11 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
               {comments.length > 0 ? (
                 comments.map((comm) => (
                   <div key={comm.id} className="flex space-x-3 items-start bg-[#F0F2F5] dark:bg-neutral-950/60 p-3 rounded-2xl border border-[#E4E6EB] dark:border-neutral-800">
-                    <img src={comm.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'} alt={comm.username} className="w-8 h-8 rounded-full object-cover" />
+                    <Avatar src={comm.avatar_url} alt={comm.username} className="w-8 h-8 rounded-full object-cover" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-xs text-[#050505] dark:text-white">@{comm.username}</span>
-                        <span className="text-[10px] text-[#65676B] dark:text-neutral-500">
+                        <span className="text-xs text-[#65676B] dark:text-neutral-400">
                           {new Date(comm.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
@@ -579,7 +578,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
                   </div>
                 ))
               ) : (
-                <div className="py-6 text-center text-xs text-[#65676B] dark:text-neutral-500 italic">
+                <div className="py-6 text-center text-xs text-[#65676B] dark:text-neutral-400 italic">
                   No comments yet. Start the conversation!
                 </div>
               )}
@@ -591,9 +590,9 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 placeholder="Write a comment..."
-                className="flex-1 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
+                className="min-w-0 flex-1 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
               />
-              <button
+              <button aria-label="Send"
                 type="submit"
                 className="p-2.5 rounded-xl bg-[#0866FF] dark:bg-gradient-to-r dark:from-orange-500 dark:to-teal-500 text-white hover:opacity-90 transition cursor-pointer"
               >

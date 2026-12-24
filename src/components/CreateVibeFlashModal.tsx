@@ -154,7 +154,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-[#E4E6EB] dark:border-neutral-800 flex items-center justify-between bg-[#FAFAFA] dark:bg-gradient-to-r dark:from-fuchsia-950/40 dark:via-neutral-900 dark:to-neutral-900">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-fuchsia-50 dark:bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-400 border border-fuchsia-200 dark:border-fuchsia-500/40">
+            <div className="p-2.5 rounded-xl bg-fuchsia-50 dark:bg-fuchsia-500/20 text-fuchsia-700 dark:text-fuchsia-400 border border-fuchsia-200 dark:border-fuchsia-500/40">
               <Zap className="w-5 h-5 fill-fuchsia-500 dark:fill-fuchsia-400" />
             </div>
             <div>
@@ -241,7 +241,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
           {/* Event Photo Input */}
           <div className="space-y-1.5">
             <label className="font-bold text-[#262626] dark:text-neutral-300 uppercase tracking-wider flex items-center gap-1.5">
-              <Camera className="w-4 h-4 text-fuchsia-600 dark:text-fuchsia-400" />
+              <Camera className="w-4 h-4 text-fuchsia-700 dark:text-fuchsia-400" />
               <span>Event Photo (Optional — 1 Photo)</span>
             </label>
             {photoUrl ? (
@@ -250,7 +250,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setPhotoUrl(null)}
-                  className="absolute top-2 right-2 px-2.5 py-1 rounded-xl bg-black/80 text-white font-bold text-[10px] hover:bg-red-600 transition cursor-pointer"
+                  className="absolute top-2 right-2 px-2.5 py-1 rounded-xl bg-black/80 text-white font-bold text-xs hover:bg-red-600 transition cursor-pointer"
                 >
                   ✕ Remove Photo
                 </button>
@@ -258,8 +258,8 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
             ) : (
               <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-[#DBDBDB] dark:border-neutral-800 hover:border-fuchsia-500/50 rounded-2xl bg-[#FAFAFA] dark:bg-neutral-950/60 cursor-pointer transition">
                 <Camera className="w-6 h-6 text-[#65676B] dark:text-neutral-400 mb-1" />
-                <span className="text-[11px] text-[#262626] dark:text-neutral-400 font-semibold">Click to upload event photo</span>
-                <span className="text-[9px] text-[#65676B] dark:text-neutral-500">Compressed automatically (JPEG)</span>
+                <span className="text-xs text-[#262626] dark:text-neutral-400 font-semibold">Click to upload event photo</span>
+                <span className="text-xs text-[#65676B] dark:text-neutral-400">Compressed automatically (JPEG)</span>
                 <input type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
               </label>
             )}

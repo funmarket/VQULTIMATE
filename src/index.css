@@ -40,6 +40,20 @@ html.dark {
     background-color: #030712; /* neutral-950 */
     color: #f9fafb;
   }
+
+  /* Small buttons keep their size but react to a tap within 44px. */
+  button {
+    position: relative;
+  }
+  button:not([class^="maplibregl"])::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
 }
 
 /* Hide scrollbars for Chrome, Safari, and Opera */

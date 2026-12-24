@@ -52,7 +52,7 @@ export function DriftPanel({ user, showToast, effectiveUserId, setCurrentDriftAl
       {activeSubTab === 'drift' && (
         <div className="space-y-4">
           <div className="rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-4 space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
-            <h3 className="font-bold text-sm text-[#0866FF] dark:text-teal-300">Shared Wavelengths</h3>
+            <h3 className="font-bold text-sm text-[#075CE5] dark:text-teal-300">Shared Wavelengths</h3>
             <p className="text-xs text-[#65676B] dark:text-neutral-400 leading-relaxed">
               Tune into a neighborhood wavelength to chat and drift along with fellow travelers sharing similar interests!
             </p>
@@ -82,21 +82,21 @@ export function DriftPanel({ user, showToast, effectiveUserId, setCurrentDriftAl
                       <h4 className="font-bold text-[13px] sm:text-sm text-[#050505] dark:text-white font-serif leading-tight truncate">{w.name}</h4>
                       <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${w.color}`} />
                     </div>
-                    <p className="text-[11px] sm:text-xs text-[#65676B] dark:text-neutral-400 mt-1.5 leading-snug sm:leading-relaxed">{w.desc}</p>
+                    <p className="text-xs sm:text-xs text-[#65676B] dark:text-neutral-400 mt-1.5 leading-snug sm:leading-relaxed">{w.desc}</p>
                   </div>
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       handleEnterDriftRoom(matchingRoom);
                     }}
-                    className={`w-full py-2 px-2 rounded-xl text-[10.5px] sm:text-[11px] font-bold transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                    className={`w-full py-2 px-2 rounded-xl text-xs sm:text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
                       isTuned
-                        ? 'bg-[#E7F3FF] border border-[#0866FF]/30 text-[#0866FF] dark:bg-teal-500/20 dark:border-teal-500/50 dark:text-teal-300'
+                        ? 'bg-[#E7F3FF] border border-[#0866FF]/30 text-[#075CE5] dark:bg-teal-500/20 dark:border-teal-500/50 dark:text-teal-300'
                         : 'bg-[#EFEFEF] border border-[#DBDBDB] hover:border-[#0866FF] text-[#050505] dark:bg-neutral-950 dark:border-neutral-800 dark:hover:border-teal-500/50 dark:text-neutral-300'
                     }`}
                   >
                     {isTuned ? (
-                      <span className="flex items-center gap-1.5 text-[#0866FF] dark:text-emerald-300 font-bold">
+                      <span className="flex items-center gap-1.5 text-[#075CE5] dark:text-emerald-300 font-bold">
                         <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 shrink-0" />
                         <span>Active Souls: {soulCount}</span>
                       </span>

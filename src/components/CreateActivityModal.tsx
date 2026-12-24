@@ -89,7 +89,7 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({ user, 
             </div>
             <h3 className="font-black text-lg tracking-wide text-[#050505] dark:text-white">Create Activity & VibeFlash</h3>
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-[#050505] dark:text-neutral-400 hover:bg-[#E4E6EB] dark:hover:text-white cursor-pointer">
+          <button aria-label="Close" onClick={onClose} className="p-2 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-[#050505] dark:text-neutral-400 hover:bg-[#E4E6EB] dark:hover:text-white cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -174,7 +174,7 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({ user, 
               </div>
               <div>
                 <h4 className="font-bold text-xs text-[#050505] dark:text-white">Post as VibeFlash (Spontaneous Meetup)</h4>
-                <p className="text-[10px] text-[#65676B] dark:text-neutral-400">For casual gatherings, school parties, and spontaneous meetups</p>
+                <p className="text-xs text-[#65676B] dark:text-neutral-400">For casual gatherings, school parties, and spontaneous meetups</p>
               </div>
             </div>
             <input
@@ -189,10 +189,10 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({ user, 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-[#262626] dark:text-neutral-300 flex items-center space-x-1.5">
-                <ImageIcon className="w-3.5 h-3.5 text-[#0866FF] dark:text-teal-400" />
+                <ImageIcon className="w-3.5 h-3.5 text-[#075CE5] dark:text-teal-400" />
                 <span>Add Activity Photos ({photos.length}/4)</span>
               </label>
-              <span className="text-[10px] text-[#65676B] dark:text-neutral-400">JPEG, PNG, WebP &lt; 5MB</span>
+              <span className="text-xs text-[#65676B] dark:text-neutral-400">JPEG, PNG, WebP &lt; 5MB</span>
             </div>
 
             <div className="grid grid-cols-4 gap-2">
@@ -211,7 +211,7 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({ user, 
               {photos.length < 4 && (
                 <label className="aspect-square rounded-xl border-2 border-dashed border-[#DBDBDB] dark:border-neutral-700 hover:border-[#0866FF] dark:hover:border-teal-500 bg-[#FAFAFA] dark:bg-neutral-950 flex flex-col items-center justify-center cursor-pointer transition text-[#65676B] dark:text-neutral-400 hover:text-[#0866FF] dark:hover:text-teal-400">
                   <Upload className="w-5 h-5 mb-1" />
-                  <span className="text-[10px] font-bold">Upload</span>
+                  <span className="text-xs font-bold">Upload</span>
                   <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handlePhotoSelect} className="hidden" />
                 </label>
               )}

@@ -8,6 +8,7 @@ import { UserProfile, signOutUser, signInWithGoogle } from '../domains/d01_auth'
 import { useProfileSettings } from '../features/profile/hooks/useProfileSettings';
 import { useLocalDeviceAiSettings } from '../features/profile/hooks/useLocalDeviceAiSettings';
 import { AppLocale } from '../features/profile/types/profileTypes';
+import { fetchVqAccount } from '../domains/d06_purse';
 import { fetchNotifications } from '../domains/d08_notifications';
 const cn = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -29,12 +30,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 }) => {
   const profile = user ? {
     photoUrl: user.avatar_url, displayName: user.full_name, handle: user.username,
-    points: user.vq_balance ?? 0, streaks: user.streaks ?? 0,
+    streaks: user.streaks ?? 0,
     accountType: user.accountType || 'vibe',
   } : null;
   const isPlatformAdmin = user?.role === 'admin';
   const theme = themeMode === 'cream' ? 'light' : 'dark';
   const toggleTheme = onToggleTheme;
+  // Null until the Purse balance is loaded: a missing balance is not a zero.
+  const [balance, setBalance] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    let active = true;
+    setBalance(null);
+    if (user) void fetchVqAccount(user.id).then(account => { if (active && account) setBalance(Number(account.available_balance)); });
+    return () => { active = false; };
+  }, [user?.id]);
   const [safetyOpen, setSafetyOpen] = React.useState(false);
   const [authPanel, setAuthPanel] = React.useState<'login' | 'register' | 'edit' | null>(null);
   const [verificationNotice, setVerificationNotice] = React.useState<{ email: string; avatarUploadNote?: string } | null>(null);
@@ -107,9 +116,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#0866FF] dark:bg-orange-500 animate-ping" />
               {/* Small label details EXACTLY 13px */}
-              <span className="text-[13px] font-mono tracking-wider text-[#65676B] dark:text-zinc-500 uppercase font-semibold">{t('profile.voyagerConsole')}</span>
+              <span className="text-[13px] font-mono tracking-wider text-[#65676B] dark:text-zinc-400 uppercase font-semibold">{t('profile.voyagerConsole')}</span>
             </div>
-            <button 
+            <button aria-label="Close" 
               onClick={() => {
                 triggerHaptic('light');
                 onClose();
@@ -154,7 +163,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           <div className="bg-[#F0F2F5] dark:bg-zinc-900/40 border border-[#DBDBDB] dark:border-zinc-900 rounded-2xl p-4 space-y-3.5">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-full border-2 border-emerald-500 p-0.5 bg-white dark:bg-black flex items-center justify-center overflow-hidden">
-                <div className="w-full h-full rounded-full bg-[#EFEFEF] dark:bg-zinc-950 flex items-center justify-center text-[#65676B] dark:text-zinc-500 relative overflow-hidden">
+                <div className="w-full h-full rounded-full bg-[#EFEFEF] dark:bg-zinc-950 flex items-center justify-center text-[#65676B] dark:text-zinc-400 relative overflow-hidden">
                   {profile?.photoUrl && profile.photoUrl.trim() !== '' ? (
                     <img
                       src={profile.photoUrl}
@@ -174,19 +183,19 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
               <div className="min-w-0 flex-1">
                 {/* Body / main username text EXACTLY 16px */}
-                <h3 className="font-semibold text-[16px] text-[#050505] dark:text-white tracking-tight uppercase truncate">
+                <h3 className="font-semibold text-[16px] text-[#050505] dark:text-white tracking-tight uppercase line-clamp-2 break-words" dir="auto">
                   {profile?.displayName || profile?.handle || 'Profile'}
                 </h3>
                 {/* Small labels text EXACTLY 13px */}
-                <p className="text-[13px] text-[#65676B] dark:text-zinc-500 font-bold font-mono">
+                <p className="text-[13px] text-[#65676B] dark:text-zinc-400 font-bold font-mono">
                   @{profile?.handle || 'username'}
                 </p>
               </div>
 
               {/* Account Type Level Indicator */}
               <div className="bg-orange-50 dark:bg-orange-500/10 border border-orange-200 dark:border-orange-500/30 rounded-lg px-2.5 py-1 text-center shrink-0">
-                <span className="block text-[8px] text-[#65676B] dark:text-zinc-400 uppercase font-bold">{t('profile.level')}</span>
-                <span className="text-[14px] font-bold text-[#f97316] font-mono leading-none">
+                <span className="block text-xs text-[#65676B] dark:text-zinc-400 uppercase font-bold">{t('profile.level')}</span>
+                <span className="text-[14px] font-bold text-orange-700 dark:text-orange-400 font-mono leading-none">
                   {profile?.streaks ?? 0}🔥
                 </span>
               </div>
@@ -195,14 +204,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             {/* Stats: Points & Tier */}
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E4E6EB] dark:border-zinc-900/60">
               <div>
-                <span className="block text-[11px] text-[#65676B] dark:text-zinc-500 uppercase font-bold tracking-wide">VQ Points</span>
-                <span className="font-mono font-bold text-[#ef4444] text-[16px]">
-                  {(profile?.points ?? 0).toLocaleString()}
+                <span className="block text-xs text-[#65676B] dark:text-zinc-400 uppercase font-bold tracking-wide">VQ Points</span>
+                <span className="font-mono font-bold text-red-700 dark:text-red-400 text-[16px]">
+                  {balance === null ? '—' : balance.toLocaleString()}
                 </span>
               </div>
               <div>
-                <span className="block text-[11px] text-[#65676B] dark:text-zinc-500 uppercase font-bold tracking-wide">{t('profile.travelerClass')}</span>
-                <span className="font-bold text-amber-600 dark:text-[#f59e0b] text-[13px] uppercase tracking-wider flex items-center gap-0.5 mt-0.5">
+                <span className="block text-xs text-[#65676B] dark:text-zinc-400 uppercase font-bold tracking-wide">{t('profile.travelerClass')}</span>
+                <span className="font-bold text-amber-800 dark:text-[#f59e0b] text-[13px] uppercase tracking-wider flex items-center gap-0.5 mt-0.5">
                   <Sparkles className="w-3.5 h-3.5 shrink-0" />
                   {profile?.accountType || 'vibe'}
                 </span>
@@ -216,7 +225,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           {user && <>
           {/* Edit Profile is accessible directly from the profile sidebar. */}
           <button type="button" onClick={() => setAuthPanel('edit')}
-            className="w-full rounded-xl border border-[#0866FF]/30 dark:border-zinc-800 bg-[#E7F3FF] dark:bg-black/90 hover:bg-[#DCEBFF] dark:hover:bg-zinc-900 dark:hover:border-zinc-700 p-3 text-left text-sm font-semibold text-[#0866FF] dark:text-white transition-colors cursor-pointer">
+            className="w-full rounded-xl border border-[#0866FF]/30 dark:border-zinc-800 bg-[#E7F3FF] dark:bg-black/90 hover:bg-[#DCEBFF] dark:hover:bg-zinc-900 dark:hover:border-zinc-700 p-3 text-left text-sm font-semibold text-[#075CE5] dark:text-white transition-colors cursor-pointer">
             Edit Profile
           </button>
           </>}
@@ -226,7 +235,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <label className="text-[13px] font-semibold uppercase tracking-wider text-[#65676B] dark:text-zinc-400">
                 Display Theme
               </label>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#0866FF] dark:text-amber-400 font-bold">
+              <span className="text-xs font-mono uppercase tracking-wider text-[#075CE5] dark:text-amber-400 font-bold">
                 {theme === 'light' ? 'Light Mode' : 'Dark Mode'}
               </span>
             </div>
@@ -243,11 +252,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <div className={cn(
                   "w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-300 shadow-sm",
                   theme === 'light' 
-                    ? "bg-[#E7F3FF] text-[#0866FF] border border-[#0866FF]/20 scale-105" 
+                    ? "bg-[#E7F3FF] text-[#075CE5] border border-[#0866FF]/20 scale-105" 
                     : "bg-purple-900/30 text-purple-300 border border-purple-500/20"
                 )}>
                   {theme === 'light' ? (
-                    <Sun className="w-4.5 h-4.5 text-[#0866FF] animate-spin-slow" />
+                    <Sun className="w-4.5 h-4.5 text-[#075CE5] animate-spin-slow" />
                   ) : (
                     <Moon className="w-4.5 h-4.5 text-purple-300" />
                   )}
@@ -256,7 +265,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <span className="text-[13.5px] font-bold text-[#050505] dark:text-white block leading-tight">
                     {theme === 'light' ? 'Meta Light Mode' : 'Midnight Neon Mode'}
                   </span>
-                  <span className="text-[11px] text-[#65676B] dark:text-zinc-400 font-medium">
+                  <span className="text-xs text-[#65676B] dark:text-zinc-400 font-medium">
                     {theme === 'light' ? 'Crisp daytime high-contrast' : 'Cyberpunk dark ambiance'}
                   </span>
                 </div>
@@ -266,13 +275,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <div className="flex items-center p-1 bg-white dark:bg-zinc-900 border border-[#DBDBDB] dark:border-white/5 rounded-full">
                 <div className={cn(
                   "w-6 h-6 rounded-full flex items-center justify-center transition-all duration-200 text-xs",
-                  theme === 'light' ? "bg-[#0866FF] text-white shadow-sm font-bold" : "text-[#65676B] dark:text-zinc-500"
+                  theme === 'light' ? "bg-[#0866FF] text-white shadow-sm font-bold" : "text-[#65676B] dark:text-zinc-400"
                 )}>
                   <Sun className="w-3.5 h-3.5" />
                 </div>
                 <div className={cn(
                   "w-6 h-6 rounded-full flex items-center justify-center transition-all duration-200 text-xs",
-                  theme === 'dark' ? "bg-purple-600 text-white shadow-sm font-bold" : "text-[#65676B] dark:text-zinc-500"
+                  theme === 'dark' ? "bg-purple-600 text-white shadow-sm font-bold" : "text-[#65676B] dark:text-zinc-400"
                 )}>
                   <Moon className="w-3.5 h-3.5" />
                 </div>
@@ -293,13 +302,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               className="w-full hover:bg-[#F0F2F5] dark:hover:bg-zinc-900 rounded-xl p-3 flex items-center justify-between transition-colors text-left cursor-pointer border border-transparent hover:border-[#E4E6EB] dark:hover:border-white/5"
             >
               <div className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded-lg bg-[#E7F3FF] dark:bg-purple-500/10 border border-[#0866FF]/20 dark:border-purple-500/20 flex items-center justify-center text-[#0866FF] dark:text-purple-400">
+                <div className="w-7 h-7 rounded-lg bg-[#E7F3FF] dark:bg-purple-500/10 border border-[#0866FF]/20 dark:border-purple-500/20 flex items-center justify-center text-[#075CE5] dark:text-purple-400">
                   <MessageSquare className="w-4 h-4" />
                 </div>
                 {/* Secondary text EXACTLY 14px */}
                 <span className="text-[14px] font-medium uppercase tracking-wider text-[#050505] dark:text-zinc-300">{t('profile.messages')}</span>
               </div>
-              <span className="bg-[#ec4899] text-white text-[11px] font-bold px-2 py-0.5 rounded-full">
+              <span className="bg-pink-700 text-white text-xs font-bold px-2 py-0.5 rounded-full">
                 DMs
               </span>
             </button>
@@ -314,18 +323,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               className="w-full hover:bg-[#F0F2F5] dark:hover:bg-zinc-900 rounded-xl p-3 flex items-center justify-between transition-colors text-left cursor-pointer border border-transparent hover:border-[#E4E6EB] dark:hover:border-white/5"
             >
               <div className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400">
+                <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 flex items-center justify-center text-amber-700 dark:text-amber-400">
                   <Bell className="w-4 h-4" />
                 </div>
                 {/* Secondary text EXACTLY 14px */}
                 <span className="text-[14px] font-medium uppercase tracking-wider text-[#050505] dark:text-zinc-300">{t('profile.notifications')}</span>
               </div>
               {unreadNotificationsCount > 0 ? (
-                <span className="bg-red-600 text-white text-[11px] font-black px-2 py-0.5 rounded-full font-mono animate-pulse">
+                <span className="bg-red-600 text-white text-xs font-black px-2 py-0.5 rounded-full font-mono animate-pulse">
                   {unreadNotificationsCount} NEW
                 </span>
               ) : (
-                <span className="bg-[#EFEFEF] dark:bg-zinc-850 text-[#65676B] dark:text-zinc-500 text-[11px] font-mono px-2 py-0.5 rounded-full">
+                <span className="bg-[#EFEFEF] dark:bg-zinc-850 text-[#65676B] dark:text-zinc-400 text-xs font-mono px-2 py-0.5 rounded-full">
                   0
                 </span>
               )}
@@ -335,12 +344,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <div className="border border-[#DBDBDB] dark:border-zinc-900/80 bg-[#F0F2F5] dark:bg-zinc-950 p-4 rounded-xl mt-2 space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Cpu className="w-4 h-4 text-[#0866FF] dark:text-orange-500 animate-pulse" />
+                  <Cpu className="w-4 h-4 text-[#075CE5] dark:text-orange-500 animate-pulse" />
                   <span className="text-[12px] font-bold uppercase tracking-wider text-[#050505] dark:text-zinc-300">{t('profile.localDeviceAi.title')}</span>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input 
-                    type="checkbox" 
+                    type="checkbox" aria-label={t('profile.localDeviceAi.title')}
                     checked={settings.enabled} 
                     onChange={() => {
                       triggerHaptic('medium');
@@ -351,7 +360,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <div className="w-8 h-4 bg-[#D8DADF] dark:bg-zinc-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white dark:after:bg-zinc-400 after:border-[#DBDBDB] dark:after:border-zinc-350 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#0866FF] dark:peer-checked:bg-orange-500 peer-checked:after:bg-white"></div>
                 </label>
               </div>
-              <p className="text-[10px] text-[#65676B] dark:text-zinc-500 leading-normal font-sans">
+              <p className="text-xs text-[#65676B] dark:text-zinc-400 leading-normal font-sans">
                 {t('profile.localDeviceAi.description')}
               </p>
               
@@ -369,10 +378,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       onClick={testEndpointConnection}
                       disabled={isTesting}
                       className={cn(
-                        "text-[10px] font-mono uppercase px-2.5 rounded-lg border font-semibold transition-colors shrink-0 cursor-pointer",
+                        "text-xs font-mono uppercase px-2.5 rounded-lg border font-semibold transition-colors shrink-0 cursor-pointer",
                         isTesting 
-                          ? "bg-[#EFEFEF] dark:bg-zinc-900 border-[#DBDBDB] dark:border-zinc-800 text-[#65676B] dark:text-zinc-500 cursor-not-allowed" 
-                          : "bg-[#E7F3FF] dark:bg-orange-500/10 border-[#0866FF]/30 dark:border-orange-500/30 hover:border-[#0866FF] dark:hover:border-orange-500 text-[#0866FF] dark:text-orange-400"
+                          ? "bg-[#EFEFEF] dark:bg-zinc-900 border-[#DBDBDB] dark:border-zinc-800 text-[#65676B] dark:text-zinc-400 cursor-not-allowed" 
+                          : "bg-[#E7F3FF] dark:bg-orange-500/10 border-[#0866FF]/30 dark:border-orange-500/30 hover:border-[#0866FF] dark:hover:border-orange-500 text-[#075CE5] dark:text-orange-400"
                       )}
                     >
                       {isTesting ? 'Testing...' : 'Test'}
@@ -381,15 +390,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   
                   {testResult && (
                     <span className={cn(
-                      "text-[9px] font-mono block",
-                      testResult.success ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
+                      "text-xs font-mono block",
+                      testResult.success ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
                     )}>
                       {testResult.message}
                     </span>
                   )}
 
                   <div className="flex justify-between items-center pt-1.5 border-t border-[#E4E6EB] dark:border-zinc-900/40">
-                    <span className="text-[9px] text-[#65676B] dark:text-zinc-500 font-mono uppercase">
+                    <span className="text-xs text-[#65676B] dark:text-zinc-400 font-mono uppercase">
                       {t('profile.detected')}: {aiStatus.statusText}
                     </span>
                     <span className={cn(
@@ -421,7 +430,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold text-[#0866FF] dark:text-purple-400 font-mono uppercase">
+                  <span className="text-xs font-bold text-[#075CE5] dark:text-purple-400 font-mono uppercase">
                     {locale === 'en' ? 'ENGLISH' : 
                      locale === 'ja' ? '日本語' : 
                      locale === 'fr' ? 'FRANÇAIS' : 
@@ -430,7 +439,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                      locale === 'pt' ? 'PORTUGUÊS' : 
                      locale === 'zh' ? '中文' : 'ENGLISH'}
                   </span>
-                  <span className="text-[#65676B] dark:text-zinc-600 text-xs transition-transform duration-200" style={{ transform: isLocaleDropdownOpen ? 'rotate(180deg)' : 'none' }}>
+                  <span className="text-[#65676B] dark:text-zinc-400 text-xs transition-transform duration-200" style={{ transform: isLocaleDropdownOpen ? 'rotate(180deg)' : 'none' }}>
                     ▼
                   </span>
                 </div>
@@ -460,14 +469,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                         className={cn(
                           "w-full text-left px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-all cursor-pointer font-sans",
                           isSelected 
-                            ? "bg-[#E7F3FF] dark:bg-purple-500/15 border border-[#0866FF]/30 dark:border-purple-500/30 text-[#0866FF] dark:text-purple-300 font-bold" 
+                            ? "bg-[#E7F3FF] dark:bg-purple-500/15 border border-[#0866FF]/30 dark:border-purple-500/30 text-[#075CE5] dark:text-purple-300 font-bold" 
                             : "hover:bg-[#F0F2F5] dark:hover:bg-zinc-900/60 text-[#262626] dark:text-zinc-400 hover:text-[#050505] dark:hover:text-white"
                         )}
                       >
                         <div className="flex items-center gap-2">
                           <span className="text-base leading-none">{lang.flag}</span>
                           <span>{t(`languages.${lang.code}`)}</span>
-                          <span className="text-[10px] text-[#65676B] dark:text-zinc-500 font-mono">({lang.native})</span>
+                          <span className="text-xs text-[#65676B] dark:text-zinc-400 font-mono">({lang.native})</span>
                         </div>
                         {isSelected && (
                           <span className="w-2 h-2 rounded-full bg-[#0866FF] dark:bg-purple-500" />
@@ -490,10 +499,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               className="w-full hover:bg-[#E7F3FF] dark:hover:bg-zinc-900 rounded-xl p-3 flex items-center justify-between transition-colors text-left cursor-pointer border border-[#0866FF]/30 dark:border-zinc-800 dark:hover:border-zinc-700 bg-[#E7F3FF]/60 dark:bg-black/90 shadow-sm dark:shadow-md"
             >
               <div className="flex items-center gap-3">
-                <ShieldCheck className="w-4 h-4 text-[#0866FF] dark:text-orange-400" />
+                <ShieldCheck className="w-4 h-4 text-[#075CE5] dark:text-orange-400" />
                 <span className="text-[14px] font-semibold uppercase tracking-wider text-[#050505] dark:text-white">{t('profile.adminDashboard')}</span>
               </div>
-              <span className="bg-[#0866FF] dark:bg-orange-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
+              <span className="bg-[#0866FF] dark:bg-orange-500 text-white text-xs font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
                 System
               </span>
             </button>
@@ -504,7 +513,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               disabled title="No verified app-settings action is implemented in the reference"
               className="w-full hover:bg-[#F0F2F5] dark:hover:bg-zinc-900 rounded-xl p-3 flex items-center transition-colors text-left gap-3 cursor-pointer"
             >
-              <Settings className="w-4 h-4 text-[#65676B] dark:text-zinc-500" />
+              <Settings className="w-4 h-4 text-[#65676B] dark:text-zinc-400" />
               {/* Secondary text EXACTLY 14px */}
               <span className="text-[14px] font-medium uppercase tracking-wider text-[#050505] dark:text-zinc-300">{t('profile.deviceSettings')}</span>
             </button>
@@ -513,7 +522,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               onClick={() => { triggerHaptic('light'); setSafetyOpen(true); }}
               className="w-full hover:bg-[#F0F2F5] dark:hover:bg-zinc-900 rounded-xl p-3 flex items-center transition-colors text-left gap-3 cursor-pointer"
             >
-              <ShieldCheck className="w-4 h-4 text-[#65676B] dark:text-zinc-500" />
+              <ShieldCheck className="w-4 h-4 text-[#65676B] dark:text-zinc-400" />
               <span className="text-[14px] font-medium uppercase tracking-wider text-[#050505] dark:text-zinc-300">{t('safety.settings')}</span>
             </button>}
 
@@ -522,9 +531,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               disabled title="No verified help destination is configured"
               className="w-full hover:bg-[#F0F2F5] dark:hover:bg-zinc-900 rounded-xl p-3 flex items-center transition-colors text-left gap-3 cursor-pointer"
             >
-              <HelpCircle className="w-4 h-4 text-[#65676B] dark:text-zinc-500" />
+              <HelpCircle className="w-4 h-4 text-[#65676B] dark:text-zinc-400" />
               {/* Secondary text EXACTLY 14px */}
-              <span className="text-[14px] font-medium uppercase tracking-wider text-[#0866FF] dark:text-[#3b82f6]">{t('profile.oracleHelp')}</span>
+              <span className="text-[14px] font-medium uppercase tracking-wider text-[#075CE5] dark:text-[#3b82f6]">{t('profile.oracleHelp')}</span>
             </button>
 
           </div>
@@ -547,7 +556,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </button>}
           {logoutError && <p role="alert" className="text-red-600 dark:text-red-400 text-xs">{logoutError}</p>}
           {/* Small text / labels EXACTLY 13px */}
-          <div className="text-[13px] text-[#65676B] dark:text-zinc-600 font-bold tracking-wider uppercase text-center">
+          <div className="text-[13px] text-[#65676B] dark:text-zinc-400 font-bold tracking-wider uppercase text-center">
             {t('profile.securedNodeSync')} v1.0.4
           </div>
         </div>

@@ -44,7 +44,7 @@ export const SelfieCameraStep: React.FC<SelfieCameraStepProps> = ({
             <button
               type="button"
               onClick={onRetryCamera}
-              className="text-[11px] text-[#0866FF] dark:text-purple-400 underline font-mono font-semibold cursor-pointer"
+              className="text-xs text-[#075CE5] dark:text-purple-400 underline font-mono font-semibold cursor-pointer"
             >
               Retry Camera
             </button>
@@ -61,8 +61,8 @@ export const SelfieCameraStep: React.FC<SelfieCameraStepProps> = ({
       </div>
 
       <div className="bg-[#E7F3FF] dark:bg-purple-950/20 border border-[#0866FF]/20 dark:border-purple-500/20 rounded-2xl p-3 text-left flex items-start gap-2.5 max-w-xs">
-        <Shield className="w-4 h-4 text-[#0866FF] dark:text-purple-400 shrink-0 mt-0.5" />
-        <p className="text-[11px] text-[#262626] dark:text-zinc-400">
+        <Shield className="w-4 h-4 text-[#075CE5] dark:text-purple-400 shrink-0 mt-0.5" />
+        <p className="text-xs text-[#262626] dark:text-zinc-400">
           Selfie timestamps expire after <strong className="text-[#050505] dark:text-white">7 days</strong>. Guardians must take an updated in-app photo to maintain active status.
         </p>
       </div>

@@ -167,7 +167,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
   if (!cities || cities.length === 0) {
     return (
       <div className="rounded-3xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800/80 p-6 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
-        <Compass className="w-8 h-8 text-[#0866FF]/60 dark:text-purple-400/60 mx-auto" />
+        <Compass className="w-8 h-8 text-[#075CE5]/60 dark:text-purple-400/60 mx-auto" />
         <h3 className="font-bold text-sm text-[#050505] dark:text-white">No active pulses in this sector</h3>
         <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
           Scan the horizon in Vibe Orbit to detect newly verified city pulses.
@@ -198,7 +198,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
       <div className="flex items-start justify-between relative z-10 px-0.5">
         <div>
           <h2 className="text-2xl font-black tracking-tight text-[#050505] dark:text-white flex items-center gap-2">
-            <span className="text-[#0866FF] dark:text-pink-400 dark:drop-shadow-[0_0_12px_rgba(244,114,182,0.8)]">
+            <span className="text-[#075CE5] dark:text-pink-400 dark:drop-shadow-[0_0_12px_rgba(244,114,182,0.8)]">
               <PulseWaveIcon size={26} />
             </span>
             <span>Vibe Pulses</span>
@@ -248,7 +248,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
                 {/* Top Row: Weekend / Legendary Badge & Bookmark Button */}
                 <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
                   {city.isWeekendHighlight ? (
-                    <span className="px-2.5 py-1 rounded-full bg-amber-500/25 border border-amber-400/50 backdrop-blur-md text-amber-200 text-[10px] font-bold flex items-center gap-1 shadow-sm">
+                    <span className="px-2.5 py-1 rounded-full bg-amber-500/25 border border-amber-400/50 backdrop-blur-md text-amber-200 text-xs font-bold flex items-center gap-1 shadow-sm">
                       <span>{city.type === 'place' ? '⭐' : '📅'}</span>
                       <span>{city.weekendBadgeText || (city.type === 'place' ? 'Legendary Spot' : 'This Weekend')}</span>
                     </span>
@@ -288,14 +288,14 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
                     <span className="text-pink-400 drop-shadow-[0_0_8px_rgba(244,114,182,0.8)]">
                       <PulseWaveIcon size={isActive ? 16 : 14} />
                     </span>
-                    <span className={isActive ? 'text-white font-bold' : 'text-zinc-200 text-[11px]'}>
+                    <span className={isActive ? 'text-white font-bold' : 'text-zinc-200 text-xs'}>
                       {city.activePulses} {city.metricLabel}
                     </span>
                   </div>
 
                   {/* View Map / Spot Details Action Button */}
                   {isActive ? (
-                    <button
+                    <button aria-label="Next"
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -312,7 +312,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   ) : (
-                    <button
+                    <button aria-label="Next"
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -322,7 +322,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
                           onViewMap(city);
                         }
                       }}
-                      className="w-full py-1.5 px-2 rounded-full bg-black/50 border border-white/10 hover:border-white/30 text-zinc-300 text-[10px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer"
+                      className="w-full py-1.5 px-2 rounded-full bg-black/50 border border-white/10 hover:border-white/30 text-zinc-300 text-xs font-semibold flex items-center justify-center gap-1 transition cursor-pointer"
                     >
                       <span>View Map</span>
                       <ChevronRight className="w-3 h-3 text-zinc-400" />
@@ -390,18 +390,18 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
       {/* 4. Aggregate Summary Banner Bar matching Reference Screenshot */}
       <div className="rounded-2xl bg-white dark:bg-[#140e22]/90 border border-[#DBDBDB] dark:border-purple-500/20 p-3 sm:p-3.5 flex items-center justify-between shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-xl backdrop-blur-md">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-[#E7F3FF] text-[#0866FF] dark:bg-gradient-to-br dark:from-purple-600 dark:via-indigo-600 dark:to-purple-800 flex items-center justify-center dark:text-white dark:shadow-md dark:shadow-purple-600/30 shrink-0">
-            <PulseWaveIcon size={20} className="text-[#0866FF] dark:text-pink-300" />
+          <div className="w-10 h-10 rounded-2xl bg-[#E7F3FF] text-[#075CE5] dark:bg-gradient-to-br dark:from-purple-600 dark:via-indigo-600 dark:to-purple-800 flex items-center justify-center dark:text-white dark:shadow-md dark:shadow-purple-600/30 shrink-0">
+            <PulseWaveIcon size={20} className="text-[#075CE5] dark:text-pink-300" />
           </div>
           <div>
             <h4 className="font-bold text-sm text-[#050505] dark:text-white leading-tight">Vibe Pulses</h4>
-            <p className="text-[11px] text-[#65676B] dark:text-purple-200/70 font-medium">
+            <p className="text-xs text-[#65676B] dark:text-purple-200/70 font-medium">
               {totalCities} nearby {totalCities === 1 ? 'place' : 'places'} • {totalLiveVibes} total live vibes
             </p>
           </div>
         </div>
 
-        <button
+        <button aria-label="Next"
           type="button"
           onClick={() => {
             if (activeCity?.placeData && onSelectPlace) {
@@ -412,7 +412,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
           }}
           className="px-3.5 py-2 rounded-xl bg-[#E4E6EB] hover:bg-[#D8DADF] border border-[#DBDBDB] text-xs text-[#050505] dark:bg-zinc-800/80 dark:hover:bg-zinc-700/80 dark:border-white/10 dark:text-white font-semibold flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-sm"
         >
-          <MapIcon className="w-3.5 h-3.5 text-[#0866FF] dark:text-purple-300" />
+          <MapIcon className="w-3.5 h-3.5 text-[#075CE5] dark:text-purple-300" />
           <span>View Map</span>
           <ChevronRight className="w-3.5 h-3.5 text-[#65676B] dark:text-zinc-400" />
         </button>

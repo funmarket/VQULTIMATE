@@ -83,7 +83,7 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-2xl bg-[#E7F3FF] dark:bg-fuchsia-500/20 border border-[#0866FF]/20 dark:border-fuchsia-500/40 flex items-center justify-center text-[#0866FF] dark:text-fuchsia-400 shadow-inner">
+          <div className="w-9 h-9 rounded-2xl bg-[#E7F3FF] dark:bg-fuchsia-500/20 border border-[#0866FF]/20 dark:border-fuchsia-500/40 flex items-center justify-center text-[#075CE5] dark:text-fuchsia-400 shadow-inner">
             <Zap className="w-5 h-5 fill-[#0866FF] dark:fill-fuchsia-400 animate-pulse" />
           </div>
           <div>
@@ -91,7 +91,7 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
               <h3 className="text-base font-black tracking-tight text-[#050505] dark:text-white">
                 ⚡ VIBE FLASH BOARD
               </h3>
-              <span className="px-2 py-0.5 rounded-full bg-[#E7F3FF] dark:bg-fuchsia-500/20 text-[#0866FF] dark:text-fuchsia-300 border border-[#0866FF]/20 dark:border-fuchsia-500/40 text-[10px] font-black uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-full bg-[#E7F3FF] dark:bg-fuchsia-500/20 text-[#075CE5] dark:text-fuchsia-300 border border-[#0866FF]/20 dark:border-fuchsia-500/40 text-xs font-black uppercase tracking-wider">
                 {flashes.length} Active
               </span>
             </div>
@@ -139,7 +139,7 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
         <div className="py-8 text-center text-xs text-[#65676B] dark:text-neutral-400">Scanning for active vibe flashes...</div>
       ) : flashes.length === 0 ? (
         <div className="rounded-2xl bg-[#FAFAFA] dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800 p-6 text-center space-y-2">
-          <Compass className="w-8 h-8 text-[#0866FF]/60 dark:text-fuchsia-400/60 mx-auto animate-spin-slow" />
+          <Compass className="w-8 h-8 text-[#075CE5]/60 dark:text-fuchsia-400/60 mx-auto animate-spin-slow" />
           <h4 className="font-bold text-sm text-[#050505] dark:text-white">No active vibe flashes nearby</h4>
           <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-sm mx-auto">
             Be the first local explorer to drop an after-hours secret or launch a pop-up meetup!
@@ -166,21 +166,21 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-1 flex-wrap">
-                      <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border truncate max-w-[120px] ${
+                      <span className={`px-2 py-0.5 rounded-md text-xs font-black uppercase tracking-wider border truncate max-w-[120px] ${
                         item.kind === 'meetup_flash'
-                          ? 'bg-[#E7F3FF] dark:bg-blue-500/20 text-[#0866FF] dark:text-blue-300 border-[#0866FF]/25 dark:border-blue-500/40'
+                          ? 'bg-[#E7F3FF] dark:bg-blue-500/20 text-[#075CE5] dark:text-blue-300 border-[#0866FF]/25 dark:border-blue-500/40'
                           : 'bg-fuchsia-50 dark:bg-fuchsia-500/20 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-200 dark:border-fuchsia-500/40'
                       }`}>
                         {item.kind === 'meetup_flash' ? '👥 Meetup' : item.vibe_type}
                       </span>
                       <div className="flex items-center gap-1">
                         {item.photo_url && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#EFEFEF] dark:bg-neutral-800 text-[#262626] dark:text-neutral-300 text-[9px] font-bold flex items-center gap-0.5">
+                          <span className="px-1.5 py-0.5 rounded bg-[#EFEFEF] dark:bg-neutral-800 text-[#262626] dark:text-neutral-300 text-xs font-bold flex items-center gap-0.5">
                             <Camera className="w-2.5 h-2.5" />
                             <span>Photo</span>
                           </span>
                         )}
-                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded-md ${
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${
                           isLive ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/40' : 'bg-[#EFEFEF] dark:bg-neutral-900 text-[#262626] dark:text-neutral-300'
                         }`}>
                           {timeLabel}
@@ -192,12 +192,12 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
                     </h4>
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-[#65676B] dark:text-neutral-400 pt-2 border-t border-[#E4E6EB] dark:border-neutral-900">
+                  <div className="flex items-center justify-between text-xs text-[#65676B] dark:text-neutral-400 pt-2 border-t border-[#E4E6EB] dark:border-neutral-900">
                     <div className="flex items-center gap-1 truncate">
-                      <MapPin className="w-3 h-3 text-[#0866FF] dark:text-orange-400 shrink-0" />
+                      <MapPin className="w-3 h-3 text-[#075CE5] dark:text-orange-400 shrink-0" />
                       <span className="truncate">{item.venue_name}</span>
                     </div>
-                    <div className="flex items-center gap-1 text-[#0866FF] dark:text-fuchsia-400 font-bold shrink-0">
+                    <div className="flex items-center gap-1 text-[#075CE5] dark:text-fuchsia-400 font-bold shrink-0">
                       <span>🔥 {item.going_ids.length}/{item.max_capacity}</span>
                     </div>
                   </div>
@@ -207,7 +207,7 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
           </div>
 
           {flashes.length > 2 && (
-            <div className="text-right text-[10px] text-[#65676B] dark:text-neutral-400 pr-1">
+            <div className="text-right text-xs text-[#65676B] dark:text-neutral-400 pr-1">
               Swipe ({flashes.length}) →
             </div>
           )}

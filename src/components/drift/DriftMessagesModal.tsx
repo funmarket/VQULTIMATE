@@ -44,17 +44,17 @@ export const DriftMessagesModal: React.FC<DriftMessagesModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#E4E6EB] dark:border-neutral-800 pb-3">
           <div className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#E7F3FF] dark:bg-teal-500/20 text-[#0866FF] dark:text-teal-400 flex items-center justify-center border border-[#0866FF]/20 dark:border-teal-500/30">
+            <div className="w-9 h-9 rounded-xl bg-[#E7F3FF] dark:bg-teal-500/20 text-[#075CE5] dark:text-teal-400 flex items-center justify-center border border-[#0866FF]/20 dark:border-teal-500/30">
               <MessageSquare className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="font-bold text-base text-[#050505] dark:text-white font-serif">Drift Messages</h3>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#E7F3FF] dark:bg-teal-900/60 text-[#0866FF] dark:text-teal-300 font-bold border border-[#0866FF]/20 dark:border-teal-500/40">
+                <span className="text-xs px-1.5 py-0.5 rounded bg-[#E7F3FF] dark:bg-teal-900/60 text-[#075CE5] dark:text-teal-300 font-bold border border-[#0866FF]/20 dark:border-teal-500/40">
                   {threads.length} Active
                 </span>
               </div>
-              <p className="text-[11px] text-[#65676B] dark:text-neutral-400">Your anonymous 1:1 wavelength threads</p>
+              <p className="text-xs text-[#65676B] dark:text-neutral-400">Your anonymous 1:1 wavelength threads</p>
             </div>
           </div>
           <button
@@ -82,7 +82,7 @@ export const DriftMessagesModal: React.FC<DriftMessagesModalProps> = ({
                   className="rounded-2xl bg-[#FAFAFA] hover:bg-[#F0F2F5] dark:bg-neutral-950 dark:hover:bg-neutral-900 border border-[#E4E6EB] dark:border-neutral-800/80 hover:border-[#0866FF]/40 dark:hover:border-teal-500/50 p-4 flex items-center justify-between transition duration-300 cursor-pointer group shadow-sm dark:shadow-md"
                 >
                   <div className="flex items-center space-x-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E7F3FF] to-pink-50 dark:from-teal-500/20 dark:to-pink-500/20 border border-[#0866FF]/20 dark:border-teal-400/30 flex items-center justify-center text-[#0866FF] dark:text-teal-300 text-base font-bold flex-shrink-0 shadow-inner">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E7F3FF] to-pink-50 dark:from-teal-500/20 dark:to-pink-500/20 border border-[#0866FF]/20 dark:border-teal-400/30 flex items-center justify-center text-[#075CE5] dark:text-teal-300 text-base font-bold flex-shrink-0 shadow-inner">
                       🌊
                     </div>
                     <div className="min-w-0 space-y-1">
@@ -90,7 +90,7 @@ export const DriftMessagesModal: React.FC<DriftMessagesModalProps> = ({
                         <span className="font-black text-sm text-[#050505] dark:text-white truncate group-hover:text-[#0866FF] dark:group-hover:text-teal-300 transition">
                           {partnerHandle}
                         </span>
-                        <span className="text-[9px] font-mono text-pink-700 dark:text-pink-400 bg-pink-50 dark:bg-pink-950/60 px-1.5 py-0.5 rounded border border-pink-200 dark:border-pink-500/30 flex-shrink-0 flex items-center space-x-1">
+                        <span className="text-xs font-mono text-pink-700 dark:text-pink-400 bg-pink-50 dark:bg-pink-950/60 px-1.5 py-0.5 rounded border border-pink-200 dark:border-pink-500/30 flex-shrink-0 flex items-center space-x-1">
                           <Clock className="w-2.5 h-2.5" />
                           <span>{getTimeRemaining(thread.expires_at)}</span>
                         </span>
@@ -100,7 +100,7 @@ export const DriftMessagesModal: React.FC<DriftMessagesModalProps> = ({
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#65676B] dark:text-neutral-500 group-hover:text-[#050505] dark:group-hover:text-white group-hover:translate-x-0.5 transition flex-shrink-0 ml-2" />
+                  <ChevronRight className="w-4 h-4 text-[#65676B] dark:text-neutral-400 group-hover:text-[#050505] dark:group-hover:text-white group-hover:translate-x-0.5 transition flex-shrink-0 ml-2" />
                 </div>
               );
             })

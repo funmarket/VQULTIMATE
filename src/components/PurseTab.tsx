@@ -68,7 +68,7 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
     setTransferLoading(true);
     const recipient = await lookupUserByHandle(recipientHandle);
     if (!recipient) {
-      setTransferError(`Recipient @${recipientHandle.replace(/^@/, '')} not found in Supabase profiles.`);
+      setTransferError(`Recipient @${recipientHandle.replace(/^@/, '')} was not found.`);
       setTransferLoading(false);
       return;
     }
@@ -117,14 +117,14 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
         
         <div className="relative z-10 space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs uppercase tracking-widest text-[#0866FF] dark:text-amber-400 font-bold flex items-center space-x-1.5">
-              <Coins className="w-4 h-4 text-[#0866FF] dark:text-amber-400" />
+            <span className="text-xs uppercase tracking-widest text-[#075CE5] dark:text-amber-400 font-bold flex items-center space-x-1.5">
+              <Coins className="w-4 h-4 text-[#075CE5] dark:text-amber-400" />
               <span>VQ Genesis Wallet</span>
             </span>
-            <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-semibold ${
-              isProvisioned ? 'bg-[#E7F3FF] text-[#0866FF] border-[#0866FF]/20 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30' : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/20 dark:text-red-300 dark:border-red-500/30'
+            <span className={`text-xs px-2.5 py-0.5 rounded-full border font-semibold ${
+              isProvisioned ? 'bg-[#E7F3FF] text-[#075CE5] border-[#0866FF]/20 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30' : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/20 dark:text-red-300 dark:border-red-500/30'
             }`}>
-              {isProvisioned ? 'Supabase Verified' : 'Wallet Not Provisioned'}
+              {isProvisioned ? 'Ready' : 'Not set up yet'}
             </span>
           </div>
 
@@ -134,21 +134,21 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
               {accountBalance ?? '—'} <span className="text-lg font-normal text-[#65676B] dark:text-neutral-400">VQ</span>
             </h1>
             {!loading && !isProvisioned && (
-              <p className="text-[11px] text-red-600 dark:text-red-400 mt-1">Your balance could not be loaded. Check your connection and reopen the Purse.</p>
+              <p className="text-xs text-red-600 dark:text-red-400 mt-1">Your balance could not be loaded. Check your connection and reopen the Purse.</p>
             )}
             {lockedBalance > 0 && (
-              <p className="text-[11px] text-[#65676B] dark:text-neutral-400 mt-1">Locked (Staked/Pending): {lockedBalance} VQ</p>
+              <p className="text-xs text-[#65676B] dark:text-neutral-400 mt-1">Locked (Staked/Pending): {lockedBalance} VQ</p>
             )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 pt-2">
             <div className="rounded-2xl bg-[#F0F2F5] dark:bg-neutral-950/60 border border-[#E4E6EB] dark:border-neutral-800 p-3">
-              <span className="text-[10px] text-[#65676B] dark:text-neutral-400">Signup Reward</span>
-              <p className="text-lg font-bold text-[#0866FF] dark:text-teal-400 mt-0.5">1,000 VQ</p>
+              <span className="text-xs text-[#65676B] dark:text-neutral-400">Signup Reward</span>
+              <p className="text-lg font-bold text-[#075CE5] dark:text-teal-400 mt-0.5">1,000 VQ</p>
             </div>
             <div className="rounded-2xl bg-[#F0F2F5] dark:bg-neutral-950/60 border border-[#E4E6EB] dark:border-neutral-800 p-3">
-              <span className="text-[10px] text-[#65676B] dark:text-neutral-400">Network Tier</span>
-              <p className="text-lg font-bold text-orange-600 dark:text-orange-400 mt-0.5 uppercase">{user?.role ?? 'GUEST'}</p>
+              <span className="text-xs text-[#65676B] dark:text-neutral-400">Network Tier</span>
+              <p className="text-lg font-bold text-orange-700 dark:text-orange-400 mt-0.5 uppercase">{user?.role ?? 'GUEST'}</p>
             </div>
           </div>
         </div>
@@ -163,7 +163,7 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
           }}
           className="rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 hover:border-[#0866FF] dark:hover:border-teal-500/50 p-3.5 text-center flex flex-col items-center space-y-1.5 transition cursor-pointer group shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-lg"
         >
-          <div className="w-10 h-10 rounded-xl bg-[#E7F3FF] text-[#0866FF] border border-[#0866FF]/20 dark:bg-teal-500/20 dark:text-teal-400 dark:border-teal-500/30 flex items-center justify-center group-hover:scale-105 transition">
+          <div className="w-10 h-10 rounded-xl bg-[#E7F3FF] text-[#075CE5] border border-[#0866FF]/20 dark:bg-teal-500/20 dark:text-teal-400 dark:border-teal-500/30 flex items-center justify-center group-hover:scale-105 transition">
             <Send className="w-4 h-4" />
           </div>
           <span className="font-bold text-xs text-[#050505] dark:text-white">Send</span>
@@ -186,7 +186,7 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
           onClick={() => setIsBuyOpen(true)}
           className="rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 hover:border-[#0866FF] dark:hover:border-amber-500/50 p-3.5 text-center flex flex-col items-center space-y-1.5 transition cursor-pointer group shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-lg"
         >
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 dark:bg-amber-500/20 dark:text-amber-400 dark:border-amber-500/30 flex items-center justify-center group-hover:scale-105 transition">
+          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/20 dark:text-amber-400 dark:border-amber-500/30 flex items-center justify-center group-hover:scale-105 transition">
             <PlusCircle className="w-4 h-4" />
           </div>
           <span className="font-bold text-xs text-[#050505] dark:text-white">Buy VQ</span>
@@ -197,19 +197,19 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
       <div className="rounded-3xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-5 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-xl">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-sm text-[#050505] dark:text-white flex items-center space-x-2">
-            <TrendingUp className="w-4 h-4 text-[#0866FF] dark:text-teal-400" />
+            <TrendingUp className="w-4 h-4 text-[#075CE5] dark:text-teal-400" />
             <span>District Staking Pools</span>
           </h3>
-          <span className="text-xs font-bold text-[#65676B] dark:text-neutral-500">Backend Pending</span>
+          <span className="text-xs font-bold text-[#65676B] dark:text-neutral-400">Not available yet</span>
         </div>
         <p className="text-xs text-[#65676B] dark:text-neutral-400">
-          Staking contract execution requires deployed Supabase D06 staking RPC functions.
+          Staking is not available yet.
         </p>
         <button
           disabled
-          className="w-full py-3 rounded-2xl font-bold text-xs bg-[#EFEFEF] text-[#65676B] border border-[#DBDBDB] dark:bg-neutral-800 dark:text-neutral-500 dark:border-neutral-700 cursor-not-allowed"
+          className="w-full py-3 rounded-2xl font-bold text-xs bg-[#EFEFEF] text-[#65676B] border border-[#DBDBDB] dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700 cursor-not-allowed"
         >
-          Staking Unavailable (Backend Pending)
+          Staking Unavailable (Not available yet)
         </button>
       </div>
 
@@ -217,12 +217,12 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold text-[#050505] dark:text-white flex items-center space-x-2">
-            <Wallet className="w-4 h-4 text-[#0866FF] dark:text-orange-400" />
+            <Wallet className="w-4 h-4 text-[#075CE5] dark:text-orange-400" />
             <span>Transaction Ledger</span>
           </h3>
           <button
             onClick={() => loadWalletData()}
-            className="text-xs text-[#0866FF] dark:text-teal-400 font-semibold hover:underline cursor-pointer"
+            className="text-xs text-[#075CE5] dark:text-teal-400 font-semibold hover:underline cursor-pointer"
           >
             Refresh
           </button>
@@ -230,12 +230,12 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
 
         {loading ? (
           <div className="rounded-2xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800 p-6 text-center text-xs text-[#65676B] dark:text-neutral-400">
-            Loading ledger from Supabase...
+            Loading your history…
           </div>
         ) : historyError ? (
           <div role="alert" className="rounded-2xl bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30 p-6 text-center space-y-2">
             <h4 className="font-bold text-xs text-amber-800 dark:text-amber-300">Transaction ledger notice</h4>
-            <p className="text-[11px] text-[#262626] dark:text-neutral-300">{historyError}</p>
+            <p className="text-xs text-[#262626] dark:text-neutral-300">{historyError}</p>
           </div>
         ) : transactions.length > 0 ? (
           <div className="space-y-2">
@@ -245,16 +245,16 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
                 <div key={tx.id} className="rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-4 flex items-center justify-between shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
                   <div className="flex items-center space-x-3">
                     <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                      isCredit ? 'bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-400 dark:border-emerald-500/30' : 'bg-orange-50 text-orange-600 border border-orange-200 dark:bg-orange-500/20 dark:text-orange-400 dark:border-orange-500/30'
+                      isCredit ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-400 dark:border-emerald-500/30' : 'bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-500/20 dark:text-orange-400 dark:border-orange-500/30'
                     }`}>
                       {isCredit ? <ArrowDownLeft className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
                     </div>
                     <div>
                       <h4 className="font-bold text-xs text-[#050505] dark:text-white">{tx.description || `${tx.type} transaction`}</h4>
-                      <p className="text-[10px] text-[#65676B] dark:text-neutral-500">{new Date(tx.created_at).toLocaleString()}</p>
+                      <p className="text-xs text-[#65676B] dark:text-neutral-400">{new Date(tx.created_at).toLocaleString()}</p>
                     </div>
                   </div>
-                  <span className={`font-black text-sm tabular-nums ${isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                  <span className={`font-black text-sm tabular-nums ${isCredit ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                     {isCredit ? `+${tx.amount}` : `-${tx.amount}`} VQ
                   </span>
                 </div>
@@ -263,10 +263,10 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
           </div>
         ) : (
           <div className="rounded-2xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800/80 p-6 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
-            <Coins className="w-8 h-8 text-[#0866FF]/60 dark:text-amber-400/60 mx-auto" />
+            <Coins className="w-8 h-8 text-[#075CE5]/60 dark:text-amber-400/60 mx-auto" />
             <h4 className="font-bold text-xs text-[#050505] dark:text-white">No transactions recorded yet</h4>
-            <p className="text-[11px] text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
-              Your signup allocation and transfers will appear here once recorded in Supabase.
+            <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
+              VQ you receive or send will appear here.
             </p>
           </div>
         )}
@@ -278,10 +278,10 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
           <div className="w-full max-w-sm bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 rounded-3xl p-6 space-y-4 shadow-2xl text-[#050505] dark:text-white">
             <div className="flex items-center justify-between border-b border-[#E4E6EB] dark:border-neutral-800 pb-3">
               <h3 className="font-bold text-base flex items-center space-x-2">
-                <Send className="w-4 h-4 text-[#0866FF] dark:text-teal-400" />
+                <Send className="w-4 h-4 text-[#075CE5] dark:text-teal-400" />
                 <span>Send VQ Tokens</span>
               </h3>
-              <button onClick={() => setIsSendOpen(false)} className="p-1.5 rounded-xl bg-[#EFEFEF] text-[#65676B] hover:text-[#050505] dark:bg-neutral-800 dark:text-neutral-400 dark:hover:text-white cursor-pointer">
+              <button aria-label="Close" onClick={() => setIsSendOpen(false)} className="p-1.5 rounded-xl bg-[#EFEFEF] text-[#65676B] hover:text-[#050505] dark:bg-neutral-800 dark:text-neutral-400 dark:hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -343,7 +343,7 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
                   disabled={transferLoading}
                   className="px-5 py-2.5 rounded-xl bg-[#0866FF] text-white dark:bg-gradient-to-r dark:from-teal-500 dark:to-cyan-600 dark:text-neutral-950 font-black text-xs hover:opacity-95 transition cursor-pointer shadow-sm dark:shadow-lg disabled:opacity-50"
                 >
-                  {transferLoading ? 'Executing RPC...' : 'Transfer VQ'}
+                  {transferLoading ? 'Sending…' : 'Transfer VQ'}
                 </button>
               </div>
             </form>
@@ -357,10 +357,10 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
           <div className="w-full max-w-sm bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 rounded-3xl p-6 space-y-4 shadow-2xl text-[#050505] dark:text-white text-center">
             <div className="flex items-center justify-between border-b border-[#E4E6EB] dark:border-neutral-800 pb-3">
               <h3 className="font-bold text-base flex items-center space-x-2">
-                <QrCode className="w-4 h-4 text-[#0866FF] dark:text-purple-400" />
+                <QrCode className="w-4 h-4 text-[#075CE5] dark:text-purple-400" />
                 <span>Receive VQ</span>
               </h3>
-              <button onClick={() => setIsReceiveOpen(false)} className="p-1.5 rounded-xl bg-[#EFEFEF] text-[#65676B] hover:text-[#050505] dark:bg-neutral-800 dark:text-neutral-400 dark:hover:text-white cursor-pointer">
+              <button aria-label="Close" onClick={() => setIsReceiveOpen(false)} className="p-1.5 rounded-xl bg-[#EFEFEF] text-[#65676B] hover:text-[#050505] dark:bg-neutral-800 dark:text-neutral-400 dark:hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -372,7 +372,7 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
                 </div>
               </div>
               <p className="text-xs text-[#050505] dark:text-neutral-300 font-bold">@{user?.username || 'explorer'}</p>
-              <p className="text-[11px] text-[#65676B] dark:text-neutral-500">Show this QR or share your handle to receive instant tips & transfers.</p>
+              <p className="text-xs text-[#65676B] dark:text-neutral-400">Show this QR or share your handle to receive instant tips & transfers.</p>
             </div>
 
             <button
@@ -395,10 +395,10 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
           <div className="w-full max-w-sm bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 rounded-3xl p-6 space-y-4 shadow-2xl text-[#050505] dark:text-white">
             <div className="flex items-center justify-between border-b border-[#E4E6EB] dark:border-neutral-800 pb-3">
               <h3 className="font-bold text-base flex items-center space-x-2">
-                <PlusCircle className="w-4 h-4 text-[#0866FF] dark:text-amber-400" />
+                <PlusCircle className="w-4 h-4 text-[#075CE5] dark:text-amber-400" />
                 <span>Buy VQ Packages</span>
               </h3>
-              <button onClick={() => setIsBuyOpen(false)} className="p-1.5 rounded-xl bg-[#EFEFEF] text-[#65676B] hover:text-[#050505] dark:bg-neutral-800 dark:text-neutral-400 dark:hover:text-white cursor-pointer">
+              <button aria-label="Close" onClick={() => setIsBuyOpen(false)} className="p-1.5 rounded-xl bg-[#EFEFEF] text-[#65676B] hover:text-[#050505] dark:bg-neutral-800 dark:text-neutral-400 dark:hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>

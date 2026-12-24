@@ -52,7 +52,6 @@ async function linkedProfile(authId: string): Promise<UserProfile | null> {
     contactMethod: String(prefs?.preferred_contact_method || 'none'),
     cozyDiaryMode: Boolean(prefs?.cozy_diary_mode),
     accountType: String(row.account_type || 'vibe'),
-    vq_balance: Number(row.points || 0),
     streaks: Number(row.streaks ?? 0),
     reputation: 0,
     role: admin?.role === 'platform_admin' ? 'admin' : row.account_type === 'pro' ? 'guardian' : 'explorer',

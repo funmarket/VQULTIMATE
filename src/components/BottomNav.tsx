@@ -107,7 +107,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab, sc
               }`}
             >
               <Icon className={`w-5 h-5 mb-1 transition-transform duration-[250ms] ${isActive ? 'scale-110 text-current' : 'text-[#65676B] dark:text-neutral-400'}`} />
-              <span className={`text-[10px] font-extrabold tracking-wide uppercase ${isActive ? 'text-current' : 'text-[#65676B] dark:text-neutral-400'}`}>
+              <span className={`text-xs font-extrabold tracking-tight min-[360px]:tracking-wide uppercase ${isActive ? 'text-current' : 'text-[#65676B] dark:text-neutral-400'}`}>
                 {tab.label}
               </span>
               {isActive && tab.id !== 'share' && (

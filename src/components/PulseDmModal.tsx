@@ -83,7 +83,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
         {/* Header matching exact reference */}
         <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-[#E4E6EB] dark:border-zinc-900">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#E7F3FF] dark:bg-purple-600/20 border border-[#0866FF]/20 dark:border-purple-500/30 flex items-center justify-center text-[#0866FF] dark:text-purple-400">
+            <div className="w-10 h-10 rounded-xl bg-[#E7F3FF] dark:bg-purple-600/20 border border-[#0866FF]/20 dark:border-purple-500/30 flex items-center justify-center text-[#075CE5] dark:text-purple-400">
               <MessageSquare className="w-5 h-5" />
             </div>
             <div>
@@ -96,7 +96,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
             </div>
           </div>
 
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="w-9 h-9 rounded-full bg-[#EFEFEF] dark:bg-zinc-900 hover:bg-[#E4E6EB] dark:hover:bg-zinc-800 flex items-center justify-center text-[#65676B] dark:text-zinc-400 hover:text-[#050505] dark:hover:text-white transition-colors cursor-pointer border border-[#DBDBDB] dark:border-zinc-800"
           >
@@ -137,7 +137,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
           {activeTab === 'privacy' ? (
             <div className="space-y-4 py-2 text-[#262626] dark:text-zinc-300">
               <div className="bg-[#F0F2F5] dark:bg-zinc-900/50 border border-[#DBDBDB] dark:border-zinc-800/80 rounded-2xl p-4 space-y-2">
-                <div className="flex items-center gap-2 text-[#0866FF] dark:text-purple-400 font-bold text-sm">
+                <div className="flex items-center gap-2 text-[#075CE5] dark:text-purple-400 font-bold text-sm">
                   <ShieldCheck className="w-4 h-4" />
                   <span>Who can read your messages</span>
                 </div>
@@ -157,7 +157,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
               <div className="flex items-center justify-between pb-2 border-b border-[#E4E6EB] dark:border-zinc-900">
                 <button
                   onClick={() => setSelectedRecipient(null)}
-                  className="flex items-center gap-1.5 text-xs text-[#0866FF] dark:text-purple-400 hover:text-[#075CE5] dark:hover:text-purple-300 font-bold cursor-pointer"
+                  className="flex items-center gap-1.5 text-xs text-[#075CE5] dark:text-purple-400 hover:text-[#075CE5] dark:hover:text-purple-300 font-bold cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Back to Feed</span>
@@ -186,7 +186,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
                         >
                           {m.content}
                         </div>
-                        <span className="text-[9px] text-[#65676B] dark:text-zinc-500 font-mono mt-1 px-1">
+                        <span className="text-xs text-[#65676B] dark:text-zinc-400 font-mono mt-1 px-1">
                           {formatTime(m.created_at)}
                         </span>
                       </div>
@@ -201,9 +201,9 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
                   placeholder="Write a message"
                   value={replyContent}
                   onChange={(e) => setReplyContent(e.target.value)}
-                  className="flex-1 bg-[#F0F2F5] dark:bg-zinc-900 border border-[#DBDBDB] dark:border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-zinc-500 outline-none focus:border-[#0866FF] dark:focus:border-purple-500"
+                  className="min-w-0 flex-1 bg-[#F0F2F5] dark:bg-zinc-900 border border-[#DBDBDB] dark:border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-zinc-500 outline-none focus:border-[#0866FF] dark:focus:border-purple-500"
                 />
-                <button
+                <button aria-label="Send"
                   type="submit"
                   disabled={sending || !replyContent.trim()}
                   className="bg-[#0866FF] hover:bg-[#075CE5] dark:bg-purple-600 dark:hover:bg-purple-500 disabled:opacity-50 text-white px-4 rounded-xl text-xs font-bold flex items-center justify-center transition-colors cursor-pointer"
@@ -213,14 +213,14 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
               </form>
             </div>
           ) : loading ? (
-            <div className="py-12 text-center text-xs font-mono text-[#65676B] dark:text-zinc-500 animate-pulse">
+            <div className="py-12 text-center text-xs font-mono text-[#65676B] dark:text-zinc-400 animate-pulse">
               Loading messages...
             </div>
           ) : messages.length === 0 ? (
             <div className="py-12 text-center space-y-2">
-              <MessageSquare className="w-8 h-8 text-[#65676B] dark:text-zinc-600 mx-auto" />
+              <MessageSquare className="w-8 h-8 text-[#65676B] dark:text-zinc-400 mx-auto" />
               <p className="text-sm font-bold text-[#050505] dark:text-zinc-300">No Direct Messages</p>
-              <p className="text-xs text-[#65676B] dark:text-zinc-500">Conversations from matched guardians and voyagers will appear here.</p>
+              <p className="text-xs text-[#65676B] dark:text-zinc-400">Conversations from matched guardians and voyagers will appear here.</p>
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -235,7 +235,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
                     onClick={() => setSelectedRecipient(partner)}
                     className="bg-[#F0F2F5] dark:bg-zinc-900/60 hover:bg-[#E4E6EB] dark:hover:bg-zinc-900 border border-[#DBDBDB] dark:border-zinc-900 hover:border-[#0866FF]/40 dark:hover:border-purple-500/30 rounded-2xl p-3.5 flex items-start gap-3.5 transition-all cursor-pointer group"
                   >
-                    <div className="w-10 h-10 rounded-xl bg-[#E7F3FF] dark:bg-purple-950 border border-[#0866FF]/20 dark:border-purple-500/30 flex items-center justify-center text-[#0866FF] dark:text-purple-300 font-mono font-bold text-xs shrink-0 group-hover:scale-105 transition-transform">
+                    <div className="w-10 h-10 rounded-xl bg-[#E7F3FF] dark:bg-purple-950 border border-[#0866FF]/20 dark:border-purple-500/30 flex items-center justify-center text-[#075CE5] dark:text-purple-300 font-mono font-bold text-xs shrink-0 group-hover:scale-105 transition-transform">
                       {initials}
                     </div>
 
@@ -244,7 +244,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
                         <span className="text-[13px] font-bold text-[#050505] dark:text-white font-mono tracking-wide truncate">
                           {displayName}
                         </span>
-                        <span className="text-[10px] font-mono text-[#65676B] dark:text-zinc-500 shrink-0">
+                        <span className="text-xs font-mono text-[#65676B] dark:text-zinc-400 shrink-0">
                           {formatTime(msg.created_at)}
                         </span>
                       </div>
@@ -261,8 +261,8 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
 
         {/* Footer info */}
         <div className="px-6 py-3 border-t border-[#E4E6EB] dark:border-zinc-900 bg-[#FAFAFA] dark:bg-zinc-950 text-center">
-          <span className="text-[10px] font-mono text-[#65676B] dark:text-zinc-600 uppercase tracking-wider">
-            VQULTIMATE Secure Encrypted Node • D14 Messaging
+          <span className="text-xs font-mono text-[#65676B] dark:text-zinc-400 uppercase tracking-wider">
+            Private messages
           </span>
         </div>
       </motion.div>

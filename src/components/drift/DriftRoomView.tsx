@@ -350,7 +350,7 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
             ))
           ) : (
             <div className="py-20 text-center space-y-3">
-              <div className="w-12 h-12 rounded-full bg-[#E7F3FF] dark:bg-teal-500/20 border border-[#0866FF]/30 dark:border-teal-400/40 flex items-center justify-center text-[#0866FF] dark:text-teal-300 text-xl mx-auto shadow-lg">
+              <div className="w-12 h-12 rounded-full bg-[#E7F3FF] dark:bg-teal-500/20 border border-[#0866FF]/30 dark:border-teal-400/40 flex items-center justify-center text-[#075CE5] dark:text-teal-300 text-xl mx-auto shadow-lg">
                 🌊
               </div>
               <h4 className="font-black text-sm text-[#050505] dark:text-white">Quiet Current in {room.name}</h4>

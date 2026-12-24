@@ -62,7 +62,7 @@ export const DriftEmojiPicker: React.FC<DriftEmojiPickerProps> = ({
       {/* Telegram-style top Search & Close */}
       <div className="p-3 border-b border-[#E4E6EB] dark:border-neutral-800/80 flex items-center space-x-2">
         <div className="relative flex-1">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#65676B] dark:text-neutral-500" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#65676B] dark:text-neutral-400" />
           <input
             type="text"
             value={searchQuery}
@@ -71,15 +71,15 @@ export const DriftEmojiPicker: React.FC<DriftEmojiPickerProps> = ({
             className="w-full bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl pl-8 pr-3 py-1.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
           />
           {searchQuery && (
-            <button
+            <button aria-label="Close"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-2 text-[#65676B] dark:text-neutral-500 hover:text-[#050505] dark:hover:text-white"
+              className="absolute right-2.5 top-2 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white"
             >
               <X className="w-3 h-3" />
             </button>
           )}
         </div>
-        <button
+        <button aria-label="Close"
           onClick={onClose}
           className="p-1.5 rounded-xl bg-[#EFEFEF] hover:bg-[#E4E6EB] dark:bg-neutral-800 dark:hover:bg-neutral-700 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white cursor-pointer"
         >
@@ -99,8 +99,8 @@ export const DriftEmojiPicker: React.FC<DriftEmojiPickerProps> = ({
                 onClick={() => setActiveCategory(cat.id)}
                 className={`p-2 rounded-xl transition flex flex-col items-center cursor-pointer ${
                   isActive
-                    ? 'bg-[#E7F3FF] text-[#0866FF] dark:bg-neutral-800 dark:text-white shadow-inner scale-105'
-                    : 'text-[#65676B] dark:text-neutral-500 hover:text-[#050505] dark:hover:text-neutral-300'
+                    ? 'bg-[#E7F3FF] text-[#075CE5] dark:bg-neutral-800 dark:text-white shadow-inner scale-105'
+                    : 'text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-neutral-300'
                 }`}
                 title={cat.label}
               >
@@ -146,17 +146,17 @@ export const DriftEmojiPicker: React.FC<DriftEmojiPickerProps> = ({
             >
               {hoveredEmoji.character}
             </span>
-            <span className="text-[11px] font-bold text-[#050505] dark:text-neutral-300 truncate max-w-[170px]">
+            <span className="text-xs font-bold text-[#050505] dark:text-neutral-300 truncate max-w-[170px]">
               {hoveredEmoji.name}
             </span>
           </div>
         ) : (
-          <span className="text-[10px] text-[#65676B] dark:text-neutral-500 tracking-wide uppercase font-semibold truncate">
+          <span className="text-xs text-[#65676B] dark:text-neutral-400 tracking-wide uppercase font-semibold truncate">
             {activeCategory === 'animated' ? '⚡ Tap animated emoji to send' : 'Telegram Emoji Vault'}
           </span>
         )}
 
-        <span className="text-[9px] px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30 font-bold flex-shrink-0">
+        <span className="text-xs px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30 font-bold flex-shrink-0">
           Drift_emoji
         </span>
       </div>

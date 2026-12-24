@@ -1,3 +1,4 @@
+import { Avatar } from '../Avatar';
 import React from 'react';
 import { MessageCircle, Users } from 'lucide-react';
 import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_users';
@@ -26,7 +27,7 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
 
     const authCheck = await checkDmAuthorization(user.id, targetUser.id);
     if (!authCheck.authorized) {
-      setDmAuthError(authCheck.reason || 'D14 1:1 DMs require an accepted D17 confirmed Vibe.');
+      setDmAuthError(authCheck.reason || 'You can message each other once a request is accepted.');
       setActiveChatUser(targetUser);
       setChatMessages([]);
       return;
@@ -44,12 +45,12 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
         <div className="space-y-4">
           <div className="rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-4 flex items-center justify-between shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
             <div className="space-y-0.5">
-              <h3 className="font-bold text-xs text-[#0866FF] dark:text-teal-400 uppercase tracking-wider">CONFIRMED VIBES SQUAD (D17)</h3>
-              <p className="text-[11px] text-[#65676B] dark:text-neutral-400">
-                Only confirmed mutual Vibes unlock ordinary 1:1 personal messaging (SOC-002).
+              <h3 className="font-bold text-xs text-[#075CE5] dark:text-teal-400 uppercase tracking-wider">CONFIRMED VIBES</h3>
+              <p className="text-xs text-[#65676B] dark:text-neutral-400">
+                You can send private messages to the people here.
               </p>
             </div>
-            <span className="text-xs px-2.5 py-1 rounded-full bg-[#E7F3FF] text-[#0866FF] border border-[#0866FF]/20 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30 font-bold whitespace-nowrap">
+            <span className="text-xs px-2.5 py-1 rounded-full bg-[#E7F3FF] text-[#075CE5] border border-[#0866FF]/20 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30 font-bold whitespace-nowrap">
               {confirmedVibes.length} Confirmed
             </span>
           </div>
@@ -62,7 +63,7 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
                   id: partnerId,
                   name: v.partner_profile?.full_name || 'Matched Explorer',
                   handle: v.partner_profile?.username || 'explorer',
-                  avatar: (v.partner_profile?.avatar_url && v.partner_profile.avatar_url.trim() !== '') ? v.partner_profile.avatar_url : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'
+                  avatar: v.partner_profile?.avatar_url ?? ''
                 };
                 return (
                   <div key={v.id} className="rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-4 flex items-center justify-between shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
@@ -73,15 +74,15 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
                       }}
                       className="flex items-center space-x-3 cursor-pointer group"
                     >
-                      <img src={partnerProfile.avatar} alt={partnerProfile.name} className="w-12 h-12 rounded-full object-cover border border-[#DBDBDB] dark:border-teal-500/40 group-hover:border-[#0866FF] dark:group-hover:border-teal-400 transition" />
+                      <Avatar src={partnerProfile.avatar} alt={partnerProfile.name} className="w-12 h-12 rounded-full object-cover border border-[#DBDBDB] dark:border-teal-500/40 group-hover:border-[#0866FF] dark:group-hover:border-teal-400 transition" />
                       <div>
                         <h4 className="font-bold text-sm text-[#050505] dark:text-white group-hover:text-[#0866FF] dark:group-hover:text-teal-400 transition">{partnerProfile.name}</h4>
                         <p className="text-xs text-[#65676B] dark:text-neutral-400">@{partnerProfile.handle}</p>
-                        <span className="text-[10px] text-amber-600 dark:text-amber-300 font-medium">⚡ Cultural Explorer • Unlocked</span>
+                        <span className="text-xs text-amber-700 dark:text-amber-300 font-medium">⚡ Cultural Explorer • Unlocked</span>
                       </div>
                     </div>
                     <div className="flex flex-col items-end space-y-2">
-                      <span className="text-[10px] font-bold text-[#0866FF] bg-[#E7F3FF] border-[#0866FF]/20 dark:text-teal-400 dark:bg-teal-500/10 px-2 py-0.5 rounded border dark:border-teal-500/20">
+                      <span className="text-xs font-bold text-[#075CE5] bg-[#E7F3FF] border-[#0866FF]/20 dark:text-teal-400 dark:bg-teal-500/10 px-2 py-0.5 rounded border dark:border-teal-500/20">
                         ✨ {v.vibe_score || 95}% Vibe
                       </span>
                       <button
@@ -98,10 +99,10 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
             </div>
           ) : (
             <div className="rounded-2xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800 p-8 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
-              <Users className="w-8 h-8 text-[#0866FF]/60 dark:text-teal-400/60 mx-auto" />
+              <Users className="w-8 h-8 text-[#075CE5]/60 dark:text-teal-400/60 mx-auto" />
               <h4 className="font-bold text-xs text-[#050505] dark:text-white">No confirmed mutual vibes yet</h4>
-              <p className="text-[11px] text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
-                Send PULLs to explorers in your sector. Once they accept, your mutual vibe unlocks direct 1:1 DMs (SOC-002).
+              <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
+                Send a request to someone nearby. Once they accept, you can message each other.
               </p>
             </div>
           )}

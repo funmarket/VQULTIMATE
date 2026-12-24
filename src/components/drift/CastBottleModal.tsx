@@ -131,23 +131,23 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#E4E6EB] dark:border-neutral-800 pb-3">
           <div className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-xl bg-pink-50 dark:bg-pink-500/20 text-pink-600 dark:text-pink-400 flex items-center justify-center border border-pink-200 dark:border-pink-500/30">
+            <div className="w-9 h-9 rounded-xl bg-pink-50 dark:bg-pink-500/20 text-pink-700 dark:text-pink-400 flex items-center justify-center border border-pink-200 dark:border-pink-500/30">
               <Wine className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="font-bold text-base text-[#050505] dark:text-white font-serif">Message in a Bottle</h3>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-pink-50 dark:bg-pink-900/60 text-pink-700 dark:text-pink-300 font-bold border border-pink-200 dark:border-pink-500/40">
+                <span className="text-xs px-1.5 py-0.5 rounded bg-pink-50 dark:bg-pink-900/60 text-pink-700 dark:text-pink-300 font-bold border border-pink-200 dark:border-pink-500/40">
                   12h Float
                 </span>
               </div>
-              <p className="text-[10px] text-[#0866FF] dark:text-teal-400 flex items-center space-x-1 mt-0.5">
-                <Globe className="w-3 h-3 text-[#0866FF] dark:text-cyan-400" />
+              <p className="text-xs text-[#075CE5] dark:text-teal-400 flex items-center space-x-1 mt-0.5">
+                <Globe className="w-3 h-3 text-[#075CE5] dark:text-cyan-400" />
                 <span>Global Currents • Visible Across All 12 Rooms</span>
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-1.5 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white cursor-pointer transition"
           >
@@ -193,7 +193,7 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
             <div className="space-y-2">
               <div className="flex justify-between items-center text-xs">
                 <span className="text-[#65676B] dark:text-neutral-400">Anonymous message:</span>
-                <span className={`text-[11px] font-mono ${bottleContent.length > 220 ? 'text-rose-600 dark:text-rose-400' : 'text-[#65676B] dark:text-neutral-500'}`}>
+                <span className={`text-xs font-mono ${bottleContent.length > 220 ? 'text-rose-600 dark:text-rose-400' : 'text-[#65676B] dark:text-neutral-400'}`}>
                   {bottleContent.length} / 240
                 </span>
               </div>
@@ -207,15 +207,15 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
               />
             </div>
 
-            <div className="rounded-2xl bg-[#FAFAFA] dark:bg-neutral-950/60 p-3 border border-[#E4E6EB] dark:border-neutral-800 text-[11px] text-[#65676B] dark:text-neutral-400 space-y-1.5">
-              <p className="flex items-center space-x-1.5 text-pink-600 dark:text-pink-300 font-bold">
+            <div className="rounded-2xl bg-[#FAFAFA] dark:bg-neutral-950/60 p-3 border border-[#E4E6EB] dark:border-neutral-800 text-xs text-[#65676B] dark:text-neutral-400 space-y-1.5">
+              <p className="flex items-center space-x-1.5 text-pink-700 dark:text-pink-300 font-bold">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Global Ocean Physics</span>
               </p>
               <p className="leading-relaxed">
-                Your bottle is cast from <span className="text-pink-600 dark:text-pink-300 font-semibold">{room.name}</span> and drifts across <span className="text-[#0866FF] dark:text-teal-300 font-semibold">all 12 wavelength rooms</span> simultaneously for <span className="text-amber-700 dark:text-amber-300 font-bold">12 hours</span>.
+                Your bottle is cast from <span className="text-pink-700 dark:text-pink-300 font-semibold">{room.name}</span> and drifts across <span className="text-[#075CE5] dark:text-teal-300 font-semibold">all 12 wavelength rooms</span> simultaneously for <span className="text-amber-700 dark:text-amber-300 font-bold">12 hours</span>.
               </p>
-              <p className="text-[10px] text-[#65676B] dark:text-neutral-500 leading-relaxed">
+              <p className="text-xs text-[#65676B] dark:text-neutral-400 leading-relaxed">
                 The first voyager who picks it up initiates a 1:1 anonymous conversation with you, and the bottle immediately vanishes from all rooms.
               </p>
             </div>
@@ -240,13 +240,13 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
                 >
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center space-x-2">
-                      <span className="font-bold text-pink-600 dark:text-pink-400">{b.sender_alias_handle}</span>
-                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#EFEFEF] dark:bg-neutral-800 text-[#262626] dark:text-neutral-300 border border-[#DBDBDB] dark:border-neutral-700">
+                      <span className="font-bold text-pink-700 dark:text-pink-400">{b.sender_alias_handle}</span>
+                      <span className="text-xs px-1.5 py-0.2 rounded bg-[#EFEFEF] dark:bg-neutral-800 text-[#262626] dark:text-neutral-300 border border-[#DBDBDB] dark:border-neutral-700">
                         {getOriginRoomName(b.room_id)}
                       </span>
                     </div>
-                    <span className="text-[10px] text-amber-700 dark:text-amber-400/90 font-mono flex items-center space-x-1">
-                      <Clock className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                    <span className="text-xs text-amber-700 dark:text-amber-400/90 font-mono flex items-center space-x-1">
+                      <Clock className="w-3 h-3 text-amber-700 dark:text-amber-400" />
                       <span>{getTimeRemaining(b.expires_at)}</span>
                     </span>
                   </div>
@@ -256,12 +256,12 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
                   </p>
 
                   <div className="pt-2 border-t border-[#E4E6EB] dark:border-neutral-800/80 flex items-center justify-between">
-                    <span className="text-[10px] text-[#0866FF] dark:text-teal-400 flex items-center space-x-1">
+                    <span className="text-xs text-[#075CE5] dark:text-teal-400 flex items-center space-x-1">
                       <Waves className="w-3 h-3" />
                       <span>Floating in Global Drift</span>
                     </span>
                     {b.sender_user_id === currentUserId ? (
-                      <span className="text-[10px] text-[#65676B] dark:text-neutral-500 italic px-2 py-1 rounded bg-[#EFEFEF] dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800">
+                      <span className="text-xs text-[#65676B] dark:text-neutral-400 italic px-2 py-1 rounded bg-[#EFEFEF] dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800">
                         Your bottle
                       </span>
                     ) : (
@@ -278,10 +278,10 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
                 </div>
               ))
             ) : (
-              <div className="py-12 text-center text-xs text-[#65676B] dark:text-neutral-500 space-y-2">
+              <div className="py-12 text-center text-xs text-[#65676B] dark:text-neutral-400 space-y-2">
                 <Wine className="w-8 h-8 text-pink-500/50 dark:text-pink-400/40 mx-auto" />
                 <p>No bottles currently floating in the digital sea.</p>
-                <p className="text-[11px] text-[#65676B] dark:text-neutral-600">Be the first to cast a 12-hour bottle across all 12 rooms!</p>
+                <p className="text-xs text-[#65676B] dark:text-neutral-400">Be the first to cast a 12-hour bottle across all 12 rooms!</p>
               </div>
             )}
           </div>

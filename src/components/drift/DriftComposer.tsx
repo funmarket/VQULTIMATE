@@ -55,10 +55,10 @@ export const DriftComposer: React.FC<DriftComposerProps> = ({
       {replyingTo && (
         <div className="flex items-center justify-between bg-[#F0F2F5] dark:bg-neutral-950 p-2 rounded-xl border border-[#DBDBDB] dark:border-neutral-800 text-xs">
           <div className="flex items-center space-x-1.5 truncate">
-            <span className="font-bold text-[#0866FF] dark:text-teal-400">Replying to {replyingTo.alias_handle}:</span>
+            <span className="font-bold text-[#075CE5] dark:text-teal-400">Replying to {replyingTo.alias_handle}:</span>
             <span className="text-[#65676B] dark:text-neutral-400 truncate">&ldquo;{replyingTo.content}&rdquo;</span>
           </div>
-          <button
+          <button aria-label="Close"
             onClick={onCancelReply}
             className="p-1 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white cursor-pointer"
           >
@@ -87,7 +87,7 @@ export const DriftComposer: React.FC<DriftComposerProps> = ({
       {/* Main Composer input row */}
       <form onSubmit={onSendMessage} className="flex items-center space-x-2">
         {/* Expand `+` button */}
-        <button
+        <button aria-label="Add"
           type="button"
           onClick={() => setToolbarExpanded(!toolbarExpanded)}
           className={`p-2.5 rounded-full border transition cursor-pointer ${
@@ -105,7 +105,7 @@ export const DriftComposer: React.FC<DriftComposerProps> = ({
           value={inputText}
           onChange={(e) => onChangeInputText(e.target.value)}
           placeholder="Message anonymously..."
-          className="flex-1 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-2xl px-4 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
+          className="min-w-0 flex-1 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-2xl px-4 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
         />
 
         {/* Emoji button (Telegram Picker) */}
@@ -140,7 +140,7 @@ export const DriftComposer: React.FC<DriftComposerProps> = ({
         </button>
 
         {/* Send Arrow Button */}
-        <button
+        <button aria-label="Send"
           type="submit"
           disabled={!inputText.trim() || uploading}
           className="p-2.5 rounded-full bg-[#0866FF] hover:bg-[#075CE5] dark:bg-gradient-to-r dark:from-purple-500 dark:to-pink-500 text-white shadow-lg shadow-[#0866FF]/20 dark:shadow-pink-500/20 hover:opacity-95 transition disabled:opacity-40 cursor-pointer"
@@ -159,7 +159,7 @@ export const DriftComposer: React.FC<DriftComposerProps> = ({
               className="flex items-center space-x-1 hover:text-amber-600 dark:hover:text-amber-300 transition cursor-pointer"
             >
               <Smile className="w-4 h-4 text-amber-500 dark:text-amber-400" />
-              <span className="text-[11px]">Emoji</span>
+              <span className="text-xs">Emoji</span>
             </button>
 
             <button
@@ -169,7 +169,7 @@ export const DriftComposer: React.FC<DriftComposerProps> = ({
               className="flex items-center space-x-1 hover:text-[#0866FF] dark:hover:text-teal-400 transition cursor-pointer"
             >
               <ImageIcon className="w-4 h-4" />
-              <span className="text-[11px]">Photo</span>
+              <span className="text-xs">Photo</span>
             </button>
 
             <button
@@ -179,7 +179,7 @@ export const DriftComposer: React.FC<DriftComposerProps> = ({
               className="flex items-center space-x-1 hover:text-[#0866FF] dark:hover:text-teal-400 transition cursor-pointer"
             >
               <Camera className="w-4 h-4" />
-              <span className="text-[11px]">Camera</span>
+              <span className="text-xs">Camera</span>
             </button>
 
             <button
@@ -188,16 +188,16 @@ export const DriftComposer: React.FC<DriftComposerProps> = ({
               className="flex items-center space-x-1 hover:text-[#0866FF] dark:hover:text-teal-400 transition cursor-pointer"
             >
               <Mic className="w-4 h-4" />
-              <span className="text-[11px]">Voice</span>
+              <span className="text-xs">Voice</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenBottleModal}
-              className="flex items-center space-x-1 text-pink-600 dark:text-pink-400 hover:text-pink-500 dark:hover:text-pink-300 font-bold transition cursor-pointer"
+              className="flex items-center space-x-1 text-pink-700 dark:text-pink-400 hover:text-pink-500 dark:hover:text-pink-300 font-bold transition cursor-pointer"
             >
               <Wine className="w-4 h-4" />
-              <span className="text-[11px]">Cast a Drift</span>
+              <span className="text-xs">Cast a Drift</span>
             </button>
           </div>
 
@@ -205,9 +205,9 @@ export const DriftComposer: React.FC<DriftComposerProps> = ({
           <button
             type="button"
             onClick={onRevealVibeHandle}
-            className="px-3 py-1.5 rounded-xl bg-[#E7F3FF] hover:bg-[#DCEBFF] dark:bg-gradient-to-r dark:from-purple-900 dark:to-indigo-900 border border-[#0866FF]/30 dark:border-purple-500/40 text-[#0866FF] dark:text-amber-300 font-bold text-[11px] shadow flex items-center space-x-1.5 cursor-pointer dark:hover:border-amber-400/60 ml-auto transition"
+            className="px-3 py-1.5 rounded-xl bg-[#E7F3FF] hover:bg-[#DCEBFF] dark:bg-gradient-to-r dark:from-purple-900 dark:to-indigo-900 border border-[#0866FF]/30 dark:border-purple-500/40 text-[#075CE5] dark:text-amber-300 font-bold text-xs shadow flex items-center space-x-1.5 cursor-pointer dark:hover:border-amber-400/60 ml-auto transition"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#0866FF] dark:text-amber-400" />
+            <Sparkles className="w-3.5 h-3.5 text-[#075CE5] dark:text-amber-400" />
             <span>Reveal Vibe Handle</span>
           </button>
         </div>

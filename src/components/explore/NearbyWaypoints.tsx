@@ -26,11 +26,11 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold flex items-center space-x-2 text-[#050505] dark:text-white">
-            <Flame className="w-4 h-4 text-[#0866FF] dark:text-orange-400" />
+            <Flame className="w-4 h-4 text-[#075CE5] dark:text-orange-400" />
             <span>Nearby Vibe Waypoints ({places.length})</span>
           </h3>
           {locationState.coords && (
-            <span className="text-[11px] text-[#0866FF] dark:text-teal-400 font-mono">
+            <span className="text-xs text-[#075CE5] dark:text-teal-400 font-mono">
               Nearest first
             </span>
           )}
@@ -58,13 +58,13 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
                     {/* TOP: Badges & Full-width Title */}
                     <div className="space-y-2">
                       <div className="flex items-center space-x-2 flex-wrap gap-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-500/30 px-2.5 py-0.5 rounded">
+                        <span className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-500/30 px-2.5 py-0.5 rounded">
                           {place.category || 'SPOTS'}
                         </span>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-500/40 px-2.5 py-0.5 rounded">
+                        <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-500/40 px-2.5 py-0.5 rounded">
                           {tier}
                         </span>
-                        <span className="text-[10px] font-bold text-[#0866FF] dark:text-purple-300 bg-[#E7F3FF] dark:bg-purple-950/60 border border-[#0866FF]/20 dark:border-purple-500/30 px-2.5 py-0.5 rounded flex items-center space-x-1">
+                        <span className="text-xs font-bold text-[#075CE5] dark:text-purple-300 bg-[#E7F3FF] dark:bg-purple-950/60 border border-[#0866FF]/20 dark:border-purple-500/30 px-2.5 py-0.5 rounded flex items-center space-x-1">
                           <span>✨</span>
                           <span>{matchScore}% MATCH</span>
                         </span>
@@ -91,20 +91,20 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
 
                     {/* BELOW PHOTO: Address */}
                     <div className="text-xs text-[#262626] dark:text-neutral-300 flex items-center space-x-1.5">
-                      <MapPin className="w-4 h-4 text-[#0866FF] dark:text-orange-400 flex-shrink-0" />
+                      <MapPin className="w-4 h-4 text-[#075CE5] dark:text-orange-400 flex-shrink-0" />
                       <span>{place.address}</span>
                     </div>
 
                     {/* BOTTOM: Distance, visits & reward actions */}
                     <div className="pt-3 border-t border-[#E4E6EB] dark:border-neutral-800/80 flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[#0866FF] dark:text-teal-300">
+                      <span className="font-semibold text-[#075CE5] dark:text-teal-300">
                         {place.distance_km !== undefined ? `${place.distance_km} km` : 'Nearby'}
                         {googleReviewsCount !== undefined ? ` • ${googleReviewsCount} reviews` : ''}
                         {appCheckinsCount !== undefined ? ` • ${appCheckinsCount} check-ins` : ''}
                       </span>
                       <div className="flex items-center space-x-2">
                         <span className="px-3.5 py-2 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800/80 text-[#65676B] dark:text-neutral-400 border border-[#DBDBDB] dark:border-neutral-700/60 text-xs font-bold flex items-center space-x-1 shadow-xs dark:shadow">
-                          <span className="text-[10px]">🔒</span>
+                          <span className="text-xs">🔒</span>
                           <span>Locked</span>
                         </span>
                         {isPromoted && vqReward ? (
@@ -129,16 +129,16 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
               <button
                 type="button"
                 onClick={() => setVisibleWaypointsCount((prev) => Math.min(places.length, prev + 3))}
-                className="w-full py-3.5 rounded-2xl bg-white dark:bg-neutral-900 hover:bg-[#EFEFEF] dark:hover:bg-neutral-800 border border-[#DBDBDB] dark:border-neutral-700/60 text-[#0866FF] dark:text-teal-300 hover:text-[#050505] dark:hover:text-white font-bold text-xs tracking-wider transition cursor-pointer shadow-sm dark:shadow-lg flex items-center justify-center space-x-2"
+                className="w-full py-3.5 rounded-2xl bg-white dark:bg-neutral-900 hover:bg-[#EFEFEF] dark:hover:bg-neutral-800 border border-[#DBDBDB] dark:border-neutral-700/60 text-[#075CE5] dark:text-teal-300 hover:text-[#050505] dark:hover:text-white font-bold text-xs tracking-wider transition cursor-pointer shadow-sm dark:shadow-lg flex items-center justify-center space-x-2"
               >
                 <span>Load More</span>
-                <span className="text-[10px] text-[#65676B] dark:text-neutral-400">({places.length - visibleWaypointsCount} remaining)</span>
+                <span className="text-xs text-[#65676B] dark:text-neutral-400">({places.length - visibleWaypointsCount} remaining)</span>
               </button>
             )}
           </div>
         ) : (
           <div className="rounded-2xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800/80 p-6 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
-            <Compass className="w-8 h-8 text-[#0866FF]/60 dark:text-orange-400/60 mx-auto" />
+            <Compass className="w-8 h-8 text-[#075CE5]/60 dark:text-orange-400/60 mx-auto" />
             <h4 className="font-bold text-sm text-[#050505] dark:text-white">No cultural waypoints available</h4>
             <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-sm mx-auto">
               {locationState.coords

@@ -1,3 +1,4 @@
+import { Avatar } from '../Avatar';
 import React from 'react';
 import { Check, Users } from 'lucide-react';
 import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_users';
@@ -43,8 +44,8 @@ export function PullsPanel({ user, setPendingPulls, setConfirmedVibes, showToast
         <div className="space-y-4">
           <div className="rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-4 flex items-center justify-between shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
             <div className="space-y-0.5">
-              <h3 className="font-bold text-xs text-amber-600 dark:text-amber-400 uppercase tracking-wider">CONNECTION PULLS (D17 INBOUND)</h3>
-              <p className="text-[11px] text-[#65676B] dark:text-neutral-400">
+              <h3 className="font-bold text-xs text-amber-700 dark:text-amber-400 uppercase tracking-wider">REQUESTS FOR YOU</h3>
+              <p className="text-xs text-[#65676B] dark:text-neutral-400">
                 Explorers inviting you into their Vibe squad. Accept establishes a confirmed Vibe and unlocks 1:1 personal DMs.
               </p>
             </div>
@@ -59,9 +60,9 @@ export function PullsPanel({ user, setPendingPulls, setConfirmedVibes, showToast
                 const sender = p.sender_profile || {
                   username: 'explorer',
                   full_name: 'District Voyager',
-                  avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80'
+                  avatar_url: ''
                 };
-                const senderAvatar = (sender.avatar_url && sender.avatar_url.trim() !== '') ? sender.avatar_url : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80';
+                const senderAvatar = sender.avatar_url;
                 return (
                   <div key={p.id} className="rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-4 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
                     <div className="flex items-center justify-between">
@@ -72,13 +73,13 @@ export function PullsPanel({ user, setPendingPulls, setConfirmedVibes, showToast
                         }}
                         className="flex items-center space-x-3 cursor-pointer group"
                       >
-                        <img src={senderAvatar} alt={sender.full_name} className="w-12 h-12 rounded-full object-cover border border-[#DBDBDB] dark:border-amber-500/40 group-hover:border-[#0866FF] dark:group-hover:border-teal-400 transition" />
+                        <Avatar src={senderAvatar} alt={sender.full_name} className="w-12 h-12 rounded-full object-cover border border-[#DBDBDB] dark:border-amber-500/40 group-hover:border-[#0866FF] dark:group-hover:border-teal-400 transition" />
                         <div>
                           <h4 className="font-bold text-sm text-[#050505] dark:text-white group-hover:text-[#0866FF] dark:group-hover:text-teal-400 transition">{sender.full_name}</h4>
                           <p className="text-xs text-[#65676B] dark:text-neutral-400">@{sender.username}</p>
                         </div>
                       </div>
-                      <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-400 dark:bg-amber-500/10 px-2.5 py-1 rounded-full border dark:border-amber-500/30">
+                      <span className="text-xs font-bold text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-400 dark:bg-amber-500/10 px-2.5 py-1 rounded-full border dark:border-amber-500/30">
                         ✨ Pending Pull
                       </span>
                     </div>
@@ -110,7 +111,7 @@ export function PullsPanel({ user, setPendingPulls, setConfirmedVibes, showToast
             <div className="rounded-2xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800 p-8 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
               <Users className="w-8 h-8 text-amber-500/60 dark:text-amber-400/60 mx-auto" />
               <h4 className="font-bold text-xs text-[#050505] dark:text-white">No pending connection pulls</h4>
-              <p className="text-[11px] text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
+              <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
                 All connection invites reviewed. Browse district profiles to send outbound Vibe pulls.
               </p>
             </div>

@@ -115,7 +115,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({ user, onClos
             </div>
             <h3 className="font-black text-lg tracking-wide text-[#050505] dark:text-white">Create Event & Flash Promotion</h3>
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-[#050505] dark:text-neutral-400 hover:bg-[#E4E6EB] dark:hover:text-white cursor-pointer">
+          <button aria-label="Close" onClick={onClose} className="p-2 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-[#050505] dark:text-neutral-400 hover:bg-[#E4E6EB] dark:hover:text-white cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -210,12 +210,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({ user, onClos
           {/* ACME V8: Explicit Flash Alert Promotion Option for organizers */}
           <div className="rounded-2xl border border-[#0866FF]/25 dark:border-fuchsia-500/40 bg-[#E7F3FF]/60 dark:bg-purple-950/20 p-3.5 flex items-center justify-between">
             <div className="flex items-center space-x-2.5">
-              <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400">
+              <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400">
                 <Zap className="w-4 h-4" />
               </div>
               <div>
                 <h4 className="font-bold text-xs text-[#050505] dark:text-white">Promote as Flash Alert</h4>
-                <p className="text-[10px] text-[#65676B] dark:text-neutral-400">Auto-triggers Home banner when within 60m of start or live</p>
+                <p className="text-xs text-[#65676B] dark:text-neutral-400">Auto-triggers Home banner when within 60m of start or live</p>
               </div>
             </div>
             <input
@@ -230,10 +230,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({ user, onClos
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-[#262626] dark:text-neutral-300 flex items-center space-x-1.5">
-                <ImageIcon className="w-3.5 h-3.5 text-[#0866FF] dark:text-teal-400" />
+                <ImageIcon className="w-3.5 h-3.5 text-[#075CE5] dark:text-teal-400" />
                 <span>Add Event Photos ({photos.length}/4)</span>
               </label>
-              <span className="text-[10px] text-[#65676B] dark:text-neutral-400">JPEG, PNG, WebP &lt; 5MB</span>
+              <span className="text-xs text-[#65676B] dark:text-neutral-400">JPEG, PNG, WebP &lt; 5MB</span>
             </div>
 
             <div className="grid grid-cols-4 gap-2">
@@ -252,7 +252,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({ user, onClos
               {photos.length < 4 && (
                 <label className="aspect-square rounded-xl border-2 border-dashed border-[#DBDBDB] dark:border-neutral-700 hover:border-[#0866FF] dark:hover:border-teal-500 bg-[#FAFAFA] dark:bg-neutral-950 flex flex-col items-center justify-center cursor-pointer transition text-[#65676B] dark:text-neutral-400 hover:text-[#0866FF] dark:hover:text-teal-400">
                   <Upload className="w-5 h-5 mb-1" />
-                  <span className="text-[10px] font-bold">Upload</span>
+                  <span className="text-xs font-bold">Upload</span>
                   <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handlePhotoSelect} className="hidden" />
                 </label>
               )}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Avatar } from '../Avatar';
 import { Radio } from 'lucide-react';
 import { UserProfile } from '../../domains/d02_users';
 import { fetchOrbitProfiles, followUser } from '../../domains/d03_social_graph';
@@ -29,8 +30,8 @@ export function EchoPanel({ user, setOrbitProfiles, showToast, activeSubTab, ech
         <div className="space-y-4">
           <div className="rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-4 flex items-center justify-between shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
             <div className="space-y-0.5">
-              <h3 className="font-bold text-xs text-purple-600 dark:text-purple-400 uppercase tracking-wider">ECHO FOLLOWERS (D03 INBOUND)</h3>
-              <p className="text-[11px] text-[#65676B] dark:text-neutral-400">
+              <h3 className="font-bold text-xs text-purple-600 dark:text-purple-400 uppercase tracking-wider">PEOPLE WHO FOLLOW YOU</h3>
+              <p className="text-xs text-[#65676B] dark:text-neutral-400">
                 Explorers who are tuning into your profile and presence frequency.
               </p>
             </div>
@@ -47,11 +48,11 @@ export function EchoPanel({ user, setOrbitProfiles, showToast, activeSubTab, ech
                     onClick={() => setSelectedProfile(echo)}
                     className="flex items-center space-x-3 cursor-pointer group"
                   >
-                    <img src={echo.avatar_url || 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=300&q=80'} alt={echo.full_name} className="w-12 h-12 rounded-full object-cover border border-[#DBDBDB] dark:border-purple-500/40 group-hover:border-[#0866FF] dark:group-hover:border-teal-400 transition" />
+                    <Avatar src={echo.avatar_url} alt={echo.full_name} className="w-12 h-12 rounded-full object-cover border border-[#DBDBDB] dark:border-purple-500/40 group-hover:border-[#0866FF] dark:group-hover:border-teal-400 transition" />
                     <div>
                       <h4 className="font-bold text-sm text-[#050505] dark:text-white group-hover:text-[#0866FF] dark:group-hover:text-teal-400 transition">{echo.full_name}</h4>
                       <p className="text-xs text-[#65676B] dark:text-neutral-400">@{echo.username}</p>
-                      <p className="text-[11px] text-[#262626] dark:text-neutral-300 mt-0.5">{echo.bio || echo.district}</p>
+                      <p className="text-xs text-[#262626] dark:text-neutral-300 mt-0.5">{echo.bio || echo.district}</p>
                     </div>
                   </div>
                   <button
@@ -67,7 +68,7 @@ export function EchoPanel({ user, setOrbitProfiles, showToast, activeSubTab, ech
             <div className="rounded-2xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800 p-8 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
               <Radio className="w-8 h-8 text-purple-500/60 dark:text-purple-400/60 mx-auto" />
               <h4 className="font-bold text-xs text-[#050505] dark:text-white">No active Echo frequencies</h4>
-              <p className="text-[11px] text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
+              <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
                 Broadcast your vibe or check in at high-intensity pulses to attract inbound explorers.
               </p>
             </div>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Avatar } from '../Avatar';
 import { SafetyMenu } from '../safety/SafetySheet';
 import { Heart, MessageCircle, Share2, Sparkles, Send, Camera, Users, Smile } from 'lucide-react';
 import {
@@ -117,8 +118,8 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
           {/* Composer */}
           <form onSubmit={handleCreatePost} className="relative rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-4 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-xl">
             <div className="flex space-x-3 items-start">
-              <img
-                src={user?.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'}
+              <Avatar
+                src={user?.avatar_url}
                 alt="User"
                 className="w-9 h-9 rounded-full object-cover border border-[#DBDBDB] dark:border-orange-500/40"
               />
@@ -126,7 +127,7 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
                 value={newPostCaption}
                 onChange={(e) => setNewPostCaption(e.target.value)}
                 placeholder={`What's your vibe today, @${user?.username || 'explorer'}? Post to Gossip & My Network...`}
-                className="flex-1 bg-transparent border-none text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none resize-none h-16"
+                className="min-w-0 flex-1 bg-transparent border-none text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none resize-none h-16"
               />
             </div>
 
@@ -138,21 +139,21 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
                   className="flex items-center space-x-1 hover:text-[#0866FF] dark:hover:text-teal-400 transition cursor-pointer"
                   title="Capture dual photo"
                 >
-                  <Camera className="w-4 h-4 text-[#0866FF] dark:text-teal-400" />
+                  <Camera className="w-4 h-4 text-[#075CE5] dark:text-teal-400" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setGossipEmojiPickerOpen(!gossipEmojiPickerOpen)}
-                  className={`flex items-center space-x-1 hover:text-amber-600 dark:hover:text-amber-300 transition cursor-pointer ${gossipEmojiPickerOpen ? 'text-amber-600 dark:text-amber-400 font-bold' : ''}`}
+                  className={`flex items-center space-x-1 hover:text-amber-600 dark:hover:text-amber-300 transition cursor-pointer ${gossipEmojiPickerOpen ? 'text-amber-700 dark:text-amber-400 font-bold' : ''}`}
                   title="Telegram & Animated Emojis"
                 >
                   <Smile className="w-4 h-4 text-amber-500 dark:text-amber-400" />
-                  <span className="text-[11px]">Emoji</span>
+                  <span className="text-xs">Emoji</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setNewPostCaption(prev => prev ? `${prev} #MissionAccepted` : 'Completed District Heritage Mission! #MissionAccepted')}
-                  className="flex items-center space-x-1 text-orange-600 dark:text-orange-400 font-bold hover:underline cursor-pointer"
+                  className="flex items-center space-x-1 text-orange-700 dark:text-orange-400 font-bold hover:underline cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Mission</span>
@@ -165,7 +166,7 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
                   <span>✨ Vibe</span>
                 </button>
               </div>
-              <button
+              <button aria-label="Send"
                 type="submit"
                 className="px-4 py-2 rounded-xl bg-[#0866FF] dark:bg-gradient-to-r dark:from-orange-500 dark:to-teal-500 text-white font-black text-xs shadow-sm dark:shadow-lg hover:opacity-90 transition flex items-center space-x-1 cursor-pointer"
               >
@@ -190,10 +191,10 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
           {/* Vibe Signals & Gossip Feed (D12) Header */}
           <div className="flex items-center justify-between text-xs font-bold text-[#65676B] dark:text-neutral-400 px-1">
             <span className="flex items-center space-x-1.5 text-[#050505] dark:text-amber-400">
-              <Sparkles className="w-3.5 h-3.5 text-[#0866FF] dark:text-amber-400" />
-              <span>VIBE SIGNALS & GOSSIP FEED (D12)</span>
+              <Sparkles className="w-3.5 h-3.5 text-[#075CE5] dark:text-amber-400" />
+              <span>GOSSIP</span>
             </span>
-            <span className="flex items-center space-x-1 text-emerald-600 dark:text-emerald-400 text-[10px]">
+            <span className="flex items-center space-x-1 text-emerald-700 dark:text-emerald-400 text-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
               <span>LIVE NETWORK</span>
             </span>
@@ -203,7 +204,7 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
           {spotMeetups.length > 0 && (
             <div className="space-y-2.5 pb-2">
               <div className="flex items-center justify-between text-xs font-bold text-[#65676B] dark:text-neutral-400 uppercase tracking-wider px-1">
-                <span className="flex items-center gap-1.5 text-[#0866FF] dark:text-blue-400 font-black">
+                <span className="flex items-center gap-1.5 text-[#075CE5] dark:text-blue-400 font-black">
                   <Users className="w-3.5 h-3.5" />
                   <span>Spot Meetups & Circles ({spotMeetups.length})</span>
                 </span>
@@ -245,8 +246,8 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
                         }}
                         className="flex items-center space-x-3 cursor-pointer group"
                       >
-                        <img
-                          src={post.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80'}
+                        <Avatar
+                          src={post.avatar_url}
                           alt={authorUsername}
                           className="w-10 h-10 rounded-full object-cover border border-[#DBDBDB] dark:border-orange-500/40 group-hover:border-[#0866FF] dark:group-hover:border-teal-400 transition"
                         />
@@ -254,7 +255,7 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
                           <h4 className="font-bold text-sm text-[#050505] dark:text-white group-hover:text-[#0866FF] dark:group-hover:text-teal-400 transition">
                             @{authorUsername}
                           </h4>
-                          <p className="text-[10px] text-[#65676B] dark:text-neutral-400">Just now • 📍 Local Node</p>
+                          <p className="text-xs text-[#65676B] dark:text-neutral-400">{new Date(post.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
                         </div>
                       </div>
                       <button
@@ -304,7 +305,7 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
                         </button>
                         <button
                           onClick={() => handleOpenComments(post.id)}
-                          className="flex items-center justify-center space-x-1.5 py-2 hover:bg-[#F0F2F5] dark:hover:bg-neutral-800/50 rounded-xl transition text-[#0866FF] dark:text-teal-400 font-bold cursor-pointer"
+                          className="flex items-center justify-center space-x-1.5 py-2 hover:bg-[#F0F2F5] dark:hover:bg-neutral-800/50 rounded-xl transition text-[#075CE5] dark:text-teal-400 font-bold cursor-pointer"
                         >
                           <MessageCircle className="w-4 h-4" />
                           <span>Comment</span>
@@ -326,7 +327,7 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
                   type="button"
                   onClick={handleShowOlder}
                   disabled={loadingOlder}
-                  className="w-full min-h-11 text-sm font-bold text-[#0866FF] dark:text-teal-400 disabled:opacity-50 cursor-pointer"
+                  className="w-full min-h-11 text-sm font-bold text-[#075CE5] dark:text-teal-400 disabled:opacity-50 cursor-pointer"
                 >
                   {loadingOlder ? 'Loading…' : 'Show older posts'}
                 </button>
@@ -334,7 +335,7 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
             </div>
           ) : (
             <div className="rounded-3xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-8 text-center space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-xl">
-              <Sparkles className="w-10 h-10 text-[#0866FF] dark:text-teal-400/70 mx-auto animate-pulse" />
+              <Sparkles className="w-10 h-10 text-[#075CE5] dark:text-teal-400/70 mx-auto animate-pulse" />
               <h4 className="font-black text-base text-[#050505] dark:text-white">No Vibe Signals Yet</h4>
               <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto leading-relaxed">
                 Be the first explorer to drop an authentic dual-camera moment or gossip signal into your district!

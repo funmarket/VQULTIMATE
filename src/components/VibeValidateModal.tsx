@@ -199,7 +199,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between p-5 bg-[#FAFAFA] dark:bg-transparent border-b border-[#E4E6EB] dark:border-neutral-800/80">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-2xl border border-emerald-200 dark:border-emerald-500/30">
+            <div className="p-2.5 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-2xl border border-emerald-200 dark:border-emerald-500/30">
               <Shield className="w-5 h-5" />
             </div>
             <div>
@@ -228,17 +228,17 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
               <span>{distanceDisplay} away</span>
             </span>
             <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+              className={`px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider ${
                 isWithin200m
                   ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/40'
                   : 'bg-[#E4E6EB] dark:bg-neutral-800 text-[#65676B] dark:text-neutral-400 border border-[#DBDBDB] dark:border-neutral-700'
               }`}
             >
-              {isWithin200m ? '📍 Within 200m Verified' : '📍 Proximity Sensor Active'}
+              {isWithin200m ? '📍 Within 200m Verified' : '📍 Checking your distance'}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-bold text-xs">
+          <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-bold text-xs">
             <Flame className="w-3.5 h-3.5" />
             <span>Streak {streak}x ({multiplier.toFixed(1)}x Multiplier)</span>
           </div>
@@ -259,9 +259,9 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
               <div
                 className={`w-14 h-14 mx-auto rounded-full flex items-center justify-center border ${
                   successResult.type === 'yes'
-                    ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/40'
+                    ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/40'
                     : successResult.type === 'no'
-                    ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-500/40'
+                    ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/40'
                     : 'bg-[#EFEFEF] dark:bg-neutral-800 text-[#65676B] dark:text-neutral-400 border-[#DBDBDB] dark:border-neutral-700'
                 }`}
               >
@@ -292,7 +292,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                   <h4 className="text-xs font-black uppercase tracking-wider text-[#262626] dark:text-neutral-300">
                     ARE YOU HERE RIGHT NOW?
                   </h4>
-                  <span className="text-[11px] text-[#65676B] dark:text-neutral-500">
+                  <span className="text-xs text-[#65676B] dark:text-neutral-400">
                     Baseline from rating: {baselineConfidence}%
                   </span>
                 </div>
@@ -312,18 +312,18 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                     <div className="flex items-center justify-between">
                       <CheckCircle2
                         className={`w-5 h-5 ${
-                          selectedResponse === 'yes' ? 'text-emerald-600 dark:text-emerald-400' : 'text-emerald-600/80 dark:text-emerald-500/70'
+                          selectedResponse === 'yes' ? 'text-emerald-700 dark:text-emerald-400' : 'text-emerald-600/80 dark:text-emerald-500/70'
                         }`}
                       />
-                      <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/20">
+                      <span className="text-xs font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/20">
                         +15%
                       </span>
                     </div>
                     <div>
                       <div className="text-sm font-black text-[#050505] dark:text-white">Yes</div>
-                      <div className="text-[11px] text-emerald-700 dark:text-emerald-300/80 font-medium">Matches reality</div>
+                      <div className="text-xs text-emerald-700 dark:text-emerald-300/80 font-medium">Matches reality</div>
                     </div>
-                    <div className="text-[10px] text-[#65676B] dark:text-neutral-400 pt-1 border-t border-emerald-200 dark:border-emerald-500/20">
+                    <div className="text-xs text-[#65676B] dark:text-neutral-400 pt-1 border-t border-emerald-200 dark:border-emerald-500/20">
                       Earn <strong className="text-emerald-700 dark:text-emerald-300">+{yesReward} PTS</strong>
                     </div>
                   </button>
@@ -341,18 +341,18 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                     <div className="flex items-center justify-between">
                       <AlertTriangle
                         className={`w-5 h-5 ${
-                          selectedResponse === 'no' ? 'text-amber-600 dark:text-amber-400' : 'text-amber-600/80 dark:text-amber-500/70'
+                          selectedResponse === 'no' ? 'text-amber-700 dark:text-amber-400' : 'text-amber-600/80 dark:text-amber-500/70'
                         }`}
                       />
-                      <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 dark:text-rose-400 bg-rose-100 dark:bg-rose-500/10 px-2 py-0.5 rounded-md border border-rose-200 dark:border-rose-500/20">
+                      <span className="text-xs font-black uppercase tracking-wider text-rose-700 dark:text-rose-400 bg-rose-100 dark:bg-rose-500/10 px-2 py-0.5 rounded-md border border-rose-200 dark:border-rose-500/20">
                         -25%
                       </span>
                     </div>
                     <div>
                       <div className="text-sm font-black text-[#050505] dark:text-white">No</div>
-                      <div className="text-[11px] text-amber-800 dark:text-amber-300/80 font-medium">Something changed</div>
+                      <div className="text-xs text-amber-800 dark:text-amber-300/80 font-medium">Something changed</div>
                     </div>
-                    <div className="text-[10px] text-[#65676B] dark:text-neutral-400 pt-1 border-t border-amber-200 dark:border-amber-500/20">
+                    <div className="text-xs text-[#65676B] dark:text-neutral-400 pt-1 border-t border-amber-200 dark:border-amber-500/20">
                       Earn <strong className="text-amber-700 dark:text-amber-300">+{noReward} PTS</strong>
                     </div>
                   </button>
@@ -365,15 +365,15 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                   >
                     <div className="flex items-center justify-between">
                       <XCircle className="w-5 h-5 text-[#65676B] dark:text-neutral-400" />
-                      <span className="text-[10px] font-bold text-[#65676B] dark:text-neutral-500 bg-[#E4E6EB] dark:bg-neutral-800 px-2 py-0.5 rounded-md">
+                      <span className="text-xs font-bold text-[#65676B] dark:text-neutral-400 bg-[#E4E6EB] dark:bg-neutral-800 px-2 py-0.5 rounded-md">
                         Abstain
                       </span>
                     </div>
                     <div>
                       <div className="text-sm font-black text-[#050505] dark:text-white">Not here</div>
-                      <div className="text-[11px] text-[#65676B] dark:text-neutral-400 font-medium">Abstain from voting</div>
+                      <div className="text-xs text-[#65676B] dark:text-neutral-400 font-medium">Abstain from voting</div>
                     </div>
-                    <div className="text-[10px] text-[#65676B] dark:text-neutral-500 pt-1 border-t border-[#DBDBDB] dark:border-neutral-800">
+                    <div className="text-xs text-[#65676B] dark:text-neutral-400 pt-1 border-t border-[#DBDBDB] dark:border-neutral-800">
                       0 PTS • Auto-dismiss
                     </div>
                   </button>
@@ -384,7 +384,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
               {selectedResponse === 'yes' && (
                 <form onSubmit={handleSubmit} className="p-4 bg-[#FAFAFA] dark:bg-neutral-900/60 rounded-2xl border border-[#E4E6EB] dark:border-neutral-800 space-y-3.5 animate-fadeIn">
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                    <label className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5" />
                       <span>Live Situation Pills (1-Tap Selection)</span>
                     </label>
@@ -410,7 +410,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-[#65676B] dark:text-neutral-400">
+                    <label className="text-xs font-bold text-[#65676B] dark:text-neutral-400">
                       Live Field Note (Optional)
                     </label>
                     <input
@@ -437,7 +437,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
               {selectedResponse === 'no' && (
                 <form onSubmit={handleSubmit} className="p-4 bg-[#FAFAFA] dark:bg-neutral-900/60 rounded-2xl border border-[#E4E6EB] dark:border-neutral-800 space-y-3.5 animate-fadeIn">
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                    <label className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
                       <AlertTriangle className="w-3.5 h-3.5" />
                       <span>What Changed? (Select all that apply)</span>
                     </label>
@@ -463,7 +463,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-[#65676B] dark:text-neutral-400">
+                    <label className="text-xs font-bold text-[#65676B] dark:text-neutral-400">
                       What is the situation? (Optional)
                     </label>
                     <input

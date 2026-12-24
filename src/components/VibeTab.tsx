@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { Avatar } from './Avatar';
 import { MessageCircle, Camera, ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { pollWhileVisible } from '../lib/requests';
 import { checkPlatformAdmin } from '../domains/d01_auth';
@@ -196,7 +197,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
           className="p-2.5 rounded-full bg-[#EFEFEF] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-amber-500/40 text-[#050505] dark:text-amber-300 hover:bg-[#E4E6EB] dark:hover:bg-neutral-900 transition flex items-center justify-center shadow-sm dark:shadow cursor-pointer"
           title="Open Dual-Camera Share"
         >
-          <Camera className="w-5 h-5 text-[#0866FF] dark:text-amber-400" />
+          <Camera className="w-5 h-5 text-[#075CE5] dark:text-amber-400" />
         </button>
         <span className="font-black text-base tracking-tight text-[#050505] dark:bg-clip-text dark:text-transparent dark:bg-gradient-to-r dark:from-orange-300 dark:via-white dark:to-teal-300">
           Vibe Share
@@ -206,7 +207,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
           className="p-2.5 rounded-full bg-[#EFEFEF] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-amber-500/40 text-[#050505] dark:text-amber-300 hover:bg-[#E4E6EB] dark:hover:bg-neutral-900 transition flex items-center justify-center shadow-sm dark:shadow cursor-pointer"
           title="Gossip Chat Feed"
         >
-          <MessageCircle className="w-5 h-5 text-[#0866FF] dark:text-teal-400" />
+          <MessageCircle className="w-5 h-5 text-[#075CE5] dark:text-teal-400" />
         </button>
       </div>
 
@@ -215,26 +216,26 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
         <p className="text-sm italic font-serif text-[#262626] dark:text-amber-200/90 leading-relaxed">
           &ldquo;Out beyond ideas of wrongdoing and rightdoing, there is a field. I&apos;ll meet you there.&rdquo;
         </p>
-        <p className="text-[10px] uppercase tracking-widest text-[#65676B] dark:text-neutral-400 font-bold">— RUMI</p>
+        <p className="text-xs uppercase tracking-widest text-[#65676B] dark:text-neutral-400 font-bold">— RUMI</p>
       </div>
 
       {/* Horizontal User Cards Strip */}
       <div className="space-y-2">
         <div className="flex items-center justify-between px-1">
-          <span className="text-[10px] uppercase tracking-widest font-bold text-[#65676B] dark:text-neutral-400">
+          <span className="text-xs uppercase tracking-widest font-bold text-[#65676B] dark:text-neutral-400">
             Active Crew & Guardians ({demoProfiles.length})
           </span>
           <div className="flex items-center space-x-1">
             <button
               onClick={() => handleScroll('left')}
-              className="p-1 rounded-lg bg-white border border-[#DBDBDB] text-[#050505] hover:bg-[#EFEFEF] dark:bg-neutral-900 dark:border-neutral-800 dark:text-teal-400 dark:hover:bg-neutral-800 cursor-pointer"
+              className="p-3 rounded-lg bg-white border border-[#DBDBDB] text-[#050505] hover:bg-[#EFEFEF] dark:bg-neutral-900 dark:border-neutral-800 dark:text-teal-400 dark:hover:bg-neutral-800 cursor-pointer"
               aria-label="Scroll Left"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => handleScroll('right')}
-              className="p-1 rounded-lg bg-white border border-[#DBDBDB] text-[#050505] hover:bg-[#EFEFEF] dark:bg-neutral-900 dark:border-neutral-800 dark:text-teal-400 dark:hover:bg-neutral-800 cursor-pointer"
+              className="p-3 rounded-lg bg-white border border-[#DBDBDB] text-[#050505] hover:bg-[#EFEFEF] dark:bg-neutral-900 dark:border-neutral-800 dark:text-teal-400 dark:hover:bg-neutral-800 cursor-pointer"
               aria-label="Scroll Right"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -253,8 +254,8 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
               className="flex-shrink-0 w-36 rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-3 flex flex-col items-center text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-lg hover:border-[#0866FF] dark:hover:border-teal-500/50 transition cursor-pointer"
             >
               <div className="relative">
-                <img
-                  src={p.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'}
+                <Avatar
+                  src={p.avatar_url}
                   alt={p.username || 'user'}
                   className="w-12 h-12 rounded-full object-cover border-2 border-[#0866FF] dark:border-orange-500 shadow"
                 />
@@ -262,9 +263,9 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
               </div>
               <div className="min-w-0 w-full">
                 <h5 className="font-bold text-xs text-[#050505] dark:text-white truncate">{p.full_name || 'Explorer'}</h5>
-                <p className="text-[10px] text-[#65676B] dark:text-teal-400 truncate">@{p.username || 'explorer'}</p>
+                <p className="text-xs text-[#65676B] dark:text-teal-400 truncate">@{p.username || 'explorer'}</p>
               </div>
-              <span className="text-[9px] bg-[#E7F3FF] text-[#0866FF] dark:bg-orange-500/20 dark:text-orange-300 px-2 py-0.5 rounded-full font-bold uppercase truncate max-w-full">
+              <span className="text-xs bg-[#E7F3FF] text-[#075CE5] dark:bg-orange-500/20 dark:text-orange-300 px-2 py-0.5 rounded-full font-bold uppercase truncate max-w-full">
                 {p.tier || p.role}
               </span>
             </div>
@@ -274,7 +275,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
 
       {/* Dynamic Subtitle Banner per Tab */}
       <div className="text-center py-1">
-        <p className="text-[11px] font-bold tracking-widest uppercase text-[#65676B] dark:text-neutral-400">
+        <p className="text-xs font-bold tracking-widest uppercase text-[#65676B] dark:text-neutral-400">
           {activeSubTab === 'gossip' && 'SPILL THE TEA FROM YOUR CREW AND MATCHED BESTIES — NO FILTER ZONE'}
           {activeSubTab === 'drift' && 'WANDER AWAY, GET LOST ON PURPOSE, AND VIBE WITH RANDOM LEGENDS'}
           {activeSubTab === 'vibes' && 'YOUR OFFICIAL DOUBLE-MATCHED SQUAD — THE ONES WHO ALREADY CHOSE YOU BACK'}
@@ -297,13 +298,13 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
                 onClick={() => setActiveSubTab(tab.id as any)}
                 className={`px-4 py-2 rounded-xl text-xs font-black tracking-wider whitespace-nowrap transition-all duration-300 flex items-center space-x-1.5 cursor-pointer ${
                   isActive
-                    ? `bg-[#E7F3FF] text-[#0866FF] border border-[#0866FF]/30 shadow-sm ${tab.darkActive}`
+                    ? `bg-[#E7F3FF] text-[#075CE5] border border-[#0866FF]/30 shadow-sm ${tab.darkActive}`
                     : 'bg-white text-[#65676B] border border-[#DBDBDB] hover:text-[#050505] dark:bg-neutral-900/60 dark:text-neutral-400 dark:border-neutral-800 dark:hover:text-white'
                 }`}
               >
                 <span>{tab.label}</span>
                 {tab.badge && (
-                  <span className={`w-4 h-4 rounded-full bg-[#0866FF]/15 text-[#0866FF] border border-[#0866FF]/30 text-[9px] font-bold flex items-center justify-center ${tab.darkBadge}`}>
+                  <span className={`w-4 h-4 rounded-full bg-[#0866FF]/15 text-[#075CE5] border border-[#0866FF]/30 text-xs font-bold flex items-center justify-center ${tab.darkBadge}`}>
                     {tab.badge}
                   </span>
                 )}
@@ -314,7 +315,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
 
         {/* Track / Indicator bar under tabs */}
         <div className="flex items-center space-x-2 px-1">
-          <span className="text-[10px] text-[#0866FF] dark:text-teal-500">◀</span>
+          <span className="text-xs text-[#075CE5] dark:text-teal-500">◀</span>
           <div className="flex-1 h-1.5 rounded-full bg-[#E4E6EB] dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 overflow-hidden">
             <div
               className="h-full bg-[#0866FF] dark:bg-gradient-to-r dark:from-teal-500 dark:via-cyan-400 dark:to-teal-400 transition-all duration-300 rounded-full"
@@ -329,7 +330,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
               }}
             />
           </div>
-          <span className="text-[10px] text-[#0866FF] dark:text-teal-500">▶</span>
+          <span className="text-xs text-[#075CE5] dark:text-teal-500">▶</span>
         </div>
       </div>
 

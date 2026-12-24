@@ -45,12 +45,12 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ onClose, o
         {/* Header matching reference */}
         <div className="flex items-center justify-between border-b border-[#E4E6EB] dark:border-neutral-800 pb-3">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/40 flex items-center justify-center text-amber-600 dark:text-amber-400 shadow-sm dark:shadow-lg">
+            <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/40 flex items-center justify-center text-amber-700 dark:text-amber-400 shadow-sm dark:shadow-lg">
               <Bell className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-black text-sm tracking-wider uppercase text-[#050505] dark:text-white">NOTIFICATIONS</h3>
-              <p className="text-[9px] text-[#65676B] dark:text-neutral-400 font-bold tracking-widest uppercase">LIVE VIBE ALERTS & MATCHES</p>
+              <p className="text-xs text-[#65676B] dark:text-neutral-400 font-bold tracking-widest uppercase">LIVE VIBE ALERTS & MATCHES</p>
             </div>
           </div>
           <button
@@ -72,7 +72,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ onClose, o
             }`}
           >
             <span>All</span>
-            <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${activeFilter === 'all' ? 'bg-white/20 dark:bg-neutral-200 text-white dark:text-neutral-900 font-bold' : 'bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300'}`}>{counts.total}</span>
+            <span className={`text-xs px-1.5 py-0.5 rounded-full ${activeFilter === 'all' ? 'bg-white/20 dark:bg-neutral-200 text-white dark:text-neutral-900 font-bold' : 'bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300'}`}>{counts.total}</span>
           </button>
           <button
             onClick={() => setActiveFilter('unread')}
@@ -90,7 +90,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ onClose, o
             }`}
           >
             <span>Matches</span>
-            <span className="text-[10px] px-1.5 rounded-full bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300">{counts.matches}</span>
+            <span className="text-xs px-1.5 rounded-full bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300">{counts.matches}</span>
           </button>
           <button
             onClick={() => setActiveFilter('alerts')}
@@ -99,7 +99,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ onClose, o
             }`}
           >
             <span>Alerts</span>
-            <span className="text-[10px] px-1.5 rounded-full bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300">{counts.alerts}</span>
+            <span className="text-xs px-1.5 rounded-full bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300">{counts.alerts}</span>
           </button>
           <button
             onClick={() => setActiveFilter('dms')}
@@ -108,7 +108,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ onClose, o
             }`}
           >
             <span>DMs</span>
-            <span className="text-[10px] px-1.5 rounded-full bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300">{counts.dms}</span>
+            <span className="text-xs px-1.5 rounded-full bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300">{counts.dms}</span>
           </button>
         </div>
 
@@ -135,7 +135,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ onClose, o
                         {!n.read && <span className="w-2 h-2 rounded-full bg-[#0866FF] dark:bg-amber-400 animate-pulse flex-shrink-0" />}
                         <span>{n.title}</span>
                       </h4>
-                      <span className="text-[10px] text-[#65676B] dark:text-neutral-500 flex-shrink-0 ml-2">
+                      <span className="text-xs text-[#65676B] dark:text-neutral-400 flex-shrink-0 ml-2">
                         {new Date(n.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}
                       </span>
                     </div>
@@ -149,7 +149,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ onClose, o
                               onOpenChat({ id: n.action_url, name: n.title, handle: 'voyager', avatar: '' });
                             }
                           }}
-                          className="px-3.5 py-1.5 rounded-xl border border-[#0866FF]/30 dark:border-amber-500/60 bg-[#E7F3FF] dark:bg-amber-500/10 text-[#0866FF] dark:text-amber-300 hover:bg-[#DCEBFF] dark:hover:bg-amber-500/20 font-extrabold text-[11px] transition flex items-center space-x-1 cursor-pointer shadow-sm dark:shadow"
+                          className="px-3.5 py-1.5 rounded-xl border border-[#0866FF]/30 dark:border-amber-500/60 bg-[#E7F3FF] dark:bg-amber-500/10 text-[#075CE5] dark:text-amber-300 hover:bg-[#DCEBFF] dark:hover:bg-amber-500/20 font-extrabold text-xs transition flex items-center space-x-1 cursor-pointer shadow-sm dark:shadow"
                         >
                           <span>{n.action_label}</span>
                           <span>↗</span>
@@ -162,9 +162,9 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ onClose, o
             ))
           ) : (
             <div className="rounded-2xl bg-[#FAFAFA] dark:bg-[#18181b]/60 border border-[#E4E6EB] dark:border-neutral-800/80 p-8 text-center space-y-2">
-              <Inbox className="w-8 h-8 text-[#65676B] dark:text-neutral-500 mx-auto" />
+              <Inbox className="w-8 h-8 text-[#65676B] dark:text-neutral-400 mx-auto" />
               <h4 className="font-bold text-xs text-[#050505] dark:text-white">No notifications in this filter</h4>
-              <p className="text-[11px] text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
+              <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
                 Notifications from live vibe alerts, district matches, and direct messages will appear here.
               </p>
             </div>

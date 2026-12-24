@@ -201,16 +201,16 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
         <div className="px-6 py-4 border-b border-[#E4E6EB] dark:border-neutral-800 flex items-center justify-between bg-[#FAFAFA] dark:bg-neutral-950/80">
           <div className="flex items-center space-x-2">
             <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center">
-              <Compass className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <Compass className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
             </div>
             <div>
               <h3 className="font-black text-sm text-[#050505] dark:text-white">
                 {isTour ? 'Curate Vibe Tour' : 'Curate Cultural Vibe Trail'}
               </h3>
-              <p className="text-[10px] text-[#65676B] dark:text-neutral-400">D07 Local Knowledge & Curation Engine</p>
+              <p className="text-xs text-[#65676B] dark:text-neutral-400">Share a walk that only locals know</p>
             </div>
           </div>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-2 rounded-full bg-[#EFEFEF] dark:bg-neutral-900 hover:bg-[#E4E6EB] dark:hover:bg-neutral-800 text-[#050505] dark:text-neutral-400 dark:hover:text-white cursor-pointer"
           >
@@ -224,7 +224,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
             {([['overview', '1. Overview'], ['stops', '2. Stops'], ['tour', '3. Tour']] as const).map(([tab, label]) => (
               <button key={tab} type="button" role="tab" id={`studio-tab-${tab}`} aria-controls={`studio-panel-${tab}`}
                 aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)}
-                className={`min-w-0 rounded-lg px-1.5 py-2 text-[11px] font-bold transition sm:text-xs ${activeTab === tab ? 'bg-white dark:bg-emerald-500/20 text-[#0866FF] dark:text-emerald-300 border border-[#DBDBDB] dark:border-emerald-500/40 shadow-sm dark:shadow-none' : 'text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white border border-transparent'}`}>
+                className={`min-w-0 rounded-lg px-1.5 py-2 text-xs font-bold transition sm:text-xs ${activeTab === tab ? 'bg-white dark:bg-emerald-500/20 text-[#075CE5] dark:text-emerald-300 border border-[#DBDBDB] dark:border-emerald-500/40 shadow-sm dark:shadow-none' : 'text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white border border-transparent'}`}>
                 {label}{tab === 'stops' ? ` (${stops.length})` : ''}
               </button>
             ))}
@@ -264,14 +264,14 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
 
           <section className="space-y-2 rounded-xl border border-[#E4E6EB] dark:border-neutral-800 bg-[#FAFAFA] dark:bg-neutral-950/60 p-3">
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor="trail-gallery-input" className="text-[11px] font-bold text-[#050505] dark:text-white">
+              <label htmlFor="trail-gallery-input" className="text-xs font-bold text-[#050505] dark:text-white">
                 Add Trail Photos
               </label>
-              <span className="text-[10px] text-[#65676B] dark:text-neutral-400">
+              <span className="text-xs text-[#65676B] dark:text-neutral-400">
                 {photoFiles.length + (imageUrl ? 1 : 0)} / {maxPhotos} photos
               </span>
             </div>
-            <p className="text-[10px] text-[#65676B] dark:text-neutral-400">
+            <p className="text-xs text-[#65676B] dark:text-neutral-400">
               Add real JPG, PNG or WebP images (up to 5 MB each). The existing cover counts toward your limit.
               Select a cover for your uploaded gallery.
             </p>
@@ -288,14 +288,14 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
                       <img src={previews[index]} alt={`Selected Trail photo ${index + 1}`}
                         className="aspect-video w-full rounded-md object-cover" />
                     ) : null}
-                    <label className="flex items-center gap-1 text-[10px] text-[#262626] dark:text-neutral-300">
+                    <label className="flex items-center gap-1 text-xs text-[#262626] dark:text-neutral-300">
                       <input type="radio" checked={coverPhotoIndex === index}
                         onChange={() => setCoverPhotoIndex(index)}
                         name="trail-gallery-cover" /> Cover
                     </label>
                     <button type="button" onClick={() => removePhoto(index)}
-                      className="text-[10px] text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-200">Remove</button>
-                    <p className="truncate text-[9px] text-[#65676B] dark:text-neutral-500" title={file.name}>{file.name}</p>
+                      className="text-xs text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-200">Remove</button>
+                    <p className="truncate text-xs text-[#65676B] dark:text-neutral-400" title={file.name}>{file.name}</p>
                   </div>
                 ))}
               </div>
@@ -304,7 +304,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
 
           {/* Title */}
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-[#262626] dark:text-neutral-300">Trail Title</label>
+            <label className="text-xs font-bold text-[#262626] dark:text-neutral-300">Trail Title</label>
             <input
               type="text"
               required
@@ -318,7 +318,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
           {/* Category & City */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-[#262626] dark:text-neutral-300">Category Tag</label>
+              <label className="text-xs font-bold text-[#262626] dark:text-neutral-300">Category Tag</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -333,7 +333,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-[#262626] dark:text-neutral-300">City / Location</label>
+              <label className="text-xs font-bold text-[#262626] dark:text-neutral-300">City / Location</label>
               <input
                 type="text"
                 required
@@ -347,12 +347,12 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
 
           {/* Story Narrative */}
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-[#262626] dark:text-neutral-300">Atmospheric Narrative & Story</label>
+            <label className="text-xs font-bold text-[#262626] dark:text-neutral-300">Atmospheric Narrative & Story</label>
             <textarea
               rows={2}
               value={story}
               onChange={(e) => setStory(e.target.value)}
-              placeholder="A complete sunup-to-late-night circuit through the soul of northern Tunis..."
+              placeholder="A complete sunup-to-late-night circuit through northern Tunis..."
               className="w-full px-3.5 py-2 rounded-xl bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-emerald-500 resize-none"
             />
           </div>
@@ -360,7 +360,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
           {/* Tags & Duration */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-[#262626] dark:text-neutral-300">Vibe Tags (comma-separated)</label>
+              <label className="text-xs font-bold text-[#262626] dark:text-neutral-300">Vibe Tags (comma-separated)</label>
               <input
                 type="text"
                 value={vibeTagsInput}
@@ -370,7 +370,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-[#262626] dark:text-neutral-300">Estimated Duration (~hours)</label>
+              <label className="text-xs font-bold text-[#262626] dark:text-neutral-300">Estimated Duration (~hours)</label>
               <input
                 type="number"
                 step="0.5"
@@ -385,7 +385,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
 
           {/* Time Flow Sequence Picker */}
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-[#262626] dark:text-neutral-300">Time Flow Sequence</label>
+            <label className="text-xs font-bold text-[#262626] dark:text-neutral-300">Time Flow Sequence</label>
             <div className="flex items-center space-x-2">
               {['🌅 Morning', '☀️ Afternoon', '🌆 Sunset', '🌙 Night'].map((item) => {
                 const emoji = item.split(' ')[0];
@@ -401,10 +401,10 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
                         setFlow([...flow, emoji]);
                       }
                     }}
-                    className={`px-2.5 py-1.5 rounded-xl border font-bold text-[11px] transition cursor-pointer flex items-center space-x-1 ${
+                    className={`px-2.5 py-1.5 rounded-xl border font-bold text-xs transition cursor-pointer flex items-center space-x-1 ${
                       active
-                        ? 'bg-[#E7F3FF] dark:bg-neutral-800 text-[#0866FF] dark:text-emerald-300 border-[#0866FF]/40 dark:border-emerald-500/50'
-                        : 'bg-[#F0F2F5] dark:bg-neutral-950 text-[#65676B] dark:text-neutral-500 border-[#DBDBDB] dark:border-neutral-800'
+                        ? 'bg-[#E7F3FF] dark:bg-neutral-800 text-[#075CE5] dark:text-emerald-300 border-[#0866FF]/40 dark:border-emerald-500/50'
+                        : 'bg-[#F0F2F5] dark:bg-neutral-950 text-[#65676B] dark:text-neutral-400 border-[#DBDBDB] dark:border-neutral-800'
                     }`}
                   >
                     <span>{item}</span>
@@ -432,13 +432,13 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
           <div className="space-y-2 pt-2 border-t border-[#E4E6EB] dark:border-neutral-800">
             <div className="flex items-center justify-between">
               <span className="font-bold text-[#050505] dark:text-white text-xs flex items-center space-x-1.5">
-                <Route className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <Route className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                 <span>Itinerary Stops ({stops.length} Stops)</span>
               </span>
               <button
                 type="button"
                 onClick={handleAddStop}
-                className="px-2.5 py-1 rounded-lg bg-[#E7F3FF] dark:bg-emerald-500/20 text-[#0866FF] dark:text-emerald-300 border border-[#0866FF]/30 dark:border-emerald-500/40 hover:bg-[#DCEBFF] dark:hover:bg-emerald-500/30 text-[11px] font-bold flex items-center space-x-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-[#E7F3FF] dark:bg-emerald-500/20 text-[#075CE5] dark:text-emerald-300 border border-[#0866FF]/30 dark:border-emerald-500/40 hover:bg-[#DCEBFF] dark:hover:bg-emerald-500/30 text-xs font-bold flex items-center space-x-1 cursor-pointer"
               >
                 <Plus className="w-3 h-3" />
                 <span>Add Stop</span>
@@ -449,7 +449,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
               {stops.map((stop, idx) => (
                 <div key={stop.id} className="p-3 rounded-2xl bg-[#FAFAFA] dark:bg-neutral-950 border border-[#E4E6EB] dark:border-neutral-800 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="w-5 h-5 rounded-full bg-[#E7F3FF] dark:bg-emerald-500/20 text-[#0866FF] dark:text-emerald-300 border border-[#0866FF]/30 dark:border-emerald-500/40 flex items-center justify-center text-[10px] font-black">
+                    <span className="w-5 h-5 rounded-full bg-[#E7F3FF] dark:bg-emerald-500/20 text-[#075CE5] dark:text-emerald-300 border border-[#0866FF]/30 dark:border-emerald-500/40 flex items-center justify-center text-xs font-black">
                       {idx + 1}
                     </span>
                     <div className="flex items-center space-x-2">
@@ -464,7 +464,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
                       <select
                         value={stop.timeOfDay}
                         onChange={(e) => handleUpdateStop(idx, 'timeOfDay', e.target.value as TimeOfDay)}
-                        className="px-2 py-0.5 rounded-lg bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 text-[#050505] dark:text-neutral-300 text-[10px]"
+                        className="px-2 py-0.5 rounded-lg bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 text-[#050505] dark:text-neutral-300 text-xs"
                       >
                         <option value="Morning">🌅 Morning</option>
                         <option value="Afternoon">☀️ Afternoon</option>
@@ -473,10 +473,10 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
                         <option value="Flexible">✨ Flexible</option>
                       </select>
                       {stops.length > 1 && (
-                        <button
+                        <button aria-label="Delete"
                           type="button"
                           onClick={() => handleRemoveStop(idx)}
-                          className="p-1 rounded-lg text-[#65676B] dark:text-neutral-500 hover:text-red-500 dark:hover:text-red-400 cursor-pointer"
+                          className="p-1 rounded-lg text-[#65676B] dark:text-neutral-400 hover:text-red-500 dark:hover:text-red-400 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -493,7 +493,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
                     className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 text-xs focus:outline-none focus:border-[#0866FF] dark:focus:border-emerald-500"
                   />
 
-                  <label htmlFor={`trail-stop-address-${idx}`} className="block text-[11px] font-bold text-[#262626] dark:text-neutral-300">
+                  <label htmlFor={`trail-stop-address-${idx}`} className="block text-xs font-bold text-[#262626] dark:text-neutral-300">
                     Stop address / Google Maps location
                   </label>
                   <input
@@ -511,7 +511,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
                     value={stop.vibeNote}
                     onChange={(e) => handleUpdateStop(idx, 'vibeNote', e.target.value)}
                     placeholder="Pro-tip or vibe note (e.g. Try pine-nut tea, sunset view...)"
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 text-[#262626] dark:text-neutral-300 placeholder-[#65676B] dark:placeholder-neutral-600 text-[11px] focus:outline-none focus:border-[#0866FF] dark:focus:border-emerald-500"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 text-[#262626] dark:text-neutral-300 placeholder-[#65676B] dark:placeholder-neutral-600 text-xs focus:outline-none focus:border-[#0866FF] dark:focus:border-emerald-500"
                   />
                 </div>
               ))}
@@ -520,7 +520,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
 
           </div>
           <div role="tabpanel" id="studio-panel-tour" aria-labelledby="studio-tab-tour" hidden={activeTab !== 'tour'} className="space-y-4">
-            <p className="text-[11px] text-[#65676B] dark:text-neutral-400">
+            <p className="text-xs text-[#65676B] dark:text-neutral-400">
               Paid guided Tours are available to eligible Pro and Business creators.
               Free Trails remain available to all signed-in creators.
             </p>
@@ -529,7 +529,7 @@ export const CurateTrailModal: React.FC<CurateTrailModalProps> = ({
             <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-amber-700 dark:text-amber-300 text-xs">Commercial Tour Pricing</span>
-                <span className="text-[10px] text-[#65676B] dark:text-neutral-400">Guaranteed D22 Handshake</span>
+                <span className="text-xs text-[#65676B] dark:text-neutral-400">Confirmed by a Handshake</span>
               </div>
               <div className="flex items-center space-x-2">
                 <span className="text-sm font-bold text-[#262626] dark:text-neutral-300">$</span>

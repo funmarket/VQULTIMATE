@@ -57,13 +57,13 @@ export function ExploreMapPanel({ isFullScreen, mapPlaces, locationState, draftC
 
           {/* Central Compass Rose Emblem */}
           <div className="absolute flex flex-col items-center justify-center text-center pointer-events-none opacity-85">
-            <span className="text-[9px] uppercase tracking-[0.25em] text-[#0866FF] dark:text-amber-200/90 font-bold">
+            <span className="text-xs uppercase tracking-[0.25em] text-[#075CE5] dark:text-amber-200/90 font-bold">
               ✦ VIBE ORBIT ✦
             </span>
-            <span className="text-[7.5px] uppercase tracking-[0.18em] text-[#65676B] dark:text-neutral-400 font-medium mt-0.5">
+            <span className="text-xs uppercase tracking-wide text-[#65676B] dark:text-neutral-400 font-medium mt-0.5">
               CULTURAL DISCOVERY RADAR
             </span>
-            <span className="text-[7px] text-[#0866FF]/80 dark:text-teal-400/80 font-mono mt-0.5">
+            <span className="text-xs text-[#075CE5] dark:text-teal-400 font-mono mt-0.5">
               NEAREST FIRST
             </span>
           </div>
@@ -81,13 +81,13 @@ export function ExploreMapPanel({ isFullScreen, mapPlaces, locationState, draftC
                 : 'GPS Offline'}
             </span>
           </div>
-          <span className="ml-2 shrink-0 whitespace-nowrap text-[11px] text-[#65676B] dark:text-neutral-400 font-medium">
+          <span className="ml-2 shrink-0 whitespace-nowrap text-xs text-[#65676B] dark:text-neutral-400 font-medium">
             {mapTruncated ? `${mapPlaces.length}+ Places · zoom in` : `${mapPlaces.length} Places`}
           </span>
         </div>
       </div>
 
-      <div className="text-[10px] text-[#65676B] dark:text-neutral-500 flex flex-wrap justify-end gap-x-1 px-2 -mt-4" aria-label="Map attribution">
+      <div className="text-xs text-[#65676B] dark:text-neutral-400 flex flex-wrap justify-end gap-x-1 px-2 -mt-4" role="group" aria-label="Map attribution">
         <span>MapLibre |</span>
         <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#050505] dark:hover:text-neutral-300">OpenFreeMap</a>
         <a href="https://openmaptiles.org" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#050505] dark:hover:text-neutral-300">© OpenMapTiles</a>

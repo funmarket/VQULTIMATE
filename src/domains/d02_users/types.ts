@@ -8,7 +8,6 @@ export interface UserProfile {
   interests?: string[];
   city?: string;
   /** Missing when it could not be read; never guessed. */
-  vq_balance?: number;
   reputation: number;
   role: 'guardian' | 'explorer' | 'admin';
   created_at: string;

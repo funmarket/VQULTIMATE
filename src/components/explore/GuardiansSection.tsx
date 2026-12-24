@@ -1,3 +1,4 @@
+import { Avatar } from '../Avatar';
 import React, { useState } from 'react';
 import { Sparkles, MapPin, Shield, Clock, Plus, Camera, Handshake, MessageCircle } from 'lucide-react';
 import { CommunityTrail, VibeGuardian, isGuardianFresh, countExpiredGuardians } from '../../domains/d07_trails';
@@ -42,23 +43,15 @@ export function GuardiansSection({ user, onRequireAuth, guardians, showToast, se
           <div className="relative z-10 flex items-center justify-between">
             <div className="flex items-center -space-x-2">
               {guardians.filter(isGuardianFresh).slice(0, 3).map((g, i) => {
-                const avatar = (g.avatarUrl && g.avatarUrl.trim()) || (g.avatar_url && g.avatar_url.trim()) || null;
-                return avatar ? (
-                  <img key={g.id || i} src={avatar} alt={g.name}
-                    className="w-8 h-8 rounded-full object-cover border-2 border-white dark:border-neutral-950 ring-1 ring-[#0866FF]/30 dark:ring-purple-500/40" />
-                ) : (
-                  <span key={g.id || i} aria-label={g.name}
-                    className="w-8 h-8 rounded-full flex items-center justify-center bg-[#EFEFEF] dark:bg-neutral-800 border-2 border-white dark:border-neutral-950">
-                    <Shield className="w-4 h-4 text-[#65676B] dark:text-neutral-400" />
-                  </span>
-                );
+                return <Avatar key={g.id || i} src={g.avatarUrl || g.avatar_url} alt={g.name}
+                  className="w-8 h-8 rounded-full object-cover border-2 border-white dark:border-neutral-950 ring-1 ring-[#0866FF]/30 dark:ring-purple-500/40" />;
               })}
-              <div className="w-8 h-8 rounded-full bg-[#E7F3FF] dark:bg-purple-900 border-2 border-white dark:border-neutral-950 flex items-center justify-center text-[10px] font-bold text-[#0866FF] dark:text-purple-200">
+              <div className="w-8 h-8 rounded-full bg-[#E7F3FF] dark:bg-purple-900 border-2 border-white dark:border-neutral-950 flex items-center justify-center text-xs font-bold text-[#075CE5] dark:text-purple-200">
                 +{Math.max(0, guardians.filter(isGuardianFresh).length - 3)}
               </div>
             </div>
 
-            <div className="flex items-center space-x-1.5 text-[11px] text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-500/30">
+            <div className="flex items-center space-x-1.5 text-xs text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-500/30">
               <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
               <span>{guardians.filter(isGuardianFresh).length} Fresh Selfies</span>
             </div>
@@ -66,16 +59,16 @@ export function GuardiansSection({ user, onRequireAuth, guardians, showToast, se
 
           {/* Verification Badges Stack */}
           <div className="relative z-10 flex flex-wrap gap-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider bg-[#E7F3FF] dark:bg-purple-950/60 text-[#0866FF] dark:text-purple-300 px-2.5 py-1 rounded-xl border border-[#0866FF]/20 dark:border-purple-500/30 flex items-center space-x-1">
-              <Shield className="w-3 h-3 text-[#0866FF] dark:text-purple-400" />
-              <span>REAL GUIDES & LOCALS DIRECTORY (D07)</span>
+            <span className="text-xs font-bold uppercase tracking-wider bg-[#E7F3FF] dark:bg-purple-950/60 text-[#075CE5] dark:text-purple-300 px-2.5 py-1 rounded-xl border border-[#0866FF]/20 dark:border-purple-500/30 flex items-center space-x-1">
+              <Shield className="w-3 h-3 text-[#075CE5] dark:text-purple-400" />
+              <span>REAL GUIDES & LOCALS</span>
             </span>
-            <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-xl border border-emerald-200 dark:border-emerald-500/30 flex items-center space-x-1">
-              <Clock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+            <span className="text-xs font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-xl border border-emerald-200 dark:border-emerald-500/30 flex items-center space-x-1">
+              <Clock className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
               <span>Seven-Day Selfie Freshness</span>
             </span>
-            <span className="text-[10px] font-bold uppercase tracking-wider bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 px-2.5 py-1 rounded-xl border border-amber-200 dark:border-amber-500/30 flex items-center space-x-1">
-              <Handshake className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+            <span className="text-xs font-bold uppercase tracking-wider bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 px-2.5 py-1 rounded-xl border border-amber-200 dark:border-amber-500/30 flex items-center space-x-1">
+              <Handshake className="w-3 h-3 text-amber-700 dark:text-amber-400" />
               <span>Handshake Integration Pending</span>
             </span>
           </div>
@@ -101,7 +94,7 @@ export function GuardiansSection({ user, onRequireAuth, guardians, showToast, se
             </button>
 
             <div className="px-3 py-2.5 rounded-2xl bg-[#EFEFEF] dark:bg-neutral-900 border border-[#DBDBDB] dark:border-amber-500/30 text-[#262626] dark:text-amber-300 text-xs font-bold flex items-center space-x-1.5">
-              <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <Clock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
               <span>{countExpiredGuardians(guardians)} Hidden (Selfie &gt; 7d)</span>
             </div>
           </div>
@@ -113,7 +106,7 @@ export function GuardiansSection({ user, onRequireAuth, guardians, showToast, se
             onClick={() => setGuardianFilter('top')}
             className={`py-2.5 px-2 rounded-2xl font-black text-xs transition flex items-center justify-center space-x-1.5 cursor-pointer border ${
               guardianFilter === 'top'
-                ? 'bg-[#E7F3FF] dark:bg-purple-900/60 text-[#0866FF] dark:text-purple-200 border-[#0866FF]/40 dark:border-purple-500 shadow-sm dark:shadow-md dark:shadow-purple-900/20'
+                ? 'bg-[#E7F3FF] dark:bg-purple-900/60 text-[#075CE5] dark:text-purple-200 border-[#0866FF]/40 dark:border-purple-500 shadow-sm dark:shadow-md dark:shadow-purple-900/20'
                 : 'bg-white dark:bg-neutral-900 text-[#65676B] dark:text-neutral-400 border-[#DBDBDB] dark:border-neutral-800 hover:text-[#050505] dark:hover:text-white'
             }`}
           >
@@ -124,11 +117,11 @@ export function GuardiansSection({ user, onRequireAuth, guardians, showToast, se
             onClick={() => setGuardianFilter('pro')}
             className={`py-2.5 px-2 rounded-2xl font-black text-xs transition flex items-center justify-center space-x-1.5 cursor-pointer border ${
               guardianFilter === 'pro'
-                ? 'bg-[#E7F3FF] dark:bg-blue-900/60 text-[#0866FF] dark:text-blue-200 border-[#0866FF]/40 dark:border-blue-500 shadow-sm dark:shadow-md dark:shadow-blue-900/20'
+                ? 'bg-[#E7F3FF] dark:bg-blue-900/60 text-[#075CE5] dark:text-blue-200 border-[#0866FF]/40 dark:border-blue-500 shadow-sm dark:shadow-md dark:shadow-blue-900/20'
                 : 'bg-white dark:bg-neutral-900 text-[#65676B] dark:text-neutral-400 border-[#DBDBDB] dark:border-neutral-800 hover:text-[#050505] dark:hover:text-white'
             }`}
           >
-            <Shield className="w-3.5 h-3.5 text-[#0866FF] dark:text-blue-400" />
+            <Shield className="w-3.5 h-3.5 text-[#075CE5] dark:text-blue-400" />
             <span>PRO GUIDES</span>
           </button>
 
@@ -140,7 +133,7 @@ export function GuardiansSection({ user, onRequireAuth, guardians, showToast, se
                 : 'bg-white dark:bg-neutral-900 text-[#65676B] dark:text-neutral-400 border-[#DBDBDB] dark:border-neutral-800 hover:text-[#050505] dark:hover:text-white'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            <Sparkles className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
             <span>LOCAL LEGENDS</span>
           </button>
         </div>
@@ -168,7 +161,7 @@ export function GuardiansSection({ user, onRequireAuth, guardians, showToast, se
           if (filtered.length === 0) {
             return (
               <div className="rounded-3xl bg-white dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 p-6 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
-                <Shield className="w-8 h-8 text-[#0866FF]/60 dark:text-purple-400/60 mx-auto" />
+                <Shield className="w-8 h-8 text-[#075CE5]/60 dark:text-purple-400/60 mx-auto" />
                 <h4 className="font-bold text-sm text-[#050505] dark:text-white">No active guardians found in this category</h4>
                 <p className="text-xs text-[#65676B] dark:text-neutral-400">
                   New guardians sync when live in-app selfies are updated.
@@ -193,15 +186,8 @@ export function GuardiansSection({ user, onRequireAuth, guardians, showToast, se
                     <div className="flex items-start space-x-3.5">
                       {/* Avatar with Live Indicator */}
                       <div className="relative flex-shrink-0">
-                        {((g.avatarUrl && g.avatarUrl.trim()) || (g.avatar_url && g.avatar_url.trim())) ? (
-                          <img src={(g.avatarUrl && g.avatarUrl.trim()) || (g.avatar_url && g.avatar_url.trim())} alt={g.name}
-                            className="w-16 h-16 rounded-2xl object-cover border-2 border-[#DBDBDB] dark:border-neutral-800" />
-                        ) : (
-                          <span aria-label={g.name} className="w-16 h-16 rounded-2xl bg-[#EFEFEF] dark:bg-neutral-900 border-2 border-[#DBDBDB] dark:border-neutral-800 flex items-center justify-center">
-                            <Shield className="w-7 h-7 text-[#65676B] dark:text-neutral-500" />
-                          </span>
-                        )}
-                        <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-white dark:bg-black/90 border border-emerald-500/50 text-[9px] font-black text-emerald-700 dark:text-emerald-400 flex items-center space-x-1 shadow-xs">
+                        <Avatar src={g.avatarUrl || g.avatar_url} alt={g.name} className="w-16 h-16 rounded-2xl object-cover border-2 border-[#DBDBDB] dark:border-neutral-800" />
+                        <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-white dark:bg-black/90 border border-emerald-500/50 text-xs font-black text-emerald-700 dark:text-emerald-400 flex items-center space-x-1 shadow-xs">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
                           <span>SELFIE</span>
                         </div>
@@ -211,18 +197,18 @@ export function GuardiansSection({ user, onRequireAuth, guardians, showToast, se
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center space-x-2">
                           <h3 className="font-black text-base text-[#050505] dark:text-white truncate">{g.name}</h3>
-                          <Shield className="w-4 h-4 text-[#0866FF] dark:text-blue-400 flex-shrink-0" />
-                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-md border uppercase tracking-wider ${
+                          <Shield className="w-4 h-4 text-[#075CE5] dark:text-blue-400 flex-shrink-0" />
+                          <span className={`text-xs font-black px-2 py-0.5 rounded-md border uppercase tracking-wider ${
                             isPro
                               ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30'
-                              : 'bg-[#E7F3FF] dark:bg-teal-500/10 text-[#0866FF] dark:text-teal-300 border-[#0866FF]/20 dark:border-teal-500/30'
+                              : 'bg-[#E7F3FF] dark:bg-teal-500/10 text-[#075CE5] dark:text-teal-300 border-[#0866FF]/20 dark:border-teal-500/30'
                           }`}>
                             {isPro ? 'PRO GUIDE' : 'LOCAL LEGEND'}
                           </span>
                         </div>
 
                         <p className="text-xs text-[#65676B] dark:text-neutral-400 truncate flex items-center space-x-1">
-                          <MapPin className="w-3 h-3 text-[#65676B] dark:text-neutral-500 flex-shrink-0" />
+                          <MapPin className="w-3 h-3 text-[#65676B] dark:text-neutral-400 flex-shrink-0" />
                           <span>{g.city || g.district}</span>
                         </p>
 
@@ -244,7 +230,7 @@ export function GuardiansSection({ user, onRequireAuth, guardians, showToast, se
                     {/* Offered Vibe Trails Sub-card */}
                     {g.offeredTrailId && trails.some(trail => trail.id === g.offeredTrailId) && (
                       <div className="p-3 rounded-2xl bg-[#FAFAFA] dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 space-y-1.5">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-[#65676B] dark:text-neutral-400 font-mono">
+                        <span className="text-xs font-black uppercase tracking-wider text-[#65676B] dark:text-neutral-400 font-mono">
                           OFFERED VIBE TRAILS (1/5):
                         </span>
                         <div className="flex items-center justify-between">
@@ -257,7 +243,7 @@ export function GuardiansSection({ user, onRequireAuth, guardians, showToast, se
                               const found = trails.find((t) => t.id === g.offeredTrailId);
                               if (found) setSelectedTrail(found);
                             }}
-                            className="px-3 py-1 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] dark:bg-[#00e599] dark:hover:bg-[#00c985] text-white dark:text-neutral-950 font-black text-[10px] uppercase tracking-wider cursor-pointer"
+                            className="px-3 py-1 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] dark:bg-[#00e599] dark:hover:bg-[#00c985] text-white dark:text-neutral-950 font-black text-xs uppercase tracking-wider cursor-pointer"
                           >
                             EXPLORE NOW
                           </button>
@@ -270,7 +256,7 @@ export function GuardiansSection({ user, onRequireAuth, guardians, showToast, se
                       <div className="flex items-center space-x-3">
                         <button
                           type="button"
-                          disabled title="Hiring will be enabled in the deferred D22 Handshake checkpoint"
+                          disabled title="Hiring is not available yet"
                           className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black text-xs uppercase tracking-wider flex items-center space-x-1.5 cursor-pointer shadow-sm dark:shadow-md dark:shadow-amber-500/20 active:scale-95"
                         >
                           <Handshake className="w-3.5 h-3.5" />

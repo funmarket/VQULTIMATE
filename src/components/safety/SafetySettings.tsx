@@ -38,7 +38,7 @@ export function SafetySettings({ onClose, onDeleted }: { onClose: () => void; on
             <li key={person.key} className="flex items-center gap-3 min-h-12 text-sm">
               <span className="flex-1 min-w-0 truncate" dir="auto">{person.label}</span>
               <span className="text-xs text-[#65676B] dark:text-neutral-400">{t(person.kind === 'block' ? 'safety.blocked' : 'safety.muted')}</span>
-              <button type="button" onClick={() => void restore(person)} className="min-h-11 px-2 font-bold text-[#0866FF] dark:text-blue-400 cursor-pointer">{t('safety.undo')}</button>
+              <button type="button" onClick={() => void restore(person)} className="min-h-11 px-2 font-bold text-[#075CE5] dark:text-blue-400 cursor-pointer">{t('safety.undo')}</button>
             </li>
           ))}
         </ul>

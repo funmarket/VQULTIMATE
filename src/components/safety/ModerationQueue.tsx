@@ -44,7 +44,7 @@ function QueueItem({ item, onDone }: { item: ModerationItem; onDone: () => void 
         </span>
       </p>
       {item.text && <blockquote dir="auto" className="whitespace-pre-wrap break-words border-s-2 border-[#DBDBDB] dark:border-neutral-700 ps-3">{item.text}</blockquote>}
-      {item.mediaUrl && <a href={item.mediaUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-[#0866FF] dark:text-blue-400">Open the attached file</a>}
+      {item.mediaUrl && <a href={item.mediaUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-[#075CE5] dark:text-blue-400">Open the attached file</a>}
       {item.details.map(detail => <p key={detail} dir="auto" className="text-xs text-[#65676B] dark:text-neutral-400">“{detail}”</p>)}
       <div className="flex gap-2">
         <select value={choice} onChange={event => setChoice(event.target.value)} aria-label="Decision" className="flex-1 min-w-0 h-11 rounded-xl border border-[#DBDBDB] dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2">
@@ -93,7 +93,7 @@ export function ModerationQueue() {
             {suspended.map(account => (
               <li key={account.id} className="flex items-center gap-3 min-h-12 py-1 text-sm">
                 <span className="flex-1 min-w-0">@{account.handle ?? 'unknown'} <span className="text-xs text-[#65676B] dark:text-neutral-400">{untilText(account.until)}{account.note && ` · ${account.note}`}</span></span>
-                <button type="button" onClick={() => void lift(account.id)} className="min-h-11 px-2 font-bold text-[#0866FF] dark:text-blue-400 cursor-pointer">Lift</button>
+                <button type="button" onClick={() => void lift(account.id)} className="min-h-11 px-2 font-bold text-[#075CE5] dark:text-blue-400 cursor-pointer">Lift</button>
               </li>
             ))}
           </ul>

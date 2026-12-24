@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Avatar } from './Avatar';
 import { SafetyMenu } from './safety/SafetySheet';
 import { Heart, MessageCircle, Share2, Sparkles, Send, Users } from 'lucide-react';
 import { fetchVibePosts, VibePostItem, addReactionToPost, removeReactionFromPost, fetchCommentsForPost, addCommentToPost, VibeComment } from '../domains/d05_vibe';
@@ -147,7 +148,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
       id: userId,
       username: username,
       full_name: username,
-      avatar_url: avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+      avatar_url: avatarUrl ?? '',
       reputation: 0,
       role: 'explorer',
       created_at: createdAt || new Date().toISOString()
@@ -175,7 +176,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
         <button
           onClick={() => setActiveTab('network')}
           className={`pb-2.5 font-black uppercase tracking-wider transition relative cursor-pointer ${
-            activeTab === 'network' ? 'text-[#0866FF] dark:text-amber-400 font-extrabold' : 'text-[#65676B] hover:text-[#050505] dark:text-neutral-400 dark:hover:text-white'
+            activeTab === 'network' ? 'text-[#075CE5] dark:text-amber-400 font-extrabold' : 'text-[#65676B] hover:text-[#050505] dark:text-neutral-400 dark:hover:text-white'
           }`}
         >
           <span>MY NETWORK</span>
@@ -187,7 +188,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
         <button
           onClick={() => setActiveTab('local')}
           className={`pb-2.5 font-black uppercase tracking-wider transition relative cursor-pointer ${
-            activeTab === 'local' ? 'text-[#0866FF] dark:text-amber-400 font-extrabold' : 'text-[#65676B] hover:text-[#050505] dark:text-neutral-400 dark:hover:text-white'
+            activeTab === 'local' ? 'text-[#075CE5] dark:text-amber-400 font-extrabold' : 'text-[#65676B] hover:text-[#050505] dark:text-neutral-400 dark:hover:text-white'
           }`}
         >
           <span>LOCAL VIBES</span>
@@ -199,7 +200,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
         <button
           onClick={() => setActiveTab('for_you')}
           className={`pb-2.5 font-black uppercase tracking-wider transition relative cursor-pointer ${
-            activeTab === 'for_you' ? 'text-[#0866FF] dark:text-amber-400 font-extrabold' : 'text-[#65676B] hover:text-[#050505] dark:text-neutral-400 dark:hover:text-white'
+            activeTab === 'for_you' ? 'text-[#075CE5] dark:text-amber-400 font-extrabold' : 'text-[#65676B] hover:text-[#050505] dark:text-neutral-400 dark:hover:text-white'
           }`}
         >
           <span>FOR YOU</span>
@@ -215,7 +216,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
         {activeTab !== 'for_you' && meetups.length > 0 && (
           <div className="space-y-2.5 pb-1">
             <div className="flex items-center justify-between text-xs font-bold text-[#65676B] dark:text-neutral-400 uppercase tracking-wider px-1">
-              <span className="flex items-center gap-1.5 text-[#0866FF] dark:text-blue-400 font-black">
+              <span className="flex items-center gap-1.5 text-[#075CE5] dark:text-blue-400 font-black">
                 <Users className="w-3.5 h-3.5" />
                 <span>Active Spot Meetups ({meetups.length})</span>
               </span>
@@ -270,8 +271,8 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
                       <span className="w-2 h-2 rounded-full bg-amber-500 dark:bg-amber-400 animate-pulse" />
                       <span>COZY</span>
                     </div>
-                    <Sparkles className="w-10 h-10 text-[#0866FF]/70 dark:text-amber-400/60 mb-2" />
-                    <p className="text-sm font-bold text-[#050505] dark:text-white">VibeQuest Wavelength Broadcast</p>
+                    <Sparkles className="w-10 h-10 text-[#075CE5]/70 dark:text-amber-400/60 mb-2" />
+                    <p className="text-sm font-bold text-[#050505] dark:text-white">No photo</p>
                   </div>
                 )}
 
@@ -281,18 +282,15 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
                   className="flex items-center justify-between pt-1 cursor-pointer group"
                 >
                   <div className="flex items-center space-x-3">
-                    <img
-                      src={post.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'}
+                    <Avatar
+                      src={post.avatar_url}
                       alt={post.username}
                       className="w-10 h-10 rounded-full object-cover border border-[#DBDBDB] dark:border-amber-500/40 shadow-sm group-hover:scale-105 transition"
                     />
                     <div>
                       <h4 className="font-bold text-sm text-[#050505] dark:text-amber-300 group-hover:underline">@{post.username}</h4>
-                      <p className="text-[11px] text-[#65676B] dark:text-neutral-400">{formattedDate}</p>
+                      <p className="text-xs text-[#65676B] dark:text-neutral-400">{formattedDate}</p>
                     </div>
-                  </div>
-                  <div className="px-2.5 py-1 rounded-lg bg-[#E7F3FF] border border-[#0866FF]/20 text-[#0866FF] dark:bg-amber-950/40 dark:border-amber-500/40 dark:text-amber-400 font-black text-[10px] tracking-wider shadow-sm">
-                    VERIFIED SYNC
                   </div>
                   <SafetyMenu subject={{ type: 'post', id: post.id }} person={post.user_id !== user?.id ? { id: post.user_id, label: `@${post.username}` } : undefined} />
                 </div>
@@ -343,8 +341,8 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
                       {commentsList.length > 0 ? (
                         commentsList.map(comm => (
                           <div key={comm.id} className="flex space-x-2.5 items-start bg-[#F0F2F5] dark:bg-neutral-950 p-2.5 rounded-2xl border border-[#E4E6EB] dark:border-neutral-800/80">
-                            <img
-                              src={comm.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'}
+                            <Avatar
+                              src={comm.avatar_url}
                               alt={comm.username}
                               className="w-7 h-7 rounded-full object-cover flex-shrink-0"
                             />
@@ -356,7 +354,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
                                 >
                                   @{comm.username}
                                 </span>
-                                <span className="text-[9px] text-[#65676B] dark:text-neutral-500">
+                                <span className="text-xs text-[#65676B] dark:text-neutral-400">
                                   {new Date(comm.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </span>
                               </div>
@@ -366,7 +364,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
                           </div>
                         ))
                       ) : (
-                        <div className="text-center py-3 text-xs text-[#65676B] dark:text-neutral-500 italic">
+                        <div className="text-center py-3 text-xs text-[#65676B] dark:text-neutral-400 italic">
                           No comments yet. Join the conversation!
                         </div>
                       )}
@@ -378,9 +376,9 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
                         value={commentInputs[post.id] || ''}
                         onChange={(e) => setCommentInputs({ ...commentInputs, [post.id]: e.target.value })}
                         placeholder="Write a comment..."
-                        className="flex-1 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-3.5 py-2 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
+                        className="min-w-0 flex-1 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-3.5 py-2 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
                       />
-                      <button
+                      <button aria-label="Send"
                         type="submit"
                         disabled={commentLoading[post.id]}
                         className="p-2 rounded-xl bg-[#0866FF] dark:bg-gradient-to-r dark:from-orange-500 dark:to-teal-500 text-white hover:opacity-90 transition cursor-pointer disabled:opacity-50"
@@ -395,9 +393,9 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
           })
         ) : (
           <div className="rounded-2xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800 p-6 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
-            <Sparkles className="w-7 h-7 text-[#0866FF] dark:text-amber-400 mx-auto" />
+            <Sparkles className="w-7 h-7 text-[#075CE5] dark:text-amber-400 mx-auto" />
             <h4 className="font-bold text-xs text-[#050505] dark:text-white">No posts in {activeTab.replace('_', ' ')} feed</h4>
-            <p className="text-[11px] text-[#65676B] dark:text-neutral-400">Share your district moment or follow explorers in Orbit.</p>
+            <p className="text-xs text-[#65676B] dark:text-neutral-400">Share your district moment or follow explorers in Orbit.</p>
           </div>
         )}
 
@@ -406,7 +404,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
             <button
               type="button"
               onClick={() => setShowAllSocial(v => !v)}
-              className="px-5 py-2.5 rounded-2xl bg-white border border-[#DBDBDB] text-xs font-bold text-[#0866FF] hover:bg-[#F0F2F5] dark:bg-neutral-900 dark:border-neutral-700 dark:text-amber-400 dark:hover:bg-neutral-800 transition cursor-pointer shadow-sm dark:shadow-lg"
+              className="px-5 py-2.5 rounded-2xl bg-white border border-[#DBDBDB] text-xs font-bold text-[#075CE5] hover:bg-[#F0F2F5] dark:bg-neutral-900 dark:border-neutral-700 dark:text-amber-400 dark:hover:bg-neutral-800 transition cursor-pointer shadow-sm dark:shadow-lg"
             >
               {showAllSocial ? 'Show Less' : `View All (${filteredPosts.length})`}
             </button>

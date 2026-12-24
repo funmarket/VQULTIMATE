@@ -275,7 +275,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       {/* Toast Notification */}
       {exploreToast && (
         <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-[#050505] dark:bg-neutral-900/95 border border-[#0866FF]/40 dark:border-teal-500/50 text-white dark:text-teal-300 px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-bold flex items-center space-x-2 animate-fadeIn pointer-events-none">
-          <Sparkles className="w-4 h-4 text-[#0866FF] dark:text-amber-400 flex-shrink-0" />
+          <Sparkles className="w-4 h-4 text-[#075CE5] dark:text-amber-400 flex-shrink-0" />
           <span>{exploreToast}</span>
         </div>
       )}
@@ -284,7 +284,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-black tracking-tight flex items-center space-x-2">
-            <Compass className="w-6 h-6 text-[#0866FF] dark:text-orange-400 animate-spin-slow" />
+            <Compass className="w-6 h-6 text-[#075CE5] dark:text-orange-400 animate-spin-slow" />
             <span className="text-[#050505] dark:bg-clip-text dark:text-transparent dark:bg-gradient-to-r dark:from-white dark:via-neutral-200 dark:to-orange-300">
               Vibe Orbit
             </span>
@@ -293,7 +293,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         <div className="flex items-center space-x-2">
           <button
             onClick={handleRecenterUser}
-            className="p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 hover:bg-[#EFEFEF] dark:hover:bg-neutral-800 transition text-[#0866FF] dark:text-cyan-400 flex items-center space-x-1.5 text-xs font-semibold cursor-pointer shadow-xs dark:shadow-none"
+            className="p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 hover:bg-[#EFEFEF] dark:hover:bg-neutral-800 transition text-[#075CE5] dark:text-cyan-400 flex items-center space-x-1.5 text-xs font-semibold cursor-pointer shadow-xs dark:shadow-none"
             title="Recenter on My Location"
           >
             <Navigation className="w-3.5 h-3.5" />
@@ -313,7 +313,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       {locationState.status === 'denied' && (
         <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs flex items-center justify-between animate-fadeIn">
           <div className="flex items-center space-x-2.5">
-            <AlertCircle className="w-4 h-4 flex-shrink-0 text-amber-600 dark:text-amber-400" />
+            <AlertCircle className="w-4 h-4 flex-shrink-0 text-amber-700 dark:text-amber-400" />
             <span>Location permission was denied. Please allow browser location access to discover places near your device.</span>
           </div>
           <button
@@ -328,7 +328,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       {locationState.status === 'unavailable' && (
         <div className="p-3.5 rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 text-[#65676B] dark:text-neutral-400 text-xs flex items-center justify-between animate-fadeIn">
           <div className="flex items-center space-x-2.5">
-            <Radio className="w-4 h-4 flex-shrink-0 text-[#65676B] dark:text-neutral-500" />
+            <Radio className="w-4 h-4 flex-shrink-0 text-[#65676B] dark:text-neutral-400" />
             <span>GPS sensor is unavailable or timed out. Re-calibrating radar...</span>
           </div>
           <button

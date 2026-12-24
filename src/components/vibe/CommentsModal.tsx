@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Avatar } from '../Avatar';
 import { SafetyMenu } from '../safety/SafetySheet';
 import { Send, Smile } from 'lucide-react';
 import { addCommentToPost, VibeComment } from '../../domains/d05_vibe';
@@ -52,11 +53,11 @@ export function CommentsModal({ activePostId, user, setComments, comments, setAc
               {comments.length > 0 ? (
                 comments.map((comm) => (
                   <div key={comm.id} className="flex space-x-3 items-start bg-[#F0F2F5] dark:bg-neutral-950/60 p-3 rounded-2xl border border-[#E4E6EB] dark:border-neutral-800">
-                    <img src={comm.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80'} alt={comm.username} className="w-8 h-8 rounded-full object-cover" />
+                    <Avatar src={comm.avatar_url} alt={comm.username} className="w-8 h-8 rounded-full object-cover" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-xs text-[#050505] dark:text-white">@{comm.username}</span>
-                        <span className="text-[10px] text-[#65676B] dark:text-neutral-500">
+                        <span className="text-xs text-[#65676B] dark:text-neutral-400">
                           {new Date(comm.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
@@ -66,7 +67,7 @@ export function CommentsModal({ activePostId, user, setComments, comments, setAc
                   </div>
                 ))
               ) : (
-                <div className="py-6 text-center text-xs text-[#65676B] dark:text-neutral-500 italic">
+                <div className="py-6 text-center text-xs text-[#65676B] dark:text-neutral-400 italic">
                   No comments yet. Start the conversation!
                 </div>
               )}
@@ -78,7 +79,7 @@ export function CommentsModal({ activePostId, user, setComments, comments, setAc
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 placeholder="Write a comment..."
-                className="flex-1 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
+                className="min-w-0 flex-1 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
               />
               <button
                 type="button"
@@ -88,7 +89,7 @@ export function CommentsModal({ activePostId, user, setComments, comments, setAc
               >
                 <Smile className="w-5 h-5" />
               </button>
-              <button
+              <button aria-label="Send"
                 type="submit"
                 className="p-2.5 rounded-xl bg-[#0866FF] dark:bg-gradient-to-r dark:from-orange-500 dark:to-teal-500 text-white hover:opacity-90 transition cursor-pointer"
               >
