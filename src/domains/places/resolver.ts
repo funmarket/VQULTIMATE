@@ -2,7 +2,7 @@
 export type OsmRef = { type: 'node'|'way'|'relation'; id: string };
 export type LicensedPhoto = { url: string; credit: string; license: string; licenseUrl: string; pageUrl: string; source: string; title?: string };
 export type OSMCandidate = { osmRef: OsmRef; osmUrl: string; title: string; lat: number; lng: number; address: string; kind: string; matchWarning?: string | null };
-export type OSMDetails = OSMCandidate & { description?: string; phone?: string; website?: string|null; photo?: LicensedPhoto|null; attribution?: string; approximateCenter?: boolean };
+export type OSMDetails = OSMCandidate & { description?: string; phone?: string; openingHours?: string; website?: string|null; photo?: LicensedPhoto|null; attribution?: string; approximateCenter?: boolean };
 export type ResolveResult = { sourceUrl: string; resolvedUrl: string; query: string; hint: string; needsName: boolean; candidates: OSMCandidate[]; directPlace?: OSMDetails; notice: string };
 
 async function callPlaceApi<T>(action: 'resolve'|'details'|'photos', body: Record<string, unknown>): Promise<T> {

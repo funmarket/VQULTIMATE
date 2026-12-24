@@ -1,3 +1,5 @@
+import { FRESHNESS } from '../../lib/features';
+import { fetchConfirmedDates } from '../places';
 import { supabase } from '@/lib/supabase';
 import {
   VibePlace,
@@ -231,6 +233,8 @@ async function loadPlaces(
     for (const row of (rows ?? []) as PlaceStats[]) stats.set(row.place_id, row);
   }
 
+  const confirmed = FRESHNESS && placeIds.length > 0 ? await fetchConfirmedDates(placeIds, signal) : null;
+
   const places: VibePlace[] = data.places.map((p: any) => {
     const dist =
       typeof p.distance_meters === 'number'
@@ -249,7 +253,8 @@ async function loadPlaces(
       promotion_pool: activity?.pool ?? undefined,
       vibe_confidence: activity?.confidence ?? undefined,
       confirmations_count: Number(activity?.confirmations ?? 0),
-      checkins_count: Number(activity?.checkins ?? 0)
+      checkins_count: Number(activity?.checkins ?? 0),
+      confirmed_at: confirmed ? confirmed.get(String(p.id)) ?? null : undefined
     };
   });
 

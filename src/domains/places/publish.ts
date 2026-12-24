@@ -26,6 +26,7 @@ export interface NewPlace {
   created_by: string;
   address: string;
   phone?: string;
+  opening_hours?: string;
 }
 
 /** Saves the place, then reads it back so success is only reported for a row everyone can see. */

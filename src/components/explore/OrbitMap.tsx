@@ -280,7 +280,7 @@ export default function OrbitMap(props: OrbitMapProps) {
     <>
       <div ref={container} className="absolute inset-0 w-full h-full" />
       {problem !== 'none' && (
-        <div role="status" className="absolute top-3 left-3 right-14 z-10 flex items-center justify-between gap-2 rounded-xl bg-white/95 dark:bg-neutral-950/90 border border-[#DBDBDB] dark:border-neutral-800 px-3 py-2 text-xs text-[#050505] dark:text-neutral-200">
+        <div role="status" className="absolute top-12 left-3 right-14 z-10 flex items-center justify-between gap-2 rounded-xl bg-white/95 dark:bg-neutral-950/90 border border-[#DBDBDB] dark:border-neutral-800 px-3 py-2 text-xs text-[#050505] dark:text-neutral-200">
           <span>{problem === 'tiles' ? 'Map tiles are unavailable. Places are listed below.' : 'This device cannot show the map. Places are listed below.'}</span>
           {problem === 'tiles' && (
             <button type="button" onClick={() => retryRef.current()} className="min-h-11 -my-2 px-2 font-bold text-[#075CE5] dark:text-cyan-400 underline underline-offset-4 cursor-pointer">Retry</button>

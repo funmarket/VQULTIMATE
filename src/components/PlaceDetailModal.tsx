@@ -27,6 +27,9 @@ import { PromoteBusinessModal } from './PromoteBusinessModal';
 import { VibeValidateModal } from './VibeValidateModal';
 import { CreateMeetupModal } from './CreateMeetupModal';
 import { askForAccount } from '../domains/d01_auth';
+import { PlaceFreshness } from './freshness/PlaceFreshness';
+import { PlaceKarma } from './karma/PlaceKarma';
+import { FRESHNESS, KARMA } from '../lib/features';
 
 export interface PlaceDetailModalProps {
   place: VibePlace;
@@ -358,6 +361,10 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                         : `${vibeConfidence}% (${confirmationsCount} confirmation${confirmationsCount === 1 ? '' : 's'})`}
                     </span>
                   </div>
+
+                  {FRESHNESS && <PlaceFreshness key={place.id} place={place} />}
+
+                  {KARMA && <PlaceKarma key={`karma-${place.id}`} placeId={place.id} onHere={handleVibeValidateClick} version={confirmationsCount} />}
 
                   {/* Address row */}
                   <div className="space-y-1">

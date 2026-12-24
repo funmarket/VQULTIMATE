@@ -54,20 +54,12 @@ export function ExploreMapPanel({ isFullScreen, mapPlaces, locationState, draftC
           <div className="absolute w-56 h-56 rounded-full border border-teal-600/20 dark:border-teal-500/25" />
           {/* Inner ring */}
           <div className="absolute w-36 h-36 rounded-full border border-[#0866FF]/25 dark:border-orange-500/30 animate-pulse" style={{ animationDuration: '3s' }} />
-
-          {/* Central Compass Rose Emblem */}
-          <div className="absolute flex flex-col items-center justify-center text-center pointer-events-none opacity-85">
-            <span className="text-xs uppercase tracking-[0.25em] text-[#075CE5] dark:text-amber-200/90 font-bold">
-              ✦ VIBE ORBIT ✦
-            </span>
-            <span className="text-xs uppercase tracking-wide text-[#65676B] dark:text-neutral-400 font-medium mt-0.5">
-              CULTURAL DISCOVERY RADAR
-            </span>
-            <span className="text-xs text-[#075CE5] dark:text-teal-400 font-mono mt-0.5">
-              NEAREST FIRST
-            </span>
-          </div>
         </div>
+
+        {/* The map's name, out of the way of the map itself. */}
+        <p className="absolute top-3 left-3 pointer-events-none rounded-lg bg-white/85 dark:bg-neutral-950/80 px-2 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#075CE5] dark:text-amber-200">
+          Vibe Orbit
+        </p>
 
         {/* Bottom Legend Overlay with Real Device Coordinates */}
         <div className="absolute bottom-3 left-3 right-3 bg-white/90 dark:bg-neutral-950/85 backdrop-blur-xl border border-[#DBDBDB] dark:border-neutral-800 rounded-2xl p-3 flex items-center justify-between text-xs shadow-sm dark:shadow-none">

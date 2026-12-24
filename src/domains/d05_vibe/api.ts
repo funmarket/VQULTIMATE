@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { VibePostItem, VibeComment } from './types';
+import { storedUrl } from '../../lib/mediaUrl';
 
 export const VIBE_POSTS_PAGE = 50;
 
@@ -20,11 +21,11 @@ export async function fetchVibePosts(before?: string): Promise<VibePostItem[]> {
         id: String(row.id),
         user_id: row.user_id || row.author_id || '',
         username: row.username || row.handle || row.author_name || 'explorer',
-        avatar_url: row.avatar_url || row.avatar || '',
+        avatar_url: storedUrl(row.avatar_url || row.avatar),
         caption: row.caption || row.content || '',
-        image_url: row.image_url || row.image || '',
-        selfie_url: row.selfie_url || row.avatar_url || '',
-        composite_url: row.composite_url || undefined,
+        image_url: storedUrl(row.image_url || row.image),
+        selfie_url: storedUrl(row.selfie_url) || storedUrl(row.avatar_url),
+        composite_url: storedUrl(row.composite_url) || undefined,
         lat: row.lat !== undefined && row.lat !== null ? Number(row.lat) : undefined,
         lng: row.lng !== undefined && row.lng !== null ? Number(row.lng) : undefined,
         created_at: row.created_at || new Date().toISOString(),

@@ -247,5 +247,50 @@
     "create": "Create account",
     "signIn": "I already have an account",
     "later": "Keep browsing"
+  },
+  "freshness": {
+    "open": "Open now",
+    "openUntil": "Open until {{time}}",
+    "closed": "Closed now",
+    "openNow": "Open now",
+    "confirmed": "Confirmed {{when}}",
+    "unconfirmed": "Not confirmed yet",
+    "wrong": "Something is wrong here",
+    "sent": "Thank you. We will check this place.",
+    "noneOpen": "No place nearby is known to be open now.",
+    "hoursUnknown_one": "{{count}} place has no hours to check",
+    "hoursUnknown_other": "{{count}} places have no hours to check",
+    "hoursLabel": "Opening hours (optional)",
+    "hoursHint": "For example: Mo-Sa 09:00-22:00; Su off",
+    "reasons": {
+      "closed": "Closed down",
+      "wrong_location": "Wrong spot on the map",
+      "wrong_details": "Wrong details",
+      "not_real": "Not a real place"
+    }
+  },
+  "karma": {
+    "title": "Vibe Karma",
+    "waiting": "{{amount}} VQ waiting for visitors",
+    "none": "Nothing waiting yet",
+    "here": "I’m here",
+    "send": "Send Karma",
+    "amount": "Amount in VQ",
+    "split": "{{visitors}} VQ for visitors, {{sharer}} for whoever shared the place, {{fee}} app fee. If you shared it, or nobody can receive that part, it goes to visitors. Unclaimed VQ comes back after 30 days. VQ has no cash value.",
+    "sendAmount": "Send {{amount}} VQ",
+    "sent": "Sent. Someone who shows up will get it.",
+    "got": "You got {{amount}} VQ. Get your Vibes!",
+    "passOn": "Pass it on ({{amount}} VQ)",
+    "done": "Keep it",
+    "dontAsk": "Don’t ask again",
+    "scoreHint": "Your VQ that reached other people. Only you see this.",
+    "stillWaiting": "{{amount}} VQ still waiting.",
+    "errors": {
+      "signIn": "Confirm your account and age first.",
+      "amount": "Choose an amount in tens.",
+      "balance": "Not enough VQ in your Purse.",
+      "gone": "This place is no longer available.",
+      "failed": "That did not work, and nothing was sent. Please try again."
+    }
   }
 }

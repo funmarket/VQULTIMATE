@@ -48,4 +48,8 @@ export interface VibePlace {
   promotion_pool?: number;
   vibe_validations_count?: number;
   open_now?: boolean;
+  /** OpenStreetMap opening_hours text, when someone supplied it. */
+  opening_hours?: string | null;
+  /** Last visit that confirmed the place; null means none yet, undefined means unknown. */
+  confirmed_at?: string | null;
 }

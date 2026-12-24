@@ -186,3 +186,33 @@ Verified: typecheck, 117 tests, build, all database tests on a throwaway databas
 Release order: `docs/release/go-live.md` replaces the earlier lists.
 
 Still open: a real phone; `delete-account` on a running Supabase stack; storing events and activities; the free plan allows 200 live connections; Vercel Hobby is for non-commercial use only.
+
+## Place freshness (branch hardening/step-6-safety, after main 47e5f5b)
+
+Built behind `VITE_FEATURE_FRESHNESS`, off by default: "confirmed N days ago" / "not confirmed yet", open or closed
+with an "Open now" filter on the nearby list, and a one-tap "something is wrong here" that reaches the moderation queue.
+The administrator can hide a reported place; the row is kept. Migration `20261224190000_place_freshness.sql` is NOT applied.
+
+To turn it on: apply that migration, then set `VITE_FEATURE_FRESHNESS=on` for the build and redeploy, in that order.
+
+Limits: no existing place has opening hours yet, so open/closed appears only for places added with hours. Public holidays
+are not known. Status is shown only within 100 km, where the viewer's clock matches the place. A hidden place can only be
+restored by clearing `places.hidden_at` in the database. Plan links and venue owner claims are not built.
+
+Lesson: a components folder named like a domain (`places`) trips the domain boundary test.
+
+## Vibe Karma and map label (branch hardening/step-6-safety)
+
+Built behind `VITE_FEATURE_KARMA`, off by default. Anyone can leave VQ at a place (tens): 70% waits for visitors,
+20% goes to whoever shared the place, 10% is the app fee (recorded as spent, to nobody). Own place, unknown or
+blocked sharer: the 20% joins the visitors. A visitor gets at most 10 VQ per gift, through the normal check-in
+(within 33 m, once per 12 hours). Unclaimed VQ returns after 30 days. A private score shows in the Purse.
+Migration `20261224200000_vibe_karma.sql` is NOT applied; it needs `20261224190000` first.
+
+To turn it on: apply both migrations, set `VITE_FEATURE_KARMA=on`, redeploy.
+
+Defaults chosen here, open to change: 10 VQ per visit, 30 days, fee leaves circulation.
+Not built: venue QR proof, showing the score to others. Risk: the phone reports its own position, so arrivals
+can be faked and several accounts could collect gifts. Do this before VQ is ever worth money.
+
+The map now carries only a small "Vibe Orbit" label at its top left; the centred three-line caption is gone.
