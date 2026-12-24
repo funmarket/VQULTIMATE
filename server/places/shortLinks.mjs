@@ -64,6 +64,7 @@ async function followRedirects(start) {
   for (let hop = 0; hop < 5; hop++) {
     let res;
     try { res = await fetch(current.href, { redirect: 'manual', signal: AbortSignal.timeout(5000) }); } catch (_) { break; }
+    if (res.status === 404 || res.status === 410) return { url: current.href, html: '', dead: true };
     const location = res.headers.get('location');
     if (!location) {
       const html = res.ok && typeof res.text === 'function' ? await res.text().catch(() => '') : '';
@@ -105,8 +106,8 @@ export async function readShortLink(link, { askReaders = true } = {}) {
   const source = checkedSourceUrl(link).href;
   try {
     return await cacheValue(`link:${askReaders}:${source}`, 24 * 60 * 60 * 1000, async () => {
-      const { url, html } = await followRedirects(source);
-      const place = placeFrom(url, '', html) ?? (askReaders ? await askPageReaders(source) : null);
+      const { url, html, dead } = await followRedirects(source);
+      const place = placeFrom(url, '', html) ?? (askReaders && !dead ? await askPageReaders(source) : null);
       if (!place) throw Object.assign(new Error('Link did not name a place'), { resolvedUrl: url });
       return { ...place, resolvedUrl: place.resolvedUrl || url };
     });

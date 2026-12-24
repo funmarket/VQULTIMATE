@@ -80,7 +80,7 @@ export function AddPlaceCard({ user, onPlaceAdded, onToast, draftCoords, onUpdat
         name: draft.name.trim(),
         category: draft.category,
         description: draft.note.trim(),
-        image_url: draft.imageUrl || null,
+        image_url: draft.imageUrl.trim() || null,
         lat: pin.lat,
         lng: pin.lng,
         created_by: user.id,

@@ -12,11 +12,10 @@ export function PlaceLookup({ lookup }: { lookup: ReturnType<typeof usePlaceLook
   const [input, setInput] = useState('');
   const [name, setName] = useState('');
   const [area, setArea] = useState('');
-  const { state, candidates, chosen, loading, photos, photo } = lookup;
+  const { state, candidates, chosen, loading, photos, photo, photoSearch } = lookup;
   const reading = state === 'reading';
   // A match of another kind needs a second tap, so it is never adopted by accident.
   const [confirm, setConfirm] = useState<string | null>(null);
-  const askForMore = state === 'needsName' || state === 'none' || state === 'choose';
 
   return (
     <div className="space-y-3">
@@ -37,10 +36,10 @@ export function PlaceLookup({ lookup }: { lookup: ReturnType<typeof usePlaceLook
           </div>
           <button type="submit" disabled={reading || !input.trim()} className={TEXT_ACTION}>{t('addPlace.find')}</button>
         </div>
-        {askForMore && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {state === 'needsName' && <label className={LABEL}>{t('addPlace.name')}
-              <input type="text" value={name} onChange={event => setName(event.target.value)} className={FIELD} /></label>}
+        {input.trim() && !reading && (
+          <div className="grid grid-cols-2 gap-3">
+            {looksLikeLink(input) && <label className={LABEL}>{t('addPlace.nameHint')}
+              <input type="text" value={name} enterKeyHint="search" onChange={event => setName(event.target.value)} className={FIELD} /></label>}
             <label className={LABEL}>{t('addPlace.city')}
               <input type="text" value={area} enterKeyHint="search" onChange={event => setArea(event.target.value)} className={FIELD} /></label>
           </div>
@@ -73,12 +72,19 @@ export function PlaceLookup({ lookup }: { lookup: ReturnType<typeof usePlaceLook
         </ul>
       )}
 
-      {photo ? (
+      {chosen && (
+        <button type="button" disabled={photoSearch === 'busy'} onClick={() => void lookup.findPhotos(area)} className={`${TEXT_ACTION} block`}>
+          {t(photoSearch === 'busy' ? 'addPlace.photoSearching' : 'addPlace.photoFind')}
+        </button>
+      )}
+      {photoSearch === 'none' && <p role="status" className="text-xs text-[#65676B] dark:text-neutral-300">{t('addPlace.photoNone')}</p>}
+      {photo && (
         <figure className="space-y-1 text-xs text-[#65676B] dark:text-neutral-300">
           <img src={photo.url} alt={photo.title || ''} className="w-full h-28 object-cover rounded-lg" />
           <figcaption>{t('addPlace.photoPreview')} <a href={photo.pageUrl} target="_blank" rel="noopener noreferrer" className="underline">{photo.credit} · {photo.license}</a></figcaption>
         </figure>
-      ) : photos.length > 0 && (
+      )}
+      {photos.length > 0 && (
         <details className="text-xs text-[#65676B] dark:text-neutral-300">
           <summary className="min-h-11 flex items-center font-bold cursor-pointer">{t('addPlace.photoIdeas')}</summary>
           <div className="grid grid-cols-3 gap-2">

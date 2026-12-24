@@ -95,3 +95,26 @@ test('a large site gets its pin from the search', async () => {
     assert.deepEqual([directPlace.lat, directPlace.lng], [36.809, 10.134]);
   });
 });
+
+test('a dead short link names no place and is not sent to the page readers', async () => {
+  await withFetch(async () => ({ ok: false, status: 404, headers: { get: () => null }, text: async () => '<title>Dynamic Link Not Found</title>' }), async asked => {
+    const result = await resolvePlaceInput('https://maps.app.goo.gl/dead1');
+    assert.deepEqual([result.needsName, result.candidates.length, asked.length], [true, 0, 1]);
+  });
+});
+
+test('the title of an error page is never a place name', async () => {
+  await withFetch(async url => {
+    if (url.startsWith('https://maps.app')) throw new Error('blocked');
+    if (url.includes('microlink')) return json({ status: 'success', data: { title: 'Dynamic Link Not Found' } });
+    throw new Error('down');
+  }, async () => assert.equal((await resolvePlaceInput('https://maps.app.goo.gl/dead2')).needsName, true));
+});
+
+test('the restaurant comes before the street named after it', async () => {
+  const street = { geometry: { coordinates: [10.17, 36.7983] }, properties: { name: 'Dar El Jeld', osm_type: 'W', osm_id: 1, osm_key: 'highway', osm_value: 'pedestrian' } };
+  await withFetch(async () => json({ features: [street, osm(2, 'دار الجلد Dar El Jeld', 10.1701, 36.7985)] }), async () => {
+    const result = await resolvePlaceInput('https://maps.google.com/?q=Dar+El+Jeld,+5+Rue+Dar+El+Jeld,+Tunis+1006,+Tunisia');
+    assert.equal(result.candidates[0].osmRef.id, '2');
+  });
+});

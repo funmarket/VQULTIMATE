@@ -356,6 +356,10 @@
     },
     "photoUrl": "أو الصق رابط صورة (https)",
     "confirmKind": "اضغط مرة أخرى لاستخدام هذا المكان من نوع مختلف.",
-    "inspect": "عرضه على OpenStreetMap"
+    "inspect": "عرضه على OpenStreetMap",
+    "nameHint": "الاسم، إن أخفاه الرابط",
+    "photoFind": "ابحث عن صور حرة",
+    "photoSearching": "جارٍ البحث عن صور…",
+    "photoNone": "لم نجد صورًا حرة."
   }
 }

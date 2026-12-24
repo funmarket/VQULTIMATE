@@ -352,6 +352,10 @@
     },
     "photoUrl": "Or paste a photo link (https)",
     "confirmKind": "Tap again to use this different kind of place.",
-    "inspect": "See it on OpenStreetMap"
+    "inspect": "See it on OpenStreetMap",
+    "nameHint": "Name, if the link hides it",
+    "photoFind": "Find free photos",
+    "photoSearching": "Looking for photos…",
+    "photoNone": "No free photo found."
   }
 }

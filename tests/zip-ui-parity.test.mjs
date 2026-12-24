@@ -12,7 +12,7 @@ test('a found place gets its own category, not the Food default', async () => {
   assert.match(src, /category: categoryForKind\(details\.kind \|\| candidate\.kind/);
 });
 test('suggests licensed photos only when the place has none linked', () => {
-  assert.match(src, /if \(!details\.photo\) void searchLicensedPlacePhotos\(/);
+  assert.match(src, /if \(!details\.photo\) void findPhotos\(\)/);
 });
 test('an older answer never replaces a newer one', () => {
   assert.ok(src.match(/latest\.current [!=]== request/g).length >= 6);

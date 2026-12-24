@@ -11,5 +11,7 @@ export function usefulTitle(raw) {
   if (title.length < 3 || title.length > 160 || /^(?:Google|Google Maps|Google Search|Share|Search|Before you continue(?: to Google)?|Avant de continuer|Error|404|Knowledge Graph|Untitled)$/i.test(title)) return '';
   if (/^(?:https?:\/\/|[A-Za-z0-9_-]{14,})$/.test(title)) return '';
   if (/^(?:Google Maps|Google Search|share\.google)\s*[:|-]/i.test(title)) return '';
+  // The title of an error, sign-in or robot-check page is not a place.
+  if (/dynamic link|\bnot found\b|\bintrouvable\b|^(?:sign in|log ?in|access denied|forbidden|just a moment|attention required|too many requests|bad request|sorry\b)/i.test(title)) return '';
   return title;
 }

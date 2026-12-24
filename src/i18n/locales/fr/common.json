@@ -352,6 +352,10 @@
     },
     "photoUrl": "Ou collez le lien d’une photo (https)",
     "confirmKind": "Touchez encore pour choisir ce lieu d’un autre type.",
-    "inspect": "Voir sur OpenStreetMap"
+    "inspect": "Voir sur OpenStreetMap",
+    "nameHint": "Nom, si le lien le cache",
+    "photoFind": "Chercher des photos libres",
+    "photoSearching": "Recherche de photos…",
+    "photoNone": "Aucune photo libre trouvée."
   }
 }
