@@ -368,7 +368,6 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
               Vibe Orbit
             </span>
           </h1>
-          <p className="text-xs text-[#65676B] dark:text-neutral-400">23km : trust your instincts</p>
         </div>
         <div className="flex items-center space-x-2">
           <button

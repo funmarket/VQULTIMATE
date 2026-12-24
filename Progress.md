@@ -120,3 +120,4 @@ Checked in headless Chromium at 320 and 390px with stubbed data and tiles: place
 
 Still open: `ALLOWED_ORIGINS` needs the production address; a Flash on Home for a place outside the nearest 200 will not find its card; the main bundle is still about 570 kB.
 - Owner request: map places are category icons instead of name pills, so the map is not crowded. A tap shows that place's name; a second tap on the pin or the name opens it. Groups still show a count.
+- Without a device location the map opens on Tunis instead of a world view, with no user marker. The "23km : trust your instincts" line under Vibe Orbit is removed (owner decision).

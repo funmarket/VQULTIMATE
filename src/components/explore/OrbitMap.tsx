@@ -20,6 +20,9 @@ const STYLE_URLS = {
   light: 'https://tiles.openfreemap.org/styles/positron',
   dark: 'https://tiles.openfreemap.org/styles/dark'
 };
+// Where the map opens when the device location is unknown: Tunis, the launch area.
+const DEFAULT_CENTER: [number, number] = [10.18, 36.8];
+const DEFAULT_ZOOM = 11;
 const STYLE_TIMEOUT_MS = 12_000;
 const SOURCE = 'places';
 
@@ -94,9 +97,9 @@ export default function OrbitMap(props: OrbitMapProps) {
       map = new MapLibreMap({
         container: container.current,
         style: STYLE_URLS[appliedTheme.current],
-        // Device coordinates if known, otherwise a neutral world view.
-        center: start ? [start.lng, start.lat] : [0, 20],
-        zoom: start ? 13.5 : 2,
+        // Device coordinates if known; the user beacon is only drawn for a real position.
+        center: start ? [start.lng, start.lat] : DEFAULT_CENTER,
+        zoom: start ? 13.5 : DEFAULT_ZOOM,
         pitch: start ? 45 : 0,
         bearing: -17,
         // Map credits are rendered below the map, away from the GPS readout.
