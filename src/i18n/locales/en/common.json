@@ -268,5 +268,29 @@
       "wrong_details": "Wrong details",
       "not_real": "Not a real place"
     }
+  },
+  "karma": {
+    "title": "Vibe Karma",
+    "waiting": "{{amount}} VQ waiting for visitors",
+    "none": "Nothing waiting yet",
+    "here": "I’m here",
+    "send": "Send Karma",
+    "amount": "Amount in VQ",
+    "split": "{{visitors}} VQ for visitors, {{sharer}} for whoever shared the place, {{fee}} app fee. If you shared it, or nobody can receive that part, it goes to visitors. Unclaimed VQ comes back after 30 days. VQ has no cash value.",
+    "sendAmount": "Send {{amount}} VQ",
+    "sent": "Sent. Someone who shows up will get it.",
+    "got": "You got {{amount}} VQ. Get your Vibes!",
+    "passOn": "Pass it on ({{amount}} VQ)",
+    "done": "Keep it",
+    "dontAsk": "Don’t ask again",
+    "scoreHint": "Your VQ that reached other people. Only you see this.",
+    "stillWaiting": "{{amount}} VQ still waiting.",
+    "errors": {
+      "signIn": "Confirm your account and age first.",
+      "amount": "Choose an amount in tens.",
+      "balance": "Not enough VQ in your Purse.",
+      "gone": "This place is no longer available.",
+      "failed": "That did not work, and nothing was sent. Please try again."
+    }
   }
 }

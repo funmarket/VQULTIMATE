@@ -3,6 +3,8 @@ import { Wallet, Coins, ArrowUpRight, ArrowDownLeft, Shield, Sparkles, TrendingU
 import { fetchUserTransactions, fetchVqAccount, executeVqTransfer, lookupUserByHandle, VQTransaction } from '../domains/d06_purse';
 import { UserProfile } from '../domains/d01_auth';
 import { askForAccount } from '../domains/d01_auth';
+import { KarmaScore } from './karma/KarmaScore';
+import { KARMA } from '../lib/features';
 
 interface PurseTabProps {
   user: UserProfile | null;
@@ -154,6 +156,8 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
           </div>
         </div>
       </div>
+
+      {KARMA && user && <KarmaScore key={user.id} onLoaded={() => void loadWalletData()} />}
 
       {/* Quick Action Row (Phantom-like wallet actions) */}
       <div className="grid grid-cols-3 gap-3">

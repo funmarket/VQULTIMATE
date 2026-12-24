@@ -13,6 +13,8 @@ import {
 } from '../domains/d03_vibe_orbit';
 import { useUser } from '../contexts/UserContext';
 import { askForAccount } from '../domains/d01_auth';
+import { PassItOn, passOnAllowed } from './karma/PassItOn';
+import { KARMA } from '../lib/features';
 
 interface VibeValidateModalProps {
   isOpen: boolean;
@@ -54,6 +56,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
     type: 'yes' | 'no' | 'abstain';
     points: number;
     newConfidence: number | null;
+    karma?: number;
   } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -171,16 +174,20 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
           `Confidence ${selectedResponse === 'yes' ? '+15' : '-25'}% applied` +
           (pointsAwarded > 0 ? ` • +${pointsAwarded} VQ added to your Purse.` : '.'),
         points: pointsAwarded,
-        newConfidence: result.newConfidence
+        newConfidence: result.newConfidence,
+        karma: result.karmaEarned
       });
 
       if (onValidated) {
         onValidated(result.newConfidence, result.newConfirmationsCount);
       }
 
-      setTimeout(() => {
-        onClose();
-      }, 1400);
+      // The window stays open while "pass it on" is being asked.
+      if (!(KARMA && result.karmaEarned && passOnAllowed())) {
+        setTimeout(() => {
+          onClose();
+        }, 1400);
+      }
     } catch (err: any) {
       setErrorMessage(err?.message || 'Verification submission error.');
     } finally {
@@ -282,6 +289,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                   <span>+{successResult.points} PTS Awarded</span>
                 </div>
               )}
+              {KARMA && !!successResult.karma && passOnAllowed() && <PassItOn placeId={place.id} earned={successResult.karma} onDone={onClose} />}
             </div>
           ) : (
             <div className="space-y-4">

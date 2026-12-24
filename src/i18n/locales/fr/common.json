@@ -268,5 +268,29 @@
       "wrong_details": "Informations fausses",
       "not_real": "Ce lieu n’existe pas"
     }
+  },
+  "karma": {
+    "title": "Vibe Karma",
+    "waiting": "{{amount}} VQ attendent les visiteurs",
+    "none": "Rien en attente",
+    "here": "Je suis là",
+    "send": "Envoyer du Karma",
+    "amount": "Montant en VQ",
+    "split": "{{visitors}} VQ pour les visiteurs, {{sharer}} pour la personne qui a partagé le lieu, {{fee}} de frais. Si c’est vous, ou si personne ne peut recevoir cette part, elle va aux visiteurs. Les VQ non réclamés reviennent après 30 jours. Les VQ n’ont aucune valeur en argent.",
+    "sendAmount": "Envoyer {{amount}} VQ",
+    "sent": "Envoyé. Quelqu’un qui viendra les recevra.",
+    "got": "Vous avez reçu {{amount}} VQ !",
+    "passOn": "Faire passer ({{amount}} VQ)",
+    "done": "Garder",
+    "dontAsk": "Ne plus demander",
+    "scoreHint": "Vos VQ arrivés à d’autres personnes. Vous seul le voyez.",
+    "stillWaiting": "{{amount}} VQ encore en attente.",
+    "errors": {
+      "signIn": "Confirmez d’abord votre compte et votre âge.",
+      "amount": "Choisissez un montant par dizaines.",
+      "balance": "Pas assez de VQ.",
+      "gone": "Ce lieu n’est plus disponible.",
+      "failed": "Cela n’a pas fonctionné et rien n’a été envoyé. Réessayez."
+    }
   }
 }

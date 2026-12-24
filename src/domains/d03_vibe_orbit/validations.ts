@@ -41,6 +41,7 @@ export interface ProximityValidationResult {
   newConfidence: number | null;
   newConfirmationsCount: number;
   rewardPoints: number;
+  karmaEarned?: number;
   streak: number;
   error?: string;
 }
@@ -190,6 +191,7 @@ export async function submitProximityValidation(
     newConfidence,
     newConfirmationsCount: newCount,
     rewardPoints,
+    karmaEarned: Number(data.karma_earned ?? 0),
     streak: response === 'yes' ? userStreak + 1 : userStreak
   };
 }

@@ -19,6 +19,19 @@ done; done; wait || true
 [ "$(q -c "select count(*) from public.vq_transactions where from_user_id='$(person 1)'")" = 10 ] || { echo "wrong number of payments"; exit 1; }
 [ "$(q -c "select sum(available_balance)::int from public.vq_accounts where user_id::text like 'cccccccc-%'")" = 6000 ] || { echo "VQ was created or lost"; exit 1; }
 
+# 10 people arrive at the same moment for a gift with 90 VQ waiting (nobody shared the spot): exactly 9 get 10.
+spot=cccccccc-0000-4000-8000-0000000000aa
+q -c "insert into public.places(id,name,lat,lng) values ('$spot','Gate Spot',36.8,10.1)"
+q -c "$(as 3) select public.rpc_send_karma('$spot',100,'gate-karma')" >/dev/null
+for n in $(seq 11 20); do
+  q -c "insert into auth.users(id, raw_user_meta_data) values ('$(person $n)', '{\"handle\":\"gate$n\",\"display_name\":\"Gate $n\"}')"
+  q -c "$(as $n) select public.rpc_confirm_adult('1990-01-01')" >/dev/null
+done
+for n in $(seq 11 20); do q -c "$(as $n) select public.rpc_submit_checkin_and_validation('$spot',36.8,10.1,'yes')" >/dev/null 2>&1 & done; wait || true
+claimed=$(q -c "select count(*)||'/'||sum(vq) from public.karma_claims c join public.place_promotions p on p.id=c.pot_id where p.place_id='$spot'")
+left=$(q -c "select remaining_vq_pool from public.place_promotions where place_id='$spot'")
+[ "$claimed/$left" = "9/90/0" ] || { echo "gift over- or under-paid: $claimed, $left left"; exit 1; }
+
 # One person leaves; everyone else's balance still matches its records.
 q -c "select public.vq_erase_account('$(person 2)')" >/dev/null
 rows=$(q -f supabase/checks/vq_reconcile.sql | grep cccccccc- || true)
