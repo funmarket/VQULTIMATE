@@ -298,6 +298,8 @@ export async function toggleFlashGoing(flashId: string, userId: string, userHand
   return toggleVibeFlashRsvp(flashId, userId, 'going', userHandle);
 }
 
+let listeners = 0;
+
 export function subscribeToVibeFlashes(callback: () => void): () => void {
   const handler = () => callback();
   if (typeof window !== 'undefined') {
@@ -306,8 +308,9 @@ export function subscribeToVibeFlashes(callback: () => void): () => void {
   }
 
   const live = spreadOut(callback);
+  // One name per listener: realtime reuses a channel by name, and adding to a subscribed one throws.
   const channel = supabase
-    .channel('public:vibe_flash_events_realtime')
+    .channel(`public:vibe_flash_events_realtime:${++listeners}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'vibe_flash_events' }, live.trigger)
     .subscribe();
 
