@@ -240,7 +240,7 @@ Not tested: a real maps.app.goo.gl link that works. A share link without a city 
 
 Lesson: stubbed answers cannot show what real error pages look like. Try one dead link as well as good ones.
 
-Still large: GuardianDetailModal, HomeTab, ProfileModal, ProfileForm, CurateTrailModal, ExploreTab.
+Still large: ProfileModal, ProfileForm, CurateTrailModal, ExploreTab.
 
 ## Place details split into parts
 
@@ -263,3 +263,11 @@ Open: the other ratings in the table have no recorded source. The Explore cards 
 `rpc_get_venue_mayor_and_badges` answers for any user id it is given, so check-in totals of others can be read; fixing it needs a migration.
 
 Lesson: a column default that looks like data becomes fake data on screen. Defaults for measured values should be null.
+
+## Guardian details split into parts
+
+`GuardianDetailModal.tsx` went from 654 lines to 96; the parts are in `src/components/guardianDetail/`
+(`useGuardianHandshake`, `GuardianIdentity`, `GuardianAbout`, `GuardianTours`, `GuardianReviews`). No text, style or behaviour changed.
+Old and new compared in a browser: 10 cases (pro and local, each handshake state, visitor), 87 snapshots, same page and same requests apart from random ids.
+
+Still made up on this screen: a sample Carthage tour when a guardian has none, age 32, $50 rate, a default biography and city, and a "Verified Identity" shield for everyone.

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 test('GuardianDetailModal matches funmarket/VQgemini reference screenshots', () => {
-  const modalPath = resolve('src/components/GuardianDetailModal.tsx');
-  const modalContent = readFileSync(modalPath, 'utf8');
+  const parts = readdirSync(resolve('src/components/guardianDetail')).map(name => `src/components/guardianDetail/${name}`);
+  const modalContent = ['src/components/GuardianDetailModal.tsx', ...parts].map(path => readFileSync(resolve(path), 'utf8')).join('\n');
 
   // 1. Header Bar matching Screenshot 3
   assert.match(modalContent, /GUARDIAN PROFILE/, 'Modal header must display GUARDIAN PROFILE label');
