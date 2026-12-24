@@ -72,8 +72,10 @@ test('HomeTab cleanly integrates VibePulsesCarousel and removes obsolete activit
 
   // 4. Legitimate social feed & cultural trails preserved
   assert.match(homeTabContent, /<HomeSocialFeed/, 'HomeSocialFeed must remain preserved');
-  assert.match(homeTabContent, /Cultural Vibes Trails & Tours/, 'Cultural Trails section must remain preserved');
-  assert.match(homeTabContent, /Active Guardians & Local Legends/, 'Active Guardians section must remain preserved');
+  assert.match(homeTabContent, /<HomeTrailsRail/, 'HomeTab must render HomeTrailsRail');
+  assert.match(readFileSync(resolve('src/components/home/HomeTrailsRail.tsx'), 'utf8'), /Cultural Vibes Trails & Tours/, 'Cultural Trails section must remain preserved');
+  assert.match(homeTabContent, /<HomeGuardiansRail/, 'HomeTab must render HomeGuardiansRail');
+  assert.match(readFileSync(resolve('src/components/home/HomeGuardiansRail.tsx'), 'utf8'), /Active Guardians & Local Legends/, 'Active Guardians section must remain preserved');
 });
 
 test('D04 geo-presence city pulse API computes genuine aggregations and sorts by proximity', () => {
