@@ -74,8 +74,13 @@ This is an **approved desired experience**, not a claim that a server-side resol
 
 ## 2026-12-24 — Broken flows (branch `hardening/step-2-broken-flows`)
 
-- Migration `20261224120000_server_side_identity.sql` (NOT applied to live): check-in, promotion funding and both RSVPs take the user from the session; distance is measured server-side; check-in rewards come only from a sponsor's funded pool.
+- Migration `20261224120000_server_side_identity.sql` (applied to live 2026-12-24 with Product Owner approval; the baseline predates it): check-in, promotion funding and both RSVPs take the user from the session; distance is measured server-side; check-in rewards come only from a sponsor's funded pool.
 - The unfunded hunt claim function is removed by that migration.
 - App updated to match; invented balances and fixed "+500 VQ" hunt promises removed; app-wide error screen added.
 - Database test `tests/db/run.sh` runs in CI against a rebuild of the baseline.
-- The app change and the migration must ship together.
+- The live database now expects this branch's app; older builds cannot check in, fund or RSVP. Deploying the app is still to be done.
+
+### Next: step 3 (harden) — not started
+
+Private-only access to direct messages, notifications, handshakes, drift data and uploads; owner-only edit/delete on posts, activity, community members, reviews, vibe checks and flashes; no self-granted drift moderator; close the writable `drift_emoji` view. Must finish before the first outside user. Then: map and speed, clean structure, features.
+Product Owner constraints: free services only; repository stays public; no live database change, merge or deploy without explicit approval; no pull request unless asked.
