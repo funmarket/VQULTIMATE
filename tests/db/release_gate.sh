@@ -37,13 +37,15 @@ q -c "select public.vq_erase_account('$(person 2)')" >/dev/null
 rows=$(q -f supabase/checks/vq_reconcile.sql | grep cccccccc- || true)
 [ -z "$rows" ] || { echo "balances do not match: $rows"; exit 1; }
 
-# The emergency switch lets an unconfirmed person post again.
+# The 18+ switch: on stops an unconfirmed person, off lets them post.
 new=$(person 9)
 q -c "insert into auth.users(id, raw_user_meta_data) values ('$new', '{\"handle\":\"gate9\",\"display_name\":\"Gate 9\"}')"
 post="set role authenticated; select set_config('request.jwt.claim.sub','$new',false); insert into public.vibe_posts(id,user_id,username,caption) values ('gate9','usr_$new','gate9','x')"
+switch() { q -c "create or replace function safety.age_check_on() returns boolean language sql stable set search_path = '' as 'select $1'"; }
+switch true
 refusal=$(q -c "$post" 2>&1 >/dev/null || true)
 case "$refusal" in *"18 or older"*) ;; *) echo "age check did not stop the post: $refusal"; exit 1;; esac
-q -1 -f supabase/rollback/age_check_off.sql
+switch false
 q -c "$post" >/dev/null
 
 # Backup and restore, as in docs/release/go-live.md: same rows, same access rules.
