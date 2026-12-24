@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import { forgetRequests } from '../../lib/requests';
-import type { AccountStatus, HiddenPerson, ModerationItem, ReportReason, ReportSubject, SafetyError, SafetyPerson, SafetyResult, SuspendedAccount } from './types';
+import type { AccountStatus, HiddenPerson, ModerationItem, PlaceReportReason, ReportReason, ReportSubject, SafetyError, SafetyPerson, SafetyResult, SuspendedAccount } from './types';
 
 const HIDDEN_CHANGED = 'vq_hidden_people_changed';
 
@@ -31,7 +31,7 @@ export async function confirmAdult(birthDate: string): Promise<SafetyResult> {
   return { success: false, error: error.code === '22023' ? 'invalidDate' : errorOf(error, 'under18') };
 }
 
-export function reportContent(subject: ReportSubject, reason: ReportReason, details: string): Promise<SafetyResult> {
+export function reportContent(subject: ReportSubject, reason: ReportReason | PlaceReportReason, details: string): Promise<SafetyResult> {
   return call('rpc_report', { p_type: subject.type, p_id: subject.id, p_reason: reason, p_details: details }, 'limit');
 }
 

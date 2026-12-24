@@ -247,5 +247,30 @@
     "create": "إنشاء حساب",
     "signIn": "لدي حساب بالفعل",
     "later": "متابعة التصفح"
+  },
+  "freshness": {
+    "open": "مفتوح الآن",
+    "openUntil": "مفتوح حتى {{time}}",
+    "closed": "مغلق الآن",
+    "openNow": "مفتوح الآن",
+    "confirmed": "تم التأكيد {{when}}",
+    "unconfirmed": "لم يتم التأكيد بعد",
+    "wrong": "هناك خطأ",
+    "sent": "شكرًا. سنتحقق من هذا المكان.",
+    "noneOpen": "لا يوجد مكان قريب معروف بأنه مفتوح الآن.",
+    "hoursUnknown_zero": "{{count}} أماكن بلا مواعيد",
+    "hoursUnknown_one": "مكان واحد بلا مواعيد",
+    "hoursUnknown_two": "مكانان بلا مواعيد",
+    "hoursUnknown_few": "{{count}} أماكن بلا مواعيد",
+    "hoursUnknown_many": "{{count}} مكانًا بلا مواعيد",
+    "hoursUnknown_other": "{{count}} مكان بلا مواعيد",
+    "hoursLabel": "مواعيد العمل (اختياري)",
+    "hoursHint": "مثال: Mo-Sa 09:00-22:00; Su off",
+    "reasons": {
+      "closed": "أُغلق نهائيًا",
+      "wrong_location": "موقع خاطئ على الخريطة",
+      "wrong_details": "معلومات خاطئة",
+      "not_real": "مكان غير موجود"
+    }
   }
 }

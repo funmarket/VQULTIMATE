@@ -247,5 +247,26 @@
     "create": "Create account",
     "signIn": "I already have an account",
     "later": "Keep browsing"
+  },
+  "freshness": {
+    "open": "Open now",
+    "openUntil": "Open until {{time}}",
+    "closed": "Closed now",
+    "openNow": "Open now",
+    "confirmed": "Confirmed {{when}}",
+    "unconfirmed": "Not confirmed yet",
+    "wrong": "Something is wrong here",
+    "sent": "Thank you. We will check this place.",
+    "noneOpen": "No place nearby is known to be open now.",
+    "hoursUnknown_one": "{{count}} place has no hours to check",
+    "hoursUnknown_other": "{{count}} places have no hours to check",
+    "hoursLabel": "Opening hours (optional)",
+    "hoursHint": "For example: Mo-Sa 09:00-22:00; Su off",
+    "reasons": {
+      "closed": "Closed down",
+      "wrong_location": "Wrong spot on the map",
+      "wrong_details": "Wrong details",
+      "not_real": "Not a real place"
+    }
   }
 }

@@ -10,11 +10,12 @@ const DECISIONS = [
 ] as const;
 const SUBJECTS: Record<string, string> = {
   profile: 'Profile', post: 'Post', comment: 'Comment', direct_message: 'Private message', drift_message: 'Drift room message',
-  drift_private_message: 'Private Drift message', drift_person: 'Person in Drift', meetup: 'Meetup', flash: 'Vibe Flash', trail: 'Trail',
+  drift_private_message: 'Private Drift message', drift_person: 'Person in Drift', meetup: 'Meetup', flash: 'Vibe Flash', trail: 'Trail', place: 'Place',
 };
 const REASONS: Record<string, string> = {
   harassment: 'Harassment', hate: 'Hate', sexual: 'Sexual content', violence: 'Violence or threats', self_harm: 'Self-harm',
   minor: 'Someone under 18', spam: 'Spam', scam: 'Scam', other: 'Something else',
+  closed: 'Closed down', wrong_location: 'Wrong spot on the map', wrong_details: 'Wrong details', not_real: 'Not a real place',
 };
 const untilText = (value: string) => {
   const date = new Date(value);
@@ -49,7 +50,7 @@ function QueueItem({ item, onDone }: { item: ModerationItem; onDone: () => void 
       <div className="flex gap-2">
         <select value={choice} onChange={event => setChoice(event.target.value)} aria-label="Decision" className="flex-1 min-w-0 h-11 rounded-xl border border-[#DBDBDB] dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2">
           <option value="">Choose what to do</option>
-          {DECISIONS.map((decision, index) => (item.canSuspend || decision.suspendDays === null) && <option key={decision.label} value={index}>{decision.label}</option>)}
+          {DECISIONS.map((decision, index) => (item.canSuspend || decision.suspendDays === null) && <option key={decision.label} value={index}>{item.subject.type === 'place' && decision.remove ? 'Hide this place' : decision.label}</option>)}
         </select>
         <button type="button" disabled={choice === '' || busy} onClick={() => void apply()} className="h-11 px-4 rounded-xl bg-[#0866FF] text-white font-bold disabled:opacity-40 cursor-pointer">Apply</button>
       </div>

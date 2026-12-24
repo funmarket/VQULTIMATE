@@ -5,6 +5,8 @@ import { UserProfile } from '../domains/d01_auth';
 import { resolvePlaceLink, readOsmPlaceDetails, searchLicensedPlacePhotos, publishPlace, uploadPlacePhoto } from '../domains/places';
 import type { OSMCandidate, OsmRef, LicensedPhoto } from '../domains/places';
 import { askForAccount } from '../domains/d01_auth';
+import { useTranslation } from 'react-i18next';
+import { FRESHNESS } from '../lib/features';
 
 // Match the accepted ZIP's venue-kind classification. Do not guess identity from a map camera.
 function mapToVibeCategory(value: string, title = ''): VibeCategory {
@@ -52,6 +54,8 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
   const [lng, setLng] = useState<string>('');
   const [phone, setPhone] = useState('');
   const [vibeNote, setVibeNote] = useState('');
+  const [openingHours, setOpeningHours] = useState('');
+  const { t } = useTranslation();
   const [imageUrl, setImageUrl] = useState(''); // STRICTLY OPTIONAL - NO REQUIREMENT OR FALLBACK
   const [submitting, setSubmitting] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -204,6 +208,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
       setCategory(mapToVibeCategory(details.kind || candidate.kind, details.title || candidate.title));
       setAddress(details.address || candidate.address || '');
       setPhone(details.phone || '');
+      setOpeningHours(details.openingHours || '');
       if (details.description) setVibeNote(details.description);
       setLat(candidateLat.toFixed(6));
       setLng(candidateLng.toFixed(6));
@@ -296,7 +301,8 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
         lng: numericLng,
         created_by: user.id,
         address: address.trim() || 'District Sector',
-        phone: phone.trim() || undefined
+        phone: phone.trim() || undefined,
+        ...(FRESHNESS && openingHours.trim() ? { opening_hours: openingHours.trim() } : {})
       };
 
       const published = await publishPlace(placePayload);
@@ -305,6 +311,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
       setPlaceName('');
       setAddress('');
       setPhone('');
+      setOpeningHours('');
       setVibeNote('');
       setImageUrl('');
       setLat('');
@@ -637,6 +644,15 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
                 className="w-full px-3.5 py-2.5 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl text-xs text-[#050505] dark:text-white"
               />
             </div>
+
+            {FRESHNESS && (
+              <label className="block space-y-1 text-xs font-bold text-[#65676B] dark:text-neutral-400">
+                {t('freshness.hoursLabel')}
+                <input type="text" dir="ltr" maxLength={220} value={openingHours} onChange={(e) => setOpeningHours(e.target.value)}
+                  className="w-full h-11 px-3.5 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl font-normal text-[#050505] dark:text-white" />
+                <span className="block font-normal">{t('freshness.hoursHint')}</span>
+              </label>
+            )}
 
             {/* Vibe Note */}
             <div className="space-y-1">

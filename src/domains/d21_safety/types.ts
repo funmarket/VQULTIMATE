@@ -1,11 +1,13 @@
 export type ReportSubjectType = 'profile' | 'post' | 'comment' | 'direct_message' | 'drift_message'
-  | 'drift_private_message' | 'drift_person' | 'meetup' | 'flash' | 'trail';
+  | 'drift_private_message' | 'drift_person' | 'meetup' | 'flash' | 'trail' | 'place';
 export interface ReportSubject { type: ReportSubjectType; id: string }
 /** `label` is the name shown on screen. In Drift that is the alias, so a block never reveals a profile. */
 export interface SafetyPerson { id: string; label: string }
 
 export const REPORT_REASONS = ['harassment', 'hate', 'sexual', 'violence', 'self_harm', 'minor', 'spam', 'scam', 'other'] as const;
 export type ReportReason = typeof REPORT_REASONS[number];
+export const PLACE_REPORT_REASONS = ['closed', 'wrong_location', 'wrong_details', 'not_real'] as const;
+export type PlaceReportReason = typeof PLACE_REPORT_REASONS[number];
 
 /** Names of translated messages under `safety.errors`. */
 export type SafetyError = 'signIn' | 'gone' | 'limit' | 'under18' | 'invalidDate' | 'administrator' | 'failed';

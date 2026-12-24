@@ -2,6 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Compass, Flame, MapPin } from 'lucide-react';
 import { VibePlace, DeviceLocationState, computeAiVibeMatch, fetchActivePromotions } from '../../domains/d03_vibe_orbit';
 import { UserProfile } from '../../domains/d01_auth';
+import { useTranslation } from 'react-i18next';
+import { statusNearby } from '../../domains/places';
+import { FreshnessLine } from '../freshness/PlaceFreshness';
+import { FRESHNESS } from '../../lib/features';
 
 interface NearbyWaypointsProps {
   places: VibePlace[];
@@ -14,6 +18,10 @@ interface NearbyWaypointsProps {
 
 export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, user, onSelectPlace, setVisibleWaypointsCount }: NearbyWaypointsProps) {
   const [activePromos, setActivePromos] = useState<any[]>([]);
+  const [openOnly, setOpenOnly] = useState(false);
+  const { t } = useTranslation();
+  const shown = openOnly ? places.filter(place => statusNearby(place)?.open) : places;
+  const withoutHours = places.filter(place => !statusNearby(place)).length;
   useEffect(() => {
     fetchActivePromotions().then(map => {
       setActivePromos(map ? Object.values(map) : []);
@@ -27,7 +35,7 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold flex items-center space-x-2 text-[#050505] dark:text-white">
             <Flame className="w-4 h-4 text-[#075CE5] dark:text-orange-400" />
-            <span>Nearby Vibe Waypoints ({places.length})</span>
+            <span>Nearby Vibe Waypoints ({shown.length})</span>
           </h3>
           {locationState.coords && (
             <span className="text-xs text-[#075CE5] dark:text-teal-400 font-mono">
@@ -36,10 +44,22 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
           )}
         </div>
 
-        {places.length > 0 ? (
+        {FRESHNESS && places.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-3">
+            <button type="button" aria-pressed={openOnly} onClick={() => setOpenOnly(value => !value)}
+              className={`min-h-11 border-b-2 text-sm font-bold cursor-pointer ${openOnly ? 'border-[#0866FF] text-[#075CE5] dark:border-blue-400 dark:text-blue-400' : 'border-transparent text-[#65676B] dark:text-neutral-400'}`}>
+              {t('freshness.openNow')}
+            </button>
+            {openOnly && withoutHours > 0 && <span className="text-xs text-[#65676B] dark:text-neutral-400">{t('freshness.hoursUnknown', { count: withoutHours })}</span>}
+          </div>
+        )}
+
+        {FRESHNESS && openOnly && places.length > 0 && shown.length === 0 ? (
+          <p className="text-sm text-[#65676B] dark:text-neutral-400">{t('freshness.noneOpen')}</p>
+        ) : places.length > 0 ? (
           <div className="space-y-3.5">
             <div className="grid grid-cols-1 gap-3.5">
-              {places.slice(0, visibleWaypointsCount).map((place, idx) => {
+              {shown.slice(0, visibleWaypointsCount).map((place, idx) => {
                 const tier = idx === 0 ? 'LEGENDARY' : idx === 1 ? 'LEGENDARY' : 'RARE';
                 const rating = place.rating !== undefined ? place.rating.toFixed(1) : undefined;
                 const googleReviewsCount = typeof place.reviews_count === 'number' ? place.reviews_count : undefined;
@@ -94,6 +114,7 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
                       <MapPin className="w-4 h-4 text-[#075CE5] dark:text-orange-400 flex-shrink-0" />
                       <span>{place.address}</span>
                     </div>
+                    {FRESHNESS && <FreshnessLine place={place} />}
 
                     {/* BOTTOM: Distance, visits & reward actions */}
                     <div className="pt-3 border-t border-[#E4E6EB] dark:border-neutral-800/80 flex items-center justify-between text-xs">
@@ -125,14 +146,14 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
               })}
             </div>
 
-            {visibleWaypointsCount < places.length && (
+            {visibleWaypointsCount < shown.length && (
               <button
                 type="button"
-                onClick={() => setVisibleWaypointsCount((prev) => Math.min(places.length, prev + 3))}
+                onClick={() => setVisibleWaypointsCount((prev) => Math.min(shown.length, prev + 3))}
                 className="w-full py-3.5 rounded-2xl bg-white dark:bg-neutral-900 hover:bg-[#EFEFEF] dark:hover:bg-neutral-800 border border-[#DBDBDB] dark:border-neutral-700/60 text-[#075CE5] dark:text-teal-300 hover:text-[#050505] dark:hover:text-white font-bold text-xs tracking-wider transition cursor-pointer shadow-sm dark:shadow-lg flex items-center justify-center space-x-2"
               >
                 <span>Load More</span>
-                <span className="text-xs text-[#65676B] dark:text-neutral-400">({places.length - visibleWaypointsCount} remaining)</span>
+                <span className="text-xs text-[#65676B] dark:text-neutral-400">({shown.length - visibleWaypointsCount} remaining)</span>
               </button>
             )}
           </div>
