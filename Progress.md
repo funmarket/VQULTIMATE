@@ -116,6 +116,6 @@ Branch `hardening/step-4-map`. Repository work only: nothing below is applied or
 
 Release order (each step needs the owner's approval): apply the migration, then deploy `nearby-places`, then the app. The new function fails without the migration.
 
-Checked in headless Chromium at 320 and 390px with stubbed data and tiles: placement, no sideways scroll, clustering, cluster zoom, new area request, no-tiles notice, light theme. Not checked: real OpenFreeMap tiles (blocked in the build environment), a real phone, 2,000 points (a response carries at most 200), the Edge Function running on Supabase.
+Checked in headless Chromium at 320 and 390px with stubbed data and tiles: placement, no sideways scroll, clustering, cluster zoom, new area request, no-tiles notice, light theme. Real OpenFreeMap dark and light tiles also load there. Not checked: a real phone, 2,000 points (a response carries at most 200), the Edge Function running on Supabase.
 
 Still open: `ALLOWED_ORIGINS` needs the production address; a Flash on Home for a place outside the nearest 200 will not find its card; the main bundle is still about 570 kB.
