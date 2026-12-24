@@ -1,35 +1,43 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { BottomNav, TabType } from './components/BottomNav';
 import { HomeTab } from './components/HomeTab';
-import { ExploreTab } from './components/ExploreTab';
-import { ShareTab } from './components/ShareTab';
-import { VibeTab } from './components/VibeTab';
-import { PurseTab } from './components/PurseTab';
-import { NotificationModal } from './components/NotificationModal';
-import { ProfileModal } from './components/ProfileModal';
-import { PulseDmModal } from './components/PulseDmModal';
-import { PlaceDetailModal } from './components/PlaceDetailModal';
-import { AdminModal } from './components/AdminModal';
-import { subscribeAuthProfile, UserProfile } from './domains/d01_auth';
+import { onAccountNeeded, subscribeAuthProfile, UserProfile } from './domains/d01_auth';
 import { VibePlace } from './domains/d03_vibe_orbit';
 import { CheckCircle2 } from 'lucide-react';
-import { UserProfileCard } from './components/UserProfileCard';
 import { AnimatePresence } from 'motion/react';
 import { useTheme } from './lib/theme';
 import { useProfileSettings } from './features/profile/hooks/useProfileSettings';
+import { ErrorScreen } from './components/ErrorScreen';
+import { AccountPrompt } from './components/AccountPrompt';
+import { AccountGate } from './components/safety/AccountGate';
+import { onHiddenPeopleChanged } from './domains/d21_safety';
 import { fetchNotifications } from './domains/d08_notifications';
+
+// Only Home ships in the first load; other tabs and dialogs are fetched when first opened.
+const ExploreTab = lazy(() => import('./components/ExploreTab').then(m => ({ default: m.ExploreTab })));
+const ShareTab = lazy(() => import('./components/ShareTab').then(m => ({ default: m.ShareTab })));
+const VibeTab = lazy(() => import('./components/VibeTab').then(m => ({ default: m.VibeTab })));
+const PurseTab = lazy(() => import('./components/PurseTab').then(m => ({ default: m.PurseTab })));
+const NotificationModal = lazy(() => import('./components/NotificationModal').then(m => ({ default: m.NotificationModal })));
+const ProfileModal = lazy(() => import('./components/ProfileModal').then(m => ({ default: m.ProfileModal })));
+const PulseDmModal = lazy(() => import('./components/PulseDmModal').then(m => ({ default: m.PulseDmModal })));
+const PlaceDetailModal = lazy(() => import('./components/PlaceDetailModal').then(m => ({ default: m.PlaceDetailModal })));
+const AdminModal = lazy(() => import('./components/AdminModal').then(m => ({ default: m.AdminModal })));
+const UserProfileCard = lazy(() => import('./components/UserProfileCard').then(m => ({ default: m.UserProfileCard })));
 
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const mainScrollRef = useRef<HTMLElement>(null);
   const [activeTab, setActiveTab] = useState<TabType>('home');
-  const { locale: lang } = useProfileSettings();
+  const { locale: lang, t } = useProfileSettings();
   const { theme, toggleTheme } = useTheme();
   const themeMode = theme === 'light' ? 'cream' : 'midnight';
   const [unreadCount, setUnreadCount] = useState(0);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [accountPanel, setAccountPanel] = useState<'login' | 'register' | null>(null);
+  const [isAccountPromptOpen, setIsAccountPromptOpen] = useState(false);
   const [isMessagesOpen, setIsMessagesOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [selectedPlace, setSelectedPlace] = useState<VibePlace | null>(null);
@@ -37,6 +45,7 @@ export default function App() {
   const [appToast, setAppToast] = useState<string | null>(null);
 
   useEffect(() => subscribeAuthProfile(setUser), []);
+  useEffect(() => onAccountNeeded(() => setIsAccountPromptOpen(true)), []);
   useEffect(() => {
     let active = true;
     void fetchNotifications().then(items => {
@@ -55,6 +64,16 @@ export default function App() {
     if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
   }, [activeTab]);
 
+  // After a block or mute, open the current tab again so that every list is loaded afresh.
+  const [listsVersion, setListsVersion] = useState(0);
+  useEffect(() => onHiddenPeopleChanged(() => {
+    setListsVersion(version => version + 1);
+    setInspectedProfile(null);
+    setIsMessagesOpen(false);
+    showToast(t('safety.changed'));
+  }), [t]);
+
+  const closeProfile = () => { setIsProfileOpen(false); setAccountPanel(null); };
   const isRtl = lang === 'ar';
 
   return (
@@ -82,88 +101,121 @@ export default function App() {
         />
       </div>
 
+      {user && <AccountGate userId={user.id} onSignedOut={() => setUser(null)} />}
+
       {/* Main Content Container */}
-      <main ref={mainScrollRef} className="max-w-md mx-auto px-4 pt-4 w-full box-border flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain pb-24">
-        {activeTab === 'home' && (
-          <HomeTab
-            user={user}
-            onNavigateTab={setActiveTab}
-            onSelectPlace={(place) => setSelectedPlace(place)}
-            onInspectUser={(profile) => setInspectedProfile(profile)}
-          />
-        )}
-        {activeTab === 'explore' && (
-          <ExploreTab
-            user={user}
-            onSelectPlace={(place) => setSelectedPlace(place)}
-            onRequireAuth={() => setIsProfileOpen(true)}
-          />
-        )}
-        {activeTab === 'share' && (
-          <ShareTab
-            user={user}
-            onPostSuccess={() => setActiveTab('vibe')}
-          />
-        )}
-        {activeTab === 'vibe' && <VibeTab user={user} onNavigateShare={() => setActiveTab('share')} />}
-        {activeTab === 'purse' && <PurseTab user={user} />}
+      <main key={listsVersion} ref={mainScrollRef} className="max-w-md mx-auto px-4 pt-4 w-full box-border flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain pb-24">
+        <ErrorScreen key={activeTab} area={activeTab} kind="tab">
+          {activeTab === 'home' && (
+            <HomeTab
+              user={user}
+              onNavigateTab={setActiveTab}
+              onSelectPlace={(place) => setSelectedPlace(place)}
+              onInspectUser={(profile) => setInspectedProfile(profile)}
+            />
+          )}
+          <Suspense fallback={<div role="status" className="py-16 text-center text-xs text-[#65676B] dark:text-neutral-400">Loading…</div>}>
+            {activeTab === 'explore' && (
+              <ExploreTab
+                user={user}
+                onSelectPlace={(place) => setSelectedPlace(place)}
+              />
+            )}
+            {activeTab === 'share' && (
+              <ShareTab
+                user={user}
+                onPostSuccess={() => setActiveTab('vibe')}
+              />
+            )}
+            {activeTab === 'vibe' && <VibeTab user={user} onNavigateShare={() => setActiveTab('share')} />}
+            {activeTab === 'purse' && <PurseTab user={user} />}
+          </Suspense>
+        </ErrorScreen>
       </main>
 
       {/* Bottom Five-Tab Navigation */}
       <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} scrollContainerRef={mainScrollRef} />
 
-      {/* Modals */}
-      {isNotificationsOpen && (
-        <NotificationModal onClose={() => setIsNotificationsOpen(false)} />
-      )}
+      {/* Modals: one boundary each, so loading one never hides another */}
+      <ErrorScreen area="notifications" kind="window" onClose={() => setIsNotificationsOpen(false)}>
+      <Suspense fallback={null}>
+        {isNotificationsOpen && (
+          <NotificationModal onClose={() => setIsNotificationsOpen(false)} />
+        )}
+      </Suspense>
+      </ErrorScreen>
 
-      <AnimatePresence>
-        {isProfileOpen && (
-          <ProfileModal
-            key="reference-profile-sidebar"
-            user={user}
-            onClose={() => setIsProfileOpen(false)}
-            onUserSwitch={setUser}
-            themeMode={themeMode}
-            onToggleTheme={toggleTheme}
-            onOpenAdmin={() => setIsAdminOpen(true)}
-            onOpenNotifications={() => setIsNotificationsOpen(true)}
-            onOpenMessages={() => setIsMessagesOpen(true)}
-            onNavigateHome={() => setActiveTab('home')}
+      <ErrorScreen area="messages" kind="window" onClose={() => setIsMessagesOpen(false)}>
+      <Suspense fallback={null}>
+        {isMessagesOpen && (
+          <PulseDmModal user={user} onClose={() => setIsMessagesOpen(false)} />
+        )}
+      </Suspense>
+      </ErrorScreen>
+
+      <ErrorScreen area="admin" kind="window" onClose={() => setIsAdminOpen(false)}>
+      <Suspense fallback={null}>
+        {isAdminOpen && (
+          <AdminModal onClose={() => setIsAdminOpen(false)} />
+        )}
+      </Suspense>
+      </ErrorScreen>
+
+      <ErrorScreen area="place" kind="window" onClose={() => setSelectedPlace(null)}>
+      <Suspense fallback={null}>
+        {selectedPlace && (
+          <PlaceDetailModal
+            place={selectedPlace}
+            onClose={() => setSelectedPlace(null)}
+            onViewMap={() => {
+              setSelectedPlace(null);
+              setActiveTab('explore');
+            }}
           />
         )}
-      </AnimatePresence>
+      </Suspense>
+      </ErrorScreen>
 
-      {isMessagesOpen && (
-        <PulseDmModal user={user} onClose={() => setIsMessagesOpen(false)} />
-      )}
+      <ErrorScreen area="person" kind="window" onClose={() => setInspectedProfile(null)}>
+      <Suspense fallback={null}>
+        {inspectedProfile && (
+          <UserProfileCard
+            profile={inspectedProfile}
+            currentUser={user}
+            onClose={() => setInspectedProfile(null)}
+            onToast={showToast}
+          />
+        )}
+      </Suspense>
+      </ErrorScreen>
 
-      {isAdminOpen && (
-        <AdminModal user={user} onClose={() => setIsAdminOpen(false)} />
-      )}
+      {/* Last, so that it opens above a place, person or trail the visitor was looking at */}
+      <ErrorScreen area="profile" kind="window" onClose={closeProfile}>
+      <Suspense fallback={null}>
+        <AnimatePresence>
+          {isProfileOpen && (
+            <ProfileModal
+              key="reference-profile-sidebar"
+              user={user}
+              initialPanel={accountPanel}
+              onClose={closeProfile}
+              onUserSwitch={setUser}
+              themeMode={themeMode}
+              onToggleTheme={toggleTheme}
+              onOpenAdmin={() => setIsAdminOpen(true)}
+              onOpenNotifications={() => setIsNotificationsOpen(true)}
+              onOpenMessages={() => setIsMessagesOpen(true)}
+              onNavigateHome={() => setActiveTab('home')}
+            />
+          )}
+        </AnimatePresence>
+      </Suspense>
+      </ErrorScreen>
 
-      {selectedPlace && (
-        <PlaceDetailModal
-          place={selectedPlace}
-          onClose={() => setSelectedPlace(null)}
-          onCheckIn={(place) => {
-            showToast(`Checked in at ${place.title}. Reward ledger unverified (backend pending).`);
-          }}
-          onViewMap={() => {
-            setSelectedPlace(null);
-            setActiveTab('explore');
-          }}
-          onRequireAuth={() => setIsProfileOpen(true)}
-        />
-      )}
-
-      {inspectedProfile && (
-        <UserProfileCard
-          profile={inspectedProfile}
-          currentUser={user}
-          onClose={() => setInspectedProfile(null)}
-          onRequireAuth={() => setIsProfileOpen(true)}
-          onToast={showToast}
+      {isAccountPromptOpen && !user && (
+        <AccountPrompt
+          onClose={() => setIsAccountPromptOpen(false)}
+          onChoose={panel => { setIsAccountPromptOpen(false); setAccountPanel(panel); setIsProfileOpen(true); }}
         />
       )}
     </div>

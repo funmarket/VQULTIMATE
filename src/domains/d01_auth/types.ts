@@ -15,7 +15,7 @@ export interface UserProfile {
   accountType?: string;
   tier?: string;
   trust_score?: number;
-  vq_balance: number;
+  /** Missing when it could not be read; never guessed. */
   streaks?: number;
   reputation: number;
   role: 'guardian' | 'explorer' | 'admin';

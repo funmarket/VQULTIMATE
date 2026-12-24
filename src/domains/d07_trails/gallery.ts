@@ -59,7 +59,7 @@ export async function uploadTrailPhotos(
   if (authError || !auth.user) throw new Error('Sign in to upload Trail photos.');
   await requireTrailGallery();
   const { data: existing, error: listError } = await supabase
-    .from('trail_media').select('id').eq('trail_id', trailId);
+    .from('trail_media').select('id').eq('trail_id', trailId).limit(50);
   if (listError) throw new Error(listError.message);
   // The published legacy cover also occupies one gallery slot.
   const { data: trail, error: trailError } = await supabase
@@ -102,7 +102,8 @@ export async function uploadTrailPhotos(
 export async function withTrailGalleries(trails: CommunityTrail[]): Promise<CommunityTrail[]> {
   if (!trails.length) return trails;
   const { data, error } = await supabase.from('trail_media')
-    .select('id,trail_id,object_path,sort_order,is_cover,created_at');
+    .select('id,trail_id,object_path,sort_order,is_cover,created_at')
+    .in('trail_id', trails.map(trail => trail.id));
   if (error) {
     // Preserve existing Trails on an environment where this migration is pending.
     if (error.code === '42P01' || error.code === 'PGRST205' ||
@@ -116,15 +117,12 @@ export async function withTrailGalleries(trails: CommunityTrail[]): Promise<Comm
   const rows = (data || []) as MediaRow[];
   const paths = [...new Set(rows.map(row => row.object_path))];
   const signed = new Map<string, string>();
-  await Promise.all(paths.map(async path => {
-    const { data: url, error: signError } = await supabase.storage.from('media')
-      .createSignedUrl(path, SIGNED_URL_SECONDS);
-    if (signError || !url?.signedUrl) {
-      console.warn('An attached Trail photo could not be signed:', signError?.message || path);
-      return;
-    }
-    signed.set(path, url.signedUrl);
-  }));
+  if (paths.length) {
+    const { data: urls, error: signError } = await supabase.storage.from('media')
+      .createSignedUrls(paths, SIGNED_URL_SECONDS);
+    if (signError) console.warn('Trail photos could not be signed:', signError.message);
+    for (const item of urls || []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+  }
   const galleries = new Map<string, TrailGalleryPhoto[]>();
   for (const row of rows) {
     const gallery = galleries.get(row.trail_id) || [];

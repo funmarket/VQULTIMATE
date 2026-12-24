@@ -7,25 +7,10 @@ export interface UserProfile {
   district?: string;
   interests?: string[];
   city?: string;
-  vq_balance: number;
+  /** Missing when it could not be read; never guessed. */
   reputation: number;
   role: 'guardian' | 'explorer' | 'admin';
   created_at: string;
   tier?: string;
   trust_score?: number;
 }
-
-export interface Guardian {
-  id: string;
-  name: string;
-  district: string;
-  avatar: string;
-  badge: string;
-  status: 'active' | 'patrolling' | 'resting';
-  trustScore: number;
-  lat?: number;
-  lng?: number;
-  bio?: string;
-}
-
-

@@ -1,13 +1,15 @@
 import { supabase } from '@/lib/supabase';
+import { PROFILE_COLUMNS } from '@/lib/profileColumns';
 import { UserProfile, ProfileRegistration, RegistrationResult, ProfileEdits } from './types';
-import { queuePendingProfileAvatar, uploadPendingProfileAvatar, uploadProfileAvatar } from '../../lib/profileAvatar';
+import { shareRequest } from '../../lib/requests';
+import { queuePendingProfileAvatar, uploadPendingProfileAvatar, uploadProfileAvatar } from './profileAvatar';
 
 type ProfileRow = Record<string, unknown>;
 
 async function linkedProfile(authId: string): Promise<UserProfile | null> {
   let row: ProfileRow | null = null;
   for (const id of ['usr_' + authId, authId]) {
-    const { data, error } = await supabase.from('profiles').select('*').eq('id', id).maybeSingle();
+    const { data, error } = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle();
     if (error) throw new Error(error.message);
     if (data) { row = data; break; }
   }
@@ -16,7 +18,7 @@ async function linkedProfile(authId: string): Promise<UserProfile | null> {
       .select('legacy_profile_id').eq('auth_user_id', authId).maybeSingle();
     if (error) throw new Error(error.message);
     if (link) {
-      const found = await supabase.from('profiles').select('*').eq('id', link.legacy_profile_id).maybeSingle();
+      const found = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', link.legacy_profile_id).maybeSingle();
       if (found.error) throw new Error(found.error.message);
       row = found.data;
     }
@@ -51,7 +53,6 @@ async function linkedProfile(authId: string): Promise<UserProfile | null> {
     contactMethod: String(prefs?.preferred_contact_method || 'none'),
     cozyDiaryMode: Boolean(prefs?.cozy_diary_mode),
     accountType: String(row.account_type || 'vibe'),
-    vq_balance: Number(row.points || 0),
     streaks: Number(row.streaks ?? 0),
     reputation: 0,
     role: admin?.role === 'platform_admin' ? 'admin' : row.account_type === 'pro' ? 'guardian' : 'explorer',
@@ -129,6 +130,15 @@ export function subscribeAuthProfile(onChange: (profile: UserProfile | null) => 
 }
 
 
+/** Tables keyed by auth id are shown with the profile id the app uses (linked accounts keep theirs). */
+export async function getAppIdMapper(): Promise<(authId: string) => string> {
+  const { data } = await supabase.auth.getSession();
+  const myAuthId = data.session?.user.id;
+  // Every live meetup and flash refresh needs this, so the profile is read at most once a minute.
+  const me = myAuthId ? await shareRequest(`me:${myAuthId}`, 60_000, () => linkedProfile(myAuthId)).catch(() => null) : null;
+  return (authId) => (me && authId === myAuthId ? me.id : `usr_${authId}`);
+}
+
 /** Same profile-provisioning contract and verification handoff as VQgemini. */
 export async function registerProfile(data: ProfileRegistration): Promise<RegistrationResult> {
   const handle = data.handle.trim().toLowerCase().replace(/^@/, '');
@@ -142,7 +152,7 @@ export async function registerProfile(data: ProfileRegistration): Promise<Regist
     throw new Error('Cozy Diary Mode requires a bio, broad city and at least one contact handle.');
   }
   const { data: existing, error: lookupError } = await supabase.from('profiles')
-    .select('id').ilike('handle', handle).maybeSingle();
+    .select('id').ilike('handle', handle.replace(/_/g, '\\_')).maybeSingle();
   if (lookupError) throw new Error('Could not verify username availability.');
   if (existing) throw new Error('Username is already taken.');
   const { data: signup, error: signupError } = await supabase.auth.signUp({
@@ -159,7 +169,12 @@ export async function registerProfile(data: ProfileRegistration): Promise<Regist
       },
     },
   });
-  if (signupError) throw new Error(signupError.message);
+  if (signupError) {
+    // Someone may have taken the name between the check and the sign-up.
+    const { data: taken } = await supabase.from('profiles')
+      .select('id').ilike('handle', handle.replace(/_/g, '\\_')).maybeSingle();
+    throw new Error(taken ? 'Username is already taken.' : signupError.message);
+  }
   if (!signup.user) throw new Error('Account creation failed.');
   if (!signup.session) {
     let avatarUploadNote: string | undefined;
@@ -257,4 +272,35 @@ export async function signInWithGoogle(): Promise<void> {
 export async function signOutUser(): Promise<void> {
   const { error } = await supabase.auth.signOut();
   if (error) throw new Error(error.message);
+}
+
+/** The server decides who is an administrator. Signed out, or on any error: no. */
+export async function checkPlatformAdmin(): Promise<boolean> {
+  const { data: session } = await supabase.auth.getSession();
+  if (!session.session) return false;
+  const { data, error } = await supabase.rpc('vq_is_platform_admin');
+  return !error && data === true;
+}
+
+/** Exact match whatever the capitals. Throws when it cannot be checked, so a name is never wrongly called free. */
+export async function isHandleAvailable(handle: string): Promise<boolean> {
+  const { data, error } = await supabase.from('profiles')
+    .select('id').ilike('handle', handle.trim().replace(/[\\%_]/g, '\\$&')).limit(1);
+  if (error) throw new Error('Could not verify username availability.');
+  return data.length === 0;
+}
+
+/** The auth id behind a profile id, or null when only the server can know it (someone else's linked account). */
+export async function toAuthId(profileId: string): Promise<string | null> {
+  const id = profileId.replace(/^usr_/, '');
+  if (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return id;
+  const { data } = await supabase.auth.getSession();
+  const mine = data.session?.user.id;
+  return mine && (await getAppIdMapper())(mine) === profileId ? mine : null;
+}
+
+/** Everything for a signed-in person, only the listed columns for a visitor. The database enforces the same. */
+export async function columnsFor(visitorColumns: string): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  return data.session ? '*' : visitorColumns;
 }

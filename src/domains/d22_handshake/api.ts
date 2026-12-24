@@ -41,7 +41,7 @@ export async function initiateHandshake(
   const expiresAt = new Date(Date.now() + 7 * 86400 * 1000).toISOString();
 
   const newHandshake: HandshakeRecord = {
-    id: 'hs_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    id: 'hs_' + crypto.randomUUID(),
     user_id: requesterId,
     requester_id: requesterId,
     guardian_id: guardianId,
@@ -53,50 +53,53 @@ export async function initiateHandshake(
     updated_at: now
   };
 
-  // Local fallback persistence
-  const localList = getLocalHandshakes();
-  localList.unshift(newHandshake);
-  saveLocalHandshakes(localList);
+  // The request only exists once the server has accepted it.
+  const { data, error } = await supabase
+    .from('handshakes')
+    .insert([{
+      id: newHandshake.id,
+      user_id: requesterId,
+      guardian_id: guardianId,
+      action_type: 'handshake',
+      status: 'pending',
+      issued_at: now,
+      expires_at: expiresAt
+    }])
+    .select()
+    .single();
 
-  // Supabase remote persistence using the actual public.handshakes schema
-  try {
-    const { data, error } = await supabase
-      .from('handshakes')
-      .insert([{
-        id: newHandshake.id,
-        user_id: requesterId,
-        guardian_id: guardianId,
-        action_type: 'handshake',
-        status: 'pending',
-        issued_at: now,
-        expires_at: expiresAt
-      }])
-      .select()
-      .single();
-
-    if (error || !data) {
-      console.warn('Supabase handshakes insert notice:', error?.message);
-      return { success: true, handshake: newHandshake };
-    }
-    const record: HandshakeRecord = {
-      ...data,
-      requester_id: data.user_id,
-      created_at: data.issued_at || now,
-      updated_at: data.issued_at || now
-    };
-    return { success: true, handshake: record };
-  } catch {
-    return { success: true, handshake: newHandshake };
+  if (error || !data) {
+    console.warn('Supabase handshakes insert notice:', error?.message);
+    return { success: false, error: 'Handshake request was not saved. Please try again.' };
   }
+  const record: HandshakeRecord = {
+    ...data,
+    requester_id: data.user_id,
+    created_at: data.issued_at || now,
+    updated_at: data.issued_at || now
+  };
+  const localList = getLocalHandshakes();
+  localList.unshift(record);
+  saveLocalHandshakes(localList);
+  return { success: true, handshake: record };
 }
 
 export async function acceptHandshake(
   handshakeId: string,
   guardianId: string
 ): Promise<{ success: boolean; error?: string }> {
-  if (!handshakeId || !guardianId) return { success: false, error: 'Invalid Handshake acceptance.' };
+  if (!handshakeId || !guardianId) return { success: false, error: 'Invalid Handshake decision.' };
 
-  // Update local
+  const { data, error } = await supabase
+    .from('handshakes')
+    .update({ status: 'active' })
+    .eq('id', handshakeId)
+    .eq('guardian_id', guardianId)
+    .select('id');
+  if (error || !data?.length) {
+    console.warn('Supabase acceptHandshake notice:', error?.message);
+    return { success: false, error: 'Could not accept the Handshake. Please try again.' };
+  }
   const localList = getLocalHandshakes();
   const index = localList.findIndex(h => h.id === handshakeId && h.guardian_id === guardianId);
   if (index !== -1) {
@@ -104,22 +107,7 @@ export async function acceptHandshake(
     localList[index].updated_at = new Date().toISOString();
     saveLocalHandshakes(localList);
   }
-
-  // Update Supabase
-  try {
-    const { error } = await supabase
-      .from('handshakes')
-      .update({ status: 'active' })
-      .eq('id', handshakeId)
-      .eq('guardian_id', guardianId);
-
-    if (error) {
-      console.warn('Supabase acceptHandshake notice:', error.message);
-    }
-    return { success: true };
-  } catch {
-    return { success: true };
-  }
+  return { success: true };
 }
 
 export async function declineHandshake(
@@ -128,7 +116,16 @@ export async function declineHandshake(
 ): Promise<{ success: boolean; error?: string }> {
   if (!handshakeId || !guardianId) return { success: false, error: 'Invalid Handshake decision.' };
 
-  // Update local
+  const { data, error } = await supabase
+    .from('handshakes')
+    .update({ status: 'declined' })
+    .eq('id', handshakeId)
+    .eq('guardian_id', guardianId)
+    .select('id');
+  if (error || !data?.length) {
+    console.warn('Supabase declineHandshake notice:', error?.message);
+    return { success: false, error: 'Could not decline the Handshake. Please try again.' };
+  }
   const localList = getLocalHandshakes();
   const index = localList.findIndex(h => h.id === handshakeId && h.guardian_id === guardianId);
   if (index !== -1) {
@@ -136,22 +133,7 @@ export async function declineHandshake(
     localList[index].updated_at = new Date().toISOString();
     saveLocalHandshakes(localList);
   }
-
-  // Update Supabase
-  try {
-    const { error } = await supabase
-      .from('handshakes')
-      .update({ status: 'declined' })
-      .eq('id', handshakeId)
-      .eq('guardian_id', guardianId);
-
-    if (error) {
-      console.warn('Supabase declineHandshake notice:', error.message);
-    }
-    return { success: true };
-  } catch {
-    return { success: true };
-  }
+  return { success: true };
 }
 
 export async function getHandshakeStatus(

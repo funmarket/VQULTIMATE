@@ -1,8 +1,35 @@
-﻿const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-};
+const MAX_PLACES = 200;
+// Best effort and per running instance: enough to stop one client hammering the database.
+const RATE_LIMIT = 120;
+const RATE_WINDOW_MS = 60_000;
+const hits = new Map<string, { count: number; resetAt: number }>();
+
+function rateLimited(request: Request): boolean {
+  const key = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const now = Date.now();
+  const entry = hits.get(key);
+  if (!entry || now >= entry.resetAt) {
+    if (hits.size >= 5000) hits.clear();
+    hits.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > RATE_LIMIT;
+}
+
+// Set ALLOWED_ORIGINS (comma separated) on the function to restrict browsers to the app's own addresses.
+function corsFor(request: Request): Record<string, string> {
+  const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map((value) => value.trim()).filter(Boolean);
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  };
+  if (allowed.length === 0) return { ...headers, 'Access-Control-Allow-Origin': '*' };
+  const origin = request.headers.get('origin') ?? '';
+  headers.Vary = 'Origin';
+  if (allowed.includes(origin)) headers['Access-Control-Allow-Origin'] = origin;
+  return headers;
+}
 
 type VibeCategory = 'Food' | 'Art' | 'Spots' | 'Culture' | 'Night Owl';
 
@@ -258,37 +285,40 @@ function calculateHaversineMeters(lat1: number, lon1: number, lat2: number, lon2
   return Math.round(R * c);
 }
 
+type Bounds = { minLng: number; minLat: number; maxLng: number; maxLat: number };
+
+function readBounds(raw: any): Bounds | null | undefined {
+  if (raw === undefined || raw === null) return null;
+  const { minLng, minLat, maxLng, maxLat } = raw;
+  const values = [minLng, minLat, maxLng, maxLat];
+  if (!values.every((value) => typeof value === 'number' && Number.isFinite(value))) return undefined;
+  if (Math.abs(minLng) > 180 || Math.abs(maxLng) > 180 || Math.abs(minLat) > 90 || Math.abs(maxLat) > 90 || minLat > maxLat) return undefined;
+  return { minLng, minLat, maxLng, maxLat };
+}
+
 Deno.serve(async (request: Request) => {
-  if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: cors });
-  }
+  const cors = corsFor(request);
+  const json = (body: unknown, init: { status: number; headers?: Record<string, string> }) =>
+    new Response(JSON.stringify(body), { status: init.status, headers: { ...cors, ...init.headers, 'Content-Type': 'application/json' } });
 
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (request.method === 'GET') {
-    return new Response(
-      JSON.stringify({ error: 'The former venue photo proxy has been retired.', code: 'PHOTO_PROXY_RETIRED' }),
-      { status: 410, headers: { ...cors, 'Content-Type': 'application/json' } }
-    );
+    return json({ error: 'The former venue photo proxy has been retired.', code: 'PHOTO_PROXY_RETIRED' }, { status: 410 });
   }
-
-  if (request.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed.' }), {
-      status: 405,
-      headers: { ...cors, 'Content-Type': 'application/json' }
-    });
-  }
+  if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, { status: 405 });
+  if (rateLimited(request)) return json({ error: 'Too many requests. Try again in a minute.' }, { status: 429, headers: { 'Retry-After': '60' } });
 
   try {
     const body = await request.json().catch(() => ({}));
     const lat = Number(body?.lat);
     const lng = Number(body?.lng);
     const requestedCategory = normalizeCategory(body?.category);
+    const bounds = readBounds(body?.bounds);
 
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-      return new Response(JSON.stringify({ places: [], error: 'Valid lat and lng required' }), {
-        status: 400,
-        headers: { ...cors, 'Content-Type': 'application/json' }
-      });
+      return json({ places: [], error: 'Valid lat and lng required' }, { status: 400 });
     }
+    if (bounds === undefined) return json({ places: [], error: 'Invalid bounds' }, { status: 400 });
 
     // D03 discovery reads the existing, RLS-governed community place catalog.
     // The D05 OSM/Photon link resolver is intentionally a separate read-only flow.
@@ -296,59 +326,44 @@ Deno.serve(async (request: Request) => {
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
     if (!supabaseUrl || !anonKey) throw new Error('Supabase catalog configuration unavailable');
 
-    const pageSize = 1000;
-    const catalog: any[] = [];
-    let offset = 0;
-    while (true) {
-      const url = new URL(`${supabaseUrl.replace(/\/$/, '')}/rest/v1/places`);
-      url.searchParams.set('select', '*');
-      url.searchParams.set('order', 'id.asc');
-      url.searchParams.set('limit', String(pageSize));
-      url.searchParams.set('offset', String(offset));
-      const response = await fetch(url, {
-        headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` }
-      });
-      if (!response.ok) {
-        throw new Error(`Community place catalog returned HTTP ${response.status}`);
-      }
-      const page = await response.json();
-      if (!Array.isArray(page)) throw new Error('Invalid community place catalog response');
-      catalog.push(...page);
-      if (page.length < pageSize) break;
-      offset += pageSize;
-    }
-
-    const allowedCategories = new Set<VibeCategory>(['Food', 'Art', 'Spots', 'Culture', 'Night Owl']);
-    const places = catalog
-      .filter((item: any) => {
-        if (!item?.id || typeof item.name !== 'string' || !item.name.trim()) return false;
-        if (!allowedCategories.has(item.category)) return false;
-        if (requestedCategory !== 'All' && item.category !== requestedCategory) return false;
-        const placeLat = Number(item.lat);
-        const placeLng = Number(item.lng);
-        return Number.isFinite(placeLat) && Number.isFinite(placeLng) && Math.abs(placeLat) <= 90 && Math.abs(placeLng) <= 180;
+    const response = await fetch(`${supabaseUrl.replace(/\/$/, '')}/rest/v1/rpc/vq_places_page`, {
+      method: 'POST',
+      headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        p_lat: lat,
+        p_lng: lng,
+        p_category: requestedCategory === 'All' ? null : requestedCategory,
+        p_min_lng: bounds?.minLng ?? null,
+        p_min_lat: bounds?.minLat ?? null,
+        p_max_lng: bounds?.maxLng ?? null,
+        p_max_lat: bounds?.maxLat ?? null,
+        // One extra row tells the app that the view holds more than it shows.
+        p_limit: MAX_PLACES + 1
       })
-      .map((item: any) => ({
-        ...item,
-        title: item.name,
-        image_url: item.image_url ?? '',
-        description: item.description ?? '',
-        lat: Number(item.lat),
-        lng: Number(item.lng),
-        distance_meters: calculateHaversineMeters(lat, lng, Number(item.lat), Number(item.lng))
-      }))
-      .sort((a: any, b: any) => a.distance_meters - b.distance_meters);
+    });
+    if (!response.ok) throw new Error(`Community place catalog returned HTTP ${response.status}`);
+    const rows = await response.json();
+    if (!Array.isArray(rows)) throw new Error('Invalid community place catalog response');
 
-    return new Response(JSON.stringify({
+    const places = rows.slice(0, MAX_PLACES).map((item: any) => ({
+      ...item,
+      title: item.name,
+      image_url: item.image_url ?? '',
+      description: item.description ?? '',
+      lat: Number(item.lat),
+      lng: Number(item.lng)
+    }));
+    // Inside a view the database picks by distance from its middle; the app lists nearest to the person first.
+    places.sort((a: any, b: any) => a.distance_meters - b.distance_meters);
+
+    return json({
       places,
+      truncated: rows.length > MAX_PLACES,
       source: 'community_places',
       requested_category: requestedCategory
-    }), { status: 200, headers: { ...cors, 'Content-Type': 'application/json' } });
+    }, { status: 200 });
   } catch (err: any) {
     console.error('nearby-places edge function error:', err);
-    return new Response(JSON.stringify({ places: [], error: err?.message || 'Server error' }), {
-      status: 500,
-      headers: { ...cors, 'Content-Type': 'application/json' }
-    });
+    return json({ places: [], error: err?.message || 'Server error' }, { status: 500 });
   }
 });

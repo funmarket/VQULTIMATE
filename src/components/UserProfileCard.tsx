@@ -1,18 +1,20 @@
+import { Avatar } from './Avatar';
 import React, { useState, useEffect } from 'react';
-import { X, Award, Shield, Coins, MapPin, Check, AlertCircle, Send, Users } from 'lucide-react';
+import { SafetyMenu } from './safety/SafetySheet';
+import { X, Award, Shield, MapPin, Check, AlertCircle, Send, Users } from 'lucide-react';
 import { UserProfile } from '../domains/d02_users';
 import { followUser, unfollowUser, checkIsFollowing } from '../domains/d03_social_graph';
 import { sendConnectionPull } from '../domains/d17_matching';
 import { executeVqTransfer } from '../domains/d06_purse';
-import { fetchMeetupsByUser } from '../domains/d12_meetups/api';
-import { PlaceMeetup } from '../domains/d12_meetups/types';
+import { fetchMeetupsByUser } from '../domains/d12_meetups';
+import { PlaceMeetup } from '../domains/d12_meetups';
 import { MeetupCard } from './MeetupCard';
+import { askForAccount } from '../domains/d01_auth';
 
 interface UserProfileCardProps {
   profile: UserProfile;
   currentUser: UserProfile | null;
   onClose: () => void;
-  onRequireAuth?: () => void;
   onToast?: (message: string) => void;
 }
 
@@ -20,7 +22,6 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   profile,
   currentUser,
   onClose,
-  onRequireAuth,
   onToast
 }) => {
   const [isFollowing, setIsFollowing] = useState(false);
@@ -54,8 +55,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   const handleEcho = async () => {
     setFeedbackError(null);
     if (!currentUser) {
-      setFeedbackError('Guests must authenticate before protected social actions.');
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
     if (isSelf) {
@@ -87,8 +87,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   const handlePull = async () => {
     setFeedbackError(null);
     if (!currentUser) {
-      setFeedbackError('Guests must authenticate before protected social actions.');
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
     if (isSelf) {
@@ -100,7 +99,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
     const res = await sendConnectionPull(currentUser.id, profile.id);
     if (res.success) {
       setPullPending(true);
-      if (onToast) onToast(`Connection PULL sent to @${profile.username}! An accepted Vibe unlocks D14 1:1 DMs.`);
+      if (onToast) onToast(`Request sent to @${profile.username}. When they accept, you can message each other.`);
     } else {
       setFeedbackError(res.error || 'Failed to send PULL.');
     }
@@ -111,8 +110,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
     e.preventDefault();
     setTransferError(null);
     if (!currentUser) {
-      if (onRequireAuth) onRequireAuth();
-      setTransferError('Guests must authenticate before transferring VQ.');
+      askForAccount();
       return;
     }
     if (isSelf) {
@@ -159,27 +157,22 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
         >
           <X className="w-4 h-4" />
         </button>
+        {!isSelf && <SafetyMenu className="absolute top-2.5 right-14 z-20 text-white drop-shadow" subject={{ type: 'profile', id: profile.id }} person={{ id: profile.id, label: `@${profile.username}` }} />}
 
         {/* Photo-First Hero Section */}
         <div className="relative aspect-[4/4.5] w-full bg-[#EFEFEF] dark:bg-neutral-950 overflow-hidden">
-          {avatar ? (
-            <img src={avatar} alt={profile.full_name} className="w-full h-full object-cover" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-[#EFEFEF] dark:bg-neutral-900 text-[#65676B] dark:text-neutral-500">
-              <span className="text-5xl" aria-hidden="true">👤</span>
-            </div>
-          )}
+          <Avatar src={avatar} alt={profile.full_name} className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent dark:from-neutral-900 dark:via-neutral-900/40" />
 
           {/* Badges Overlay */}
           <div className="absolute top-4 left-4 flex flex-col space-y-1.5 z-10">
             {profile.role === 'admin' ? (
-              <span className="px-3 py-1 rounded-full bg-orange-500/90 text-neutral-950 font-black text-[10px] uppercase tracking-wider backdrop-blur-md flex items-center space-x-1 shadow-lg">
+              <span className="px-3 py-1 rounded-full bg-orange-500/90 text-neutral-950 font-black text-xs uppercase tracking-wider backdrop-blur-md flex items-center space-x-1 shadow-lg">
                 <Shield className="w-3 h-3" />
                 <span>SOLE ADMIN</span>
               </span>
             ) : (
-              <span className="px-3 py-1 rounded-full bg-neutral-900/80 text-amber-300 font-bold text-[10px] uppercase tracking-wider backdrop-blur-md border border-amber-500/30">
+              <span className="px-3 py-1 rounded-full bg-neutral-900/80 text-amber-300 font-bold text-xs uppercase tracking-wider backdrop-blur-md border border-amber-500/30">
                 {profile.role === 'guardian' ? 'GUARDIAN' : 'EXPLORER'}
               </span>
             )}
@@ -199,22 +192,18 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
           {/* VQ Balance Badge & Send VQ Button row */}
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center space-x-2 flex-wrap gap-y-1">
-              <span className="text-[11px] text-amber-700 dark:text-amber-300 font-bold flex items-center space-x-1.5 bg-amber-50 dark:bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-200 dark:border-amber-500/30">
-                <Coins className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                <span>{profile.vq_balance} VQ</span>
-              </span>
 
               {!isSelf && (
                 <button
                   type="button"
                   onClick={() => {
                     if (!currentUser) {
-                      if (onRequireAuth) onRequireAuth();
+                      askForAccount();
                       return;
                     }
                     setIsTransferOpen(true);
                   }}
-                  className="px-3 py-1.5 rounded-full bg-[#E7F3FF] dark:bg-teal-500/10 hover:bg-[#DCEBFF] dark:hover:bg-teal-500/20 text-[#0866FF] dark:text-teal-300 border border-[#0866FF]/30 dark:border-teal-500/50 font-bold text-xs flex items-center space-x-1.5 transition cursor-pointer shadow-xs dark:shadow"
+                  className="px-3 py-1.5 rounded-full bg-[#E7F3FF] dark:bg-teal-500/10 hover:bg-[#DCEBFF] dark:hover:bg-teal-500/20 text-[#075CE5] dark:text-teal-300 border border-[#0866FF]/30 dark:border-teal-500/50 font-bold text-xs flex items-center space-x-1.5 transition cursor-pointer shadow-xs dark:shadow"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Send VQ</span>
@@ -223,7 +212,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
             </div>
 
             {typeof profile.trust_score === 'number' && (
-              <span className="text-[11px] text-teal-700 dark:text-teal-300 font-bold flex items-center space-x-1 bg-teal-50 dark:bg-teal-500/10 px-3 py-1 rounded-xl border border-teal-200 dark:border-teal-500/30">
+              <span className="text-xs text-teal-700 dark:text-teal-300 font-bold flex items-center space-x-1 bg-teal-50 dark:bg-teal-500/10 px-3 py-1 rounded-xl border border-teal-200 dark:border-teal-500/30">
                 <Award className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                 <span>Trust {profile.trust_score}%</span>
               </span>
@@ -239,17 +228,17 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
           {profile.interests && profile.interests.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {profile.interests.map(tag => (
-                <span key={tag} className="px-2 py-1 text-[11px] rounded-xl border border-[#DBDBDB] dark:border-neutral-700 bg-[#EFEFEF] dark:bg-neutral-800 text-[#262626] dark:text-neutral-300">{tag}</span>
+                <span key={tag} className="px-2 py-1 text-xs rounded-xl border border-[#DBDBDB] dark:border-neutral-700 bg-[#EFEFEF] dark:bg-neutral-800 text-[#262626] dark:text-neutral-300">{tag}</span>
               ))}
             </div>
           )}
 
-          <div className="text-[11px] text-[#65676B] dark:text-neutral-400 flex items-center justify-between px-1">
+          <div className="text-xs text-[#65676B] dark:text-neutral-400 flex items-center justify-between px-1">
             <span className="flex items-center space-x-1">
-              <MapPin className="w-3.5 h-3.5 text-[#0866FF] dark:text-orange-400" />
+              <MapPin className="w-3.5 h-3.5 text-[#075CE5] dark:text-orange-400" />
               <span>{profile.city || profile.district || 'Location not provided'}</span>
             </span>
-            <span className="text-[#65676B] dark:text-neutral-500 text-[10px]">
+            <span className="text-[#65676B] dark:text-neutral-400 text-xs">
               ECHO = Follow • PULL = Request Vibe
             </span>
           </div>
@@ -265,7 +254,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
           {userMeetups.length > 0 && (
             <div className="space-y-2 pt-2 border-t border-[#E4E6EB] dark:border-neutral-800/80">
               <div className="flex items-center justify-between text-xs font-bold text-[#65676B] dark:text-neutral-400 uppercase tracking-wider px-0.5">
-                <span className="flex items-center gap-1.5 text-[#0866FF] dark:text-blue-400 font-black">
+                <span className="flex items-center gap-1.5 text-[#075CE5] dark:text-blue-400 font-black">
                   <Users className="w-3.5 h-3.5" />
                   <span>Spot Gatherings ({userMeetups.length})</span>
                 </span>
@@ -315,7 +304,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
                     ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-200 border-rose-300 dark:border-rose-500/60 shadow-sm dark:shadow-[0_0_15px_rgba(244,63,94,0.2)] cursor-default'
                     : 'border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10'
                 }`}
-                title="PULL: Mutual Vibe connection request. When accepted, unlocks D14 1:1 DMs."
+                title="Ask to connect. When they accept, you can message each other."
               >
                 {pullPending ? (
                   <>
@@ -337,10 +326,10 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
           <div className="w-full max-w-xs bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 rounded-3xl p-5 space-y-4 shadow-2xl text-[#050505] dark:text-white">
             <div className="flex items-center justify-between border-b border-[#E4E6EB] dark:border-neutral-800 pb-3">
               <h3 className="font-bold text-sm flex items-center space-x-2">
-                <Send className="w-4 h-4 text-[#0866FF] dark:text-teal-400" />
+                <Send className="w-4 h-4 text-[#075CE5] dark:text-teal-400" />
                 <span>Send VQ to @{profile.username}</span>
               </h3>
-              <button onClick={() => setIsTransferOpen(false)} className="p-1.5 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white cursor-pointer">
+              <button aria-label="Close" onClick={() => setIsTransferOpen(false)} className="p-1.5 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>

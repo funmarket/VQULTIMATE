@@ -9,7 +9,8 @@ export async function fetchNotifications(): Promise<AppNotification[]> {
     const { data, error } = await supabase
       .from('notifications')
       .select('*')
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(50);
 
     if (!error && data) {
       remoteNotifs = (data as any[]).map((row) => ({
@@ -45,38 +46,6 @@ export async function fetchNotifications(): Promise<AppNotification[]> {
   return merged;
 }
 
-export async function createNotification(notif: AppNotification): Promise<boolean> {
-  try {
-    const raw = typeof window !== 'undefined' ? localStorage.getItem(LOCAL_NOTIFS_KEY) : null;
-    const list: AppNotification[] = raw ? JSON.parse(raw) : [];
-    list.unshift(notif);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(LOCAL_NOTIFS_KEY, JSON.stringify(list));
-    }
-  } catch {}
-
-  try {
-    const { error } = await supabase
-      .from('notifications')
-      .insert([{
-        id: notif.id,
-        title: notif.title,
-        message: notif.message,
-        type: notif.type,
-        created_at: notif.created_at,
-        read: notif.read
-      }]);
-    if (error) {
-      console.warn('Supabase notifications insert warning:', error);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.warn('Supabase notifications insert exception:', err);
-    return false;
-  }
-}
-
 export async function markNotificationRead(id: string): Promise<boolean> {
   try {
     const raw = typeof window !== 'undefined' ? localStorage.getItem(LOCAL_NOTIFS_KEY) : null;
@@ -88,11 +57,11 @@ export async function markNotificationRead(id: string): Promise<boolean> {
   } catch {}
 
   try {
-    await supabase
+    const { error } = await supabase
       .from('notifications')
       .update({ read: true })
       .eq('id', id);
-    return true;
+    return !error;
   } catch {
     return false;
   }
@@ -109,10 +78,11 @@ export async function markAllNotificationsRead(): Promise<boolean> {
   } catch {}
 
   try {
-    await supabase
+    const { error } = await supabase
       .from('notifications')
-      .update({ read: true });
-    return true;
+      .update({ read: true })
+      .eq('read', false);
+    return !error;
   } catch {
     return false;
   }

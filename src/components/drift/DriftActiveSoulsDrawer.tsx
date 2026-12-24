@@ -36,7 +36,7 @@ export const DriftActiveSoulsDrawer: React.FC<DriftActiveSoulsDrawerProps> = ({
         <h4 className="font-bold text-xs text-[#050505] dark:text-white">
           Active Souls ({activeSouls.length})
         </h4>
-        <button
+        <button aria-label="Close"
           onClick={onClose}
           className="p-1 rounded-lg bg-[#EFEFEF] dark:bg-neutral-800 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white cursor-pointer"
         >
@@ -47,7 +47,7 @@ export const DriftActiveSoulsDrawer: React.FC<DriftActiveSoulsDrawerProps> = ({
       {/* Search in room */}
       <div className="p-2 border-b border-[#E4E6EB] dark:border-neutral-800/80">
         <div className="relative">
-          <Search className="w-3 h-3 absolute left-2.5 top-2.5 text-[#65676B] dark:text-neutral-500" />
+          <Search className="w-3 h-3 absolute left-2.5 top-2.5 text-[#65676B] dark:text-neutral-400" />
           <input
             type="text"
             value={soulsSearchQuery}
@@ -79,7 +79,7 @@ export const DriftActiveSoulsDrawer: React.FC<DriftActiveSoulsDrawerProps> = ({
               </span>
               {soul.gender && (
                 <span
-                  className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase flex-shrink-0 flex items-center space-x-0.5 ${
+                  className={`text-xs font-black px-1.5 py-0.5 rounded uppercase flex-shrink-0 flex items-center space-x-0.5 ${
                     soul.gender === 'F'
                       ? 'text-pink-700 dark:text-pink-300 bg-pink-50 dark:bg-pink-950/80 border border-pink-200 dark:border-pink-500/40'
                       : 'text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/80 border border-cyan-200 dark:border-cyan-500/40'

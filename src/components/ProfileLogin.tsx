@@ -44,17 +44,17 @@ export const ProfileLogin: React.FC<LoginModalProps> = ({ onSuccess, onCancel, o
       <div className="flex justify-between items-center pb-2.5 border-b border-[#E4E6EB] dark:border-white/10">
         <div>
           <h3 className="font-extrabold text-md uppercase tracking-tight italic flex items-center gap-1.5 text-[#050505] dark:text-white">
-            <span className="text-[#0866FF] dark:text-vibe-primary">🔑</span> Identify Citizen
+            <span className="text-[#075CE5] dark:text-vibe-primary">🔑</span> Identify Citizen
           </h3>
-          <p className="text-[9px] font-mono tracking-wider text-[#65676B] dark:text-zinc-500 mt-0.5">
+          <p className="text-xs font-mono tracking-wider text-[#65676B] dark:text-zinc-400 mt-0.5">
             SECURE ACCOUNT SIGN IN
           </p>
         </div>
         
         {onCancel && (
-          <button 
+          <button aria-label="Close" 
             onClick={onCancel}
-            className="text-[#65676B] dark:text-zinc-500 hover:text-[#050505] dark:hover:text-white p-1 cursor-pointer"
+            className="text-[#65676B] dark:text-zinc-400 hover:text-[#050505] dark:hover:text-white p-1 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -73,8 +73,8 @@ export const ProfileLogin: React.FC<LoginModalProps> = ({ onSuccess, onCancel, o
 
         {/* Handle Input */}
         <div className="space-y-1.5">
-          <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-500 flex items-center gap-1">
-            <User className="w-3 h-3 text-[#0866FF] dark:text-vibe-primary" /> Email or @username
+          <label className="text-xs font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-400 flex items-center gap-1">
+            <User className="w-3 h-3 text-[#075CE5] dark:text-vibe-primary" /> Email or @username
           </label>
           <input
             type="text"
@@ -88,8 +88,8 @@ export const ProfileLogin: React.FC<LoginModalProps> = ({ onSuccess, onCancel, o
 
         {/* Password Input */}
         <div className="space-y-1.5">
-          <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-500 flex items-center gap-1">
-            <Key className="w-3 h-3 text-[#0866FF] dark:text-vibe-primary" /> Password
+          <label className="text-xs font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-400 flex items-center gap-1">
+            <Key className="w-3 h-3 text-[#075CE5] dark:text-vibe-primary" /> Password
           </label>
           <input
             type="password"
@@ -113,11 +113,11 @@ export const ProfileLogin: React.FC<LoginModalProps> = ({ onSuccess, onCancel, o
 
       {/* Switch options */}
       {onSwitchToRegister && (
-        <div className="text-center pt-2 text-[10px] text-[#65676B] dark:text-zinc-500 font-mono">
+        <div className="text-center pt-2 text-xs text-[#65676B] dark:text-zinc-400 font-mono">
           <span>NEW TO THE CIRCLE? </span>
           <button 
             onClick={onSwitchToRegister}
-            className="text-[#0866FF] dark:text-vibe-primary hover:underline uppercase font-bold cursor-pointer"
+            className="text-[#075CE5] dark:text-vibe-primary hover:underline uppercase font-bold cursor-pointer"
           >
             Create Profile
           </button>

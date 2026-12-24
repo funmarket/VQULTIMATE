@@ -80,7 +80,7 @@ export const DriftMessageItem: React.FC<DriftMessageItemProps> = ({
 
           {msg.gender && (
             <span
-              className={`text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-wider flex items-center space-x-0.5 ${
+              className={`text-xs font-black px-1.5 py-0.5 rounded-md uppercase tracking-wider flex items-center space-x-0.5 ${
                 msg.gender === 'F'
                   ? 'text-pink-700 dark:text-pink-300 bg-pink-50 dark:bg-pink-950/80 border border-pink-200 dark:border-pink-500/40 shadow-sm dark:shadow-pink-500/20'
                   : 'text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/80 border border-cyan-200 dark:border-cyan-500/40 shadow-sm dark:shadow-cyan-500/20'
@@ -91,7 +91,7 @@ export const DriftMessageItem: React.FC<DriftMessageItemProps> = ({
             </span>
           )}
 
-          <span className="text-[10px] text-[#65676B] dark:text-neutral-500">
+          <span className="text-xs text-[#65676B] dark:text-neutral-400">
             {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </span>
         </div>
@@ -100,8 +100,8 @@ export const DriftMessageItem: React.FC<DriftMessageItemProps> = ({
         <div className="rounded-2xl bg-white dark:bg-neutral-900/80 border border-[#DBDBDB] dark:border-neutral-800/80 p-3 space-y-2 backdrop-blur-md max-w-lg shadow-sm dark:shadow-xl">
           {/* Reply preview */}
           {msg.reply_to_snippet && (
-            <div className="border-l-2 border-[#0866FF] dark:border-teal-400 pl-2.5 py-0.5 text-[10px] text-[#65676B] dark:text-neutral-400 bg-[#F0F2F5] dark:bg-neutral-950/60 rounded">
-              <span className="font-bold text-[#0866FF] dark:text-teal-300">{msg.reply_to_handle}: </span>
+            <div className="border-l-2 border-[#0866FF] dark:border-teal-400 pl-2.5 py-0.5 text-xs text-[#65676B] dark:text-neutral-400 bg-[#F0F2F5] dark:bg-neutral-950/60 rounded">
+              <span className="font-bold text-[#075CE5] dark:text-teal-300">{msg.reply_to_handle}: </span>
               <span className="italic">{msg.reply_to_snippet}</span>
             </div>
           )}
@@ -129,7 +129,7 @@ export const DriftMessageItem: React.FC<DriftMessageItemProps> = ({
                 alt="Drift snapshot"
                 className="w-full h-full object-cover"
               />
-              <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/70 text-[9px] font-bold text-teal-300 border border-teal-400/40">
+              <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/70 text-xs font-bold text-teal-300 border border-teal-400/40">
                 HD
               </span>
             </div>
@@ -159,7 +159,7 @@ export const DriftMessageItem: React.FC<DriftMessageItemProps> = ({
                   />
                 ))}
               </div>
-              <span className="text-[10px] font-mono text-[#65676B] dark:text-neutral-400">
+              <span className="text-xs font-mono text-[#65676B] dark:text-neutral-400">
                 0:{String(msg.voice_duration || 24).padStart(2, '0')}
               </span>
             </div>
@@ -186,7 +186,7 @@ export const DriftMessageItem: React.FC<DriftMessageItemProps> = ({
                   <button
                     key={emo}
                     onClick={() => onToggleReaction(msg.id, emo)}
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition flex items-center space-x-1 cursor-pointer hover:scale-105 ${
+                    className={`px-2 py-0.5 rounded-full text-xs font-bold border transition flex items-center space-x-1 cursor-pointer hover:scale-105 ${
                       isReacted
                         ? 'bg-pink-50 dark:bg-pink-500/20 border-pink-300 dark:border-pink-500/50 text-pink-700 dark:text-pink-300'
                         : 'bg-[#EFEFEF] dark:bg-neutral-950 border-[#DBDBDB] dark:border-neutral-800 text-[#262626] dark:text-neutral-300 hover:border-[#65676B] dark:hover:border-neutral-700'
@@ -202,7 +202,7 @@ export const DriftMessageItem: React.FC<DriftMessageItemProps> = ({
             {/* Telegram Emoji picker trigger for this message */}
             <button
               onClick={() => onOpenEmojiReactionPicker(msg.id)}
-              className="px-2 py-0.5 rounded-full text-[10px] text-[#65676B] dark:text-neutral-400 hover:text-amber-600 dark:hover:text-amber-300 hover:bg-[#EFEFEF] dark:hover:bg-neutral-800 border border-[#DBDBDB] dark:border-neutral-800/60 hover:border-[#65676B]/40 dark:hover:border-neutral-700 transition cursor-pointer flex items-center space-x-1"
+              className="px-2 py-0.5 rounded-full text-xs text-[#65676B] dark:text-neutral-400 hover:text-amber-600 dark:hover:text-amber-300 hover:bg-[#EFEFEF] dark:hover:bg-neutral-800 border border-[#DBDBDB] dark:border-neutral-800/60 hover:border-[#65676B]/40 dark:hover:border-neutral-700 transition cursor-pointer flex items-center space-x-1"
               title="Choose Telegram Emoji reaction"
             >
               <Smile className="w-3 h-3 text-amber-500 dark:text-amber-400" />
@@ -211,7 +211,7 @@ export const DriftMessageItem: React.FC<DriftMessageItemProps> = ({
 
             <button
               onClick={() => onReply(msg)}
-              className="text-[10px] text-[#65676B] dark:text-neutral-500 hover:text-[#0866FF] dark:hover:text-teal-400 hover:underline px-1 cursor-pointer"
+              className="text-xs text-[#65676B] dark:text-neutral-400 hover:text-[#0866FF] dark:hover:text-teal-400 hover:underline px-1 cursor-pointer"
             >
               Reply
             </button>

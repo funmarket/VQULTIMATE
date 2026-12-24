@@ -60,6 +60,7 @@ export function useDriftRoomMessages(roomId: string, currentAlias: DriftAlias, c
 
   const toggleReaction = async (messageId: string, emoji: string) => {
     const isNowReacted = await toggleMessageReaction(messageId, currentAlias.handle, emoji);
+    if (isNowReacted === null) return;
     setMessages((prev) =>
       prev.map((m) => {
         if (m.id !== messageId) return m;

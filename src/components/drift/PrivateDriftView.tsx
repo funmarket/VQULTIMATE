@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { SafetyMenu } from '../safety/SafetySheet';
 import {
   ChevronLeft,
   Sparkles,
@@ -78,6 +79,8 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
 
   const partnerHandle = thread.user_1_id === currentUserId ? thread.alias_2_handle : thread.alias_1_handle;
   const partnerUserId = thread.user_1_id === currentUserId ? thread.user_2_id : thread.user_1_id;
+  // A report from here is about the newest message received.
+  const lastReceived = messages.filter(message => message.sender_user_id === partnerUserId).at(-1);
 
   // Calculate 3-hour expiry remaining time
   const [timeLeft, setTimeLeft] = useState('02:59:59');
@@ -265,7 +268,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
       {/* Top Bar */}
       <div className="bg-white/95 dark:bg-neutral-900/90 border-b border-[#DBDBDB] dark:border-neutral-800 p-3 flex items-center justify-between backdrop-blur-md">
         <div className="flex items-center space-x-3">
-          <button
+          <button aria-label="Back"
             onClick={onClose}
             className="p-2 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 hover:bg-[#E4E6EB] dark:hover:bg-neutral-700 text-[#050505] dark:text-neutral-300 dark:hover:text-white transition cursor-pointer"
           >
@@ -278,14 +281,16 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
                 <span className="font-bold text-sm text-[#050505] dark:text-white">{partnerHandle}</span>
                 <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
               </div>
-              <p className="text-[10px] text-[#65676B] dark:text-neutral-400">Private Drift • Anonymous 1:1</p>
+              <p className="text-xs text-[#65676B] dark:text-neutral-400">Private Drift • Anonymous 1:1</p>
             </div>
           </div>
         </div>
 
         <div className="flex items-center space-x-2">
+          <SafetyMenu subject={lastReceived ? { type: 'drift_private_message', id: lastReceived.id } : { type: 'drift_person', id: partnerUserId }}
+            person={{ id: partnerUserId, label: partnerHandle }} />
           {/* 3-Hour Expiry badge */}
-          <div className="px-2.5 py-1 rounded-full bg-[#F0F2F5] dark:bg-neutral-950 border border-pink-300 dark:border-pink-500/40 text-pink-600 dark:text-pink-400 font-mono text-[11px] flex items-center space-x-1">
+          <div className="px-2.5 py-1 rounded-full bg-[#F0F2F5] dark:bg-neutral-950 border border-pink-300 dark:border-pink-500/40 text-pink-700 dark:text-pink-400 font-mono text-xs flex items-center space-x-1">
             <Clock className="w-3 h-3" />
             <span>{timeLeft}</span>
           </div>
@@ -311,9 +316,9 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
       </div>
 
       {/* Ephemeral Warning Banner */}
-      <div className="bg-[#FAFAFA] dark:bg-neutral-950/80 border-b border-[#E4E6EB] dark:border-neutral-800/80 px-4 py-2 text-[11px] text-[#65676B] dark:text-neutral-400 flex items-center justify-between">
+      <div className="bg-[#FAFAFA] dark:bg-neutral-950/80 border-b border-[#E4E6EB] dark:border-neutral-800/80 px-4 py-2 text-xs text-[#65676B] dark:text-neutral-400 flex items-center justify-between">
         <span>🔒 Temporary conversation. Messages self-destruct after 3 hours.</span>
-        <span className="text-pink-600 dark:text-pink-400 font-bold">SOC-002 Protected</span>
+        <span className="text-pink-700 dark:text-pink-400 font-bold">Hidden names</span>
       </div>
 
       {/* Messages Stream */}
@@ -330,7 +335,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
                 }`}
               >
                 {!isMine && (
-                  <p className="text-[10px] font-bold text-[#0866FF] dark:text-teal-400">{msg.sender_alias_handle}</p>
+                  <p className="text-xs font-bold text-[#075CE5] dark:text-teal-400">{msg.sender_alias_handle}</p>
                 )}
 
                 {msg.content && (
@@ -364,13 +369,13 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
                     <div className="flex-1 h-2 bg-black/15 dark:bg-white/20 rounded-full overflow-hidden">
                       <div className={`h-full bg-teal-400 rounded-full ${playingAudioId === msg.id ? 'animate-pulse w-full' : 'w-1/3'}`} />
                     </div>
-                    <span className="text-[10px] font-mono opacity-80">
+                    <span className="text-xs font-mono opacity-80">
                       0:{String(msg.voice_duration || 5).padStart(2, '0')}
                     </span>
                   </div>
                 )}
 
-                <p className="text-[9px] opacity-60 text-right">
+                <p className="text-xs opacity-60 text-right">
                   {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
@@ -437,7 +442,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           placeholder="Message anonymously..."
-          className="flex-1 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-purple-500"
+          className="min-w-0 flex-1 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-purple-500"
         />
 
         {/* Telegram Emoji picker toggle button */}
@@ -452,7 +457,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
           <Smile className="w-4 h-4" />
         </button>
 
-        <button
+        <button aria-label="Send"
           type="submit"
           disabled={!inputText.trim() || uploading}
           className="p-2.5 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] dark:bg-gradient-to-r dark:from-purple-500 dark:to-pink-500 text-white hover:opacity-90 transition disabled:opacity-40 cursor-pointer"
@@ -489,8 +494,8 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
               Both of you agreed to reveal your real Vibe Handles! You are now official double-matched companions.
             </p>
 
-            <div className="p-3 bg-teal-50 dark:bg-teal-500/10 border border-teal-200 dark:border-teal-500/30 rounded-2xl text-[11px] text-teal-800 dark:text-teal-300">
-              ⚡ Permanent 1:1 direct messaging is now unlocked under your VIBES squad tab (SOC-002).
+            <div className="p-3 bg-teal-50 dark:bg-teal-500/10 border border-teal-200 dark:border-teal-500/30 rounded-2xl text-xs text-teal-800 dark:text-teal-300">
+              ⚡ You can now message each other any time from your Vibes tab.
             </div>
 
             <button

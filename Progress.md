@@ -63,3 +63,126 @@ This is an **approved desired experience**, not a claim that a server-side resol
 **Historical UI claims to preserve for later verification, not assert as completed:** no horizontal overflow, mobile-first shell, hidden scrollbars, auto-hiding bottom navigation, Vibe six subtabs, proper camera preview, EN/FR/AR/RTL and accurate accessible loading/error states.
 
 **Do not turn a documentation refresh into an implementation command.**
+
+## 2026-12-24 — Build foundation (branch `hardening/step-1-build-foundation`)
+
+- `esbuild` raised to `^0.28.0` to match Vite's peer range; `bun.lock` refreshed. Bun remains the package manager.
+- Added `test` and `typecheck` scripts and a CI workflow (install, typecheck, test, build).
+- Four contract tests updated to match changes already on `main` (light theme classes, nav reset dependency, community place catalog replacing the fixed 23 km scope). Local result: 89/89.
+- Live database structure saved in `supabase/baseline/schema.sql` (checksum-verified, replayed locally: 58 tables, 111 policies). No live database change; nothing merged or deployed.
+- Product Owner direction: use only free services.
+
+## 2026-12-24 — Broken flows (branch `hardening/step-2-broken-flows`)
+
+- Migration `20261224120000_server_side_identity.sql` (applied to live 2026-12-24 with Product Owner approval; the baseline predates it): check-in, promotion funding and both RSVPs take the user from the session; distance is measured server-side; check-in rewards come only from a sponsor's funded pool.
+- The unfunded hunt claim function is removed by that migration.
+- App updated to match; invented balances and fixed "+500 VQ" hunt promises removed; app-wide error screen added.
+- Database test `tests/db/run.sh` runs in CI against a rebuild of the baseline.
+- The live database now expects this branch's app; older builds cannot check in, fund or RSVP. Deploying the app is still to be done.
+
+### Next: step 3 (harden) — see the access rules entry below
+
+Private-only access to direct messages, notifications, handshakes, drift data and uploads; owner-only edit/delete on posts, activity, community members, reviews, vibe checks and flashes; no self-granted drift moderator; close the writable `drift_emoji` view. Must finish before the first outside user. Then: map and speed, clean structure, features.
+Product Owner constraints: free services only; repository stays public; no live database change, merge or deploy without explicit approval; no pull request unless asked.
+
+## 2026-12-24 — Access rules (branch `hardening/step-3-access-rules`)
+
+- Migration `20261224130000_access_rules.sql` written and tested on a throwaway rebuild (`tests/db/access_rules.sql`). **Not applied to live.** It must go live together with this branch's app.
+- Private: direct messages, notifications (new owner column), handshakes, VibeChecks, search signals, Drift private threads/reveals/aliases. Owner-only changes on posts, comments, activity, community members, place reviews, VibeFlashes, meetups and flash events. Drift moderators cannot appoint themselves; `drift_emoji` is read-only.
+- Server now decides bottle pickup, identity reveal, post/comment author names and post counters. Drift requires sign-in. Receipt photos go to the private `media` bucket; `media` and `users` buckets become private.
+- App no longer reports a message, post, Handshake, notification read, reaction or Drift identity as saved when the server refused it. Demo direct messages and the made-up Drift alias fallback are removed.
+- Sending VQ goes through `rpc_send_vq`: the server finds the recipient and an unknown name moves nothing. The hardcoded ID map is removed.
+- One reaction per person per post, one pending Handshake per pair, one handle whatever the capitals. Upload size and type limits. Expired Drift data is swept by a scheduled job where `pg_cron` exists (not testable on the throwaway database).
+
+Still open, not covered by step 3:
+- Drift anonymity: signed-in users can read `sender_user_id` / `user_id` on Drift rows, so aliases can be traced to profiles. Closing it means hiding those columns on messages, private messages, presence, bottles and threads, addressing people by alias instead of account, a server function to start a private thread, and changes to the Drift API and its components. Owner to decide.
+- New Vibe Flashes are still saved at a fixed central Tunis location (the form does not ask for one).
+- `vibe-media` and `drift_media` stay public by link; `place_checkins` (who was where) and VibeFlash response locations are publicly readable.
+- App writes that do not match the live tables: search-signal columns do not exist, `place_photos` bucket does not exist. (Meetup and VibeFlash creation are fixed; VibeFlash now uses `vibe_flash_events`.)
+- Report, block, mute, account deletion, moderation queue and age gate do not exist yet. Planned first in step 6; required before the first outside user.
+- A double tap can still send VQ or fund a promotion twice; not checked on a real device.
+
+## 2026-12-24 — Map and speed
+
+Branch `hardening/step-4-map`. Repository work only: nothing below is applied or deployed to the live project.
+
+- Map library comes from the installed package and loads with the Explore tab; other tabs and dialogs also load when first opened. Both unpkg tags and two unused worker copies are gone.
+- Basemap is OpenFreeMap (free, no key) instead of CARTO. If tiles cannot be reached the map keeps the places on a plain background, says so, and offers Retry; the list stays.
+- Places are one clustered source. The map asks for its visible area when it stops moving and cancels the older request. The nearby list keeps nearest-first with no radius. Both are capped at 200.
+- New unapplied migration `20261224140000_places_in_view.sql` (`vq_places_page`, one index). Measured on the throwaway database with 50,000 places: p95 about 60 ms.
+- `nearby-places` reads through that function instead of the whole table, limits one client to 120 requests a minute per instance, and restricts browsers to `ALLOWED_ORIGINS` when that variable is set.
+- Map moved above the Add a Place card and VibeFlash board so it is on the first phone screen.
+- Imported reference files moved from `public/assets/aistudio` to `reference/aistudio`, so the site no longer serves them. The one image the app uses is now in `public/assets/drift`. Git history still holds them.
+
+Release order (each step needs the owner's approval): apply the migration, then deploy `nearby-places`, then the app. The new function fails without the migration.
+
+Checked in headless Chromium at 320 and 390px with stubbed data and tiles: placement, no sideways scroll, clustering, cluster zoom, new area request, no-tiles notice, light theme. Real OpenFreeMap dark and light tiles also load there. Not checked: a real phone, 2,000 points (a response carries at most 200), the Edge Function running on Supabase.
+
+Still open: `ALLOWED_ORIGINS` needs the production address; a Flash on Home for a place outside the nearest 200 will not find its card; the main bundle is still about 570 kB.
+- Owner request: map places are category icons instead of name pills, so the map is not crowded. A tap shows that place's name; a second tap on the pin or the name opens it. Groups still show a count.
+- Without a device location the map opens on Tunis instead of a world view, with no user marker. The "23km : trust your instincts" line under Vibe Orbit is removed (owner decision).
+
+## 2026-12-24 — Structure and load
+
+Branch `hardening/step-5-structure`. Repository work only: nothing below is applied or deployed to the live project.
+
+- Explore, Vibe and the Drift module are split by responsibility. Unused `d04_share` and `d10_activities` are removed. Screens no longer touch tables, files or server functions directly; places are created only through `domains/places`.
+- `tests/architecture-boundaries.test.mjs` enforces it: domains are used through `index.ts`, one writing domain per table, listed cross-domain reads, and a row limit on every list read. Its allow-lists may only shrink.
+- New unapplied migration `20261224150000_load_and_pulls.sql`: place activity in one request, Drift room counts in one request, eight indexes, the missing `place_photos` bucket, and accept/pass for connection pulls as one server step.
+- Feeds, messages and lists are bounded; Gossip has "Show older posts". Trails, Guardians and galleries fetch only the profiles and photos they show. A burst of live changes causes one refresh, spread over 1 to 4 seconds. Polling stops while the page is hidden.
+- Tailwind scans only `src`: build 50 s to about 3 s, CSS 326 kB to 239 kB.
+
+Defects found and fixed:
+- Accepting or passing a connection pull never saved: the app had no permission to update the table and reported success anyway.
+- The promoted check-in button showed "Checked In" without saving anything. It now opens the real, location-checked flow.
+- Place confidence and the check-in badges asked for columns that do not exist, so they were always empty.
+- Gossip likes were never saved. Post and message ids came from the clock and could collide.
+- One trail or Guardian with a missing profile hid the whole list.
+- Invented balances, ratings and distances are gone. Drift admin controls ask the server instead of comparing names and emails.
+
+Release order (each step needs the owner's approval): the three `20261224*` hardening migrations in order (130000, 140000, 150000), then `nearby-places`, then the app.
+
+Still open: a trail's saved list is read, changed and written back, so two people saving at once can lose one save; your own earlier likes are not marked after a reload; the place card says "Verified Google Places venue" for every place (fixed by the approved-reference test); new `places` rows get made-up default ratings and counts from the database; no load test against a running Supabase stack yet (release gate).
+
+## 2026-12-24 — Trust, safety and error handling
+
+Branch `hardening/step-6-safety`. Repository work only: nothing below is applied or deployed to the live project.
+
+- Unapplied migration `20261224160000_trust_and_safety.sql`: 18+ confirmation (the birth date is not stored), block, mute, reports with a copy of what was reported, moderation queue, suspension, decision log, and account deletion. Database triggers enforce block, age and suspension, so server functions are covered too. A blocked person cannot find out who blocked them.
+- Account deletion erases profile, posts, messages, trails, check-ins and files. VQ records stay without a name, and the remaining balance is closed with a record. New Edge Function `delete-account` (not deployed); every step can be repeated.
+- `domains/d21_safety` and `components/safety`: one shared sheet to report, mute and block, used on posts, comments, profiles, private messages, Drift, meetups, Vibe Flashes and trails. English, French and Arabic.
+- Unapplied migration `20261224170000_app_errors.sql` and `domains/ops`: each tab and window keeps its own failure. Only the area, error type and code position are counted; never the message, person or location.
+
+Defects found and fixed:
+- "Report" in Drift said "Moderators notified" but recorded nothing.
+- The administrator screen showed invented statuses such as "100% HEALTHY". It now shows waiting reports, suspended accounts and app errors.
+- Private messages claimed encryption that does not exist, showed account ids instead of names, and hid a failed send.
+
+Verified: typecheck, 109 tests, build, all database tests on a throwaway database, and the built app in headless Chromium with stubbed data at 320 px (dark, Arabic) and 390 px (light, English). Not verified: a real phone, `delete-account` on a running Supabase stack, and the report button on Drift, meetup, Vibe Flash, trail and message screens in a browser.
+
+Release order (each step needs the owner's approval): migrations 130000, 140000, 150000, 160000, 170000 in order, then the functions `nearby-places` and `delete-account`, then the app straight after. Between migration 160000 and the new app nobody can post, because only the new app can ask for the age confirmation.
+
+Still open: places cannot be reported yet; the birth date is what the person says it is; the administrator screen is English only.
+
+## 2026-12-24 — Visitors, readable screens and release gate
+
+Branch `hardening/step-6-safety`. Repository work only: nothing below is applied or deployed to the live project.
+
+- Owner decision: the app is open without an account. Every tab can be browsed; starting an action opens one account prompt (`askForAccount()` in `d01_auth`, `components/AccountPrompt.tsx`, English, French, Arabic). The screen behind it and typed text stay. The passed-down `onRequireAuth` callbacks are gone; new actions call `askForAccount()`.
+- Unapplied migration `20261224180000_visitors.sql`: strangers cannot read positions, personal check-ins or who joined a gathering. Totals stay public. Profile reads use `lib/profileColumns.ts`, because the database refuses other columns.
+- Readable interface: 12 px text floor, 44 px tap areas, contrast, names on icon buttons, plain wording, initials instead of stock portraits. `tests/readable-interface.test.mjs` keeps it.
+- Release gate: `tests/db/release_gate.sh` runs in CI (40 simultaneous payment attempts, balances against records, backup and restore, emergency switch). `tests/load/browse.js` simulates 200 people. `docs/release` holds the go-live runbook, phone walk-through and privacy policy draft.
+
+Defects found and fixed:
+- `profiles` let anyone read a stored latitude and longitude. Check-ins with name, place and time were public too.
+- Home showed invented events and activities as live, and said that an event, RSVP or trail check-in was saved when nothing was stored. The lists now start empty; creating says it is not available yet.
+- The Purse history showed sent VQ with a plus sign. The profile showed 0 VQ from a column nothing updates.
+- Sign-in opened behind an open place card.
+
+Lesson: a test double must filter like the real server. A stub that returned two profiles for a one-person lookup looked like a sign-in fault.
+
+Verified: typecheck, 117 tests, build, all database tests on a throwaway database. Built app in headless Chromium with stubbed data: guest actions at 320 (dark, Arabic) and 390 (light, English), and an automated accessibility scan of the signed-in screens at 320 and 430. Load: 200 people for two minutes against a local PostgREST, Postgres and the real `nearby-places` code with 20,000 places and 20,000 posts: 12,471 requests, none failed, 95% within 34 ms. That does not measure Supabase's own network, plan limits, sign-in, writes or live updates.
+
+Release order: `docs/release/go-live.md` replaces the earlier lists.
+
+Still open: a real phone; `delete-account` on a running Supabase stack; storing events and activities; the free plan allows 200 live connections; Vercel Hobby is for non-commercial use only.

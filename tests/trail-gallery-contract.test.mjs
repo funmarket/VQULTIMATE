@@ -28,7 +28,7 @@ test('creator selects validated photos and saves them through the D07 owner', ()
 });
 
 test('public gallery uses expiring read URLs but does not persist them as cover data', () => {
-  assert.match(gallery, /createSignedUrl\(path, SIGNED_URL_SECONDS\)/);
+  assert.match(gallery, /createSignedUrls\(paths, SIGNED_URL_SECONDS\)/);
   assert.match(api, /withTrailGalleries/);
   assert.match(api, /inheritedLegacyCover = String\(source\.image_url \|\| ''\)/);
   assert.match(detail, /aria-label="Trail photo gallery"/);

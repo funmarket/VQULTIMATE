@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SafetyMenu } from './safety/SafetySheet';
 import {
   X, Clock, Route, GitFork, Download, Heart, Footprints, Car, Bus, Map,
   ChevronDown, ChevronRight, CheckCircle2, Sparkles, MapPin, Compass
@@ -134,16 +135,17 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
           >
             <X className="w-4 h-4" />
           </button>
+          <SafetyMenu className="absolute top-3 right-14 z-10 text-white drop-shadow" subject={{ type: 'trail', id: trail.id }} person={trail.authorId ? { id: trail.authorId, label: trail.authorName } : undefined} />
 
           {/* Badges Overlay */}
           <div className="absolute top-4 left-4 flex items-center space-x-2 z-10">
-            <span className="px-3 py-1 rounded-full bg-black/75 dark:bg-neutral-950/80 text-emerald-400 font-black text-[10px] uppercase tracking-wider backdrop-blur-md border border-emerald-500/40 flex items-center space-x-1">
+            <span className="px-3 py-1 rounded-full bg-black/75 dark:bg-neutral-950/80 text-emerald-400 font-black text-xs uppercase tracking-wider backdrop-blur-md border border-emerald-500/40 flex items-center space-x-1">
               <span>📍 {trail.category || 'FULL DAY CIRCUIT'}</span>
             </span>
           </div>
 
           <div className="absolute bottom-4 right-4 z-10">
-            <span className="px-3 py-1 rounded-full bg-black/75 dark:bg-neutral-950/80 text-amber-300 font-bold text-[11px] backdrop-blur-md border border-amber-500/40 flex items-center space-x-1">
+            <span className="px-3 py-1 rounded-full bg-black/75 dark:bg-neutral-950/80 text-amber-300 font-bold text-xs backdrop-blur-md border border-amber-500/40 flex items-center space-x-1">
               <Clock className="w-3.5 h-3.5 text-amber-400" />
               <span>{trail.durationHours ? `${trail.durationHours}h` : `${Math.round((trail.duration_mins || 180)/60)}h`} • {stops.length} Stops</span>
             </span>
@@ -163,7 +165,7 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
                 <span className="font-black text-sm text-[#050505] dark:text-white tracking-wide">
                   {trail.authorName || trail.guardian_name || 'MR B'}
                 </span>
-                <span className="text-[#65676B] dark:text-neutral-500 text-xs">•</span>
+                <span className="text-[#65676B] dark:text-neutral-400 text-xs">•</span>
                 <span className="text-xs text-[#65676B] dark:text-neutral-400 font-mono">
                   {trail.authorHandle || trail.guardian_handle || '@curator'}
                 </span>
@@ -191,7 +193,7 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
                   onClick={handleCacheOffline}
                   className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer ${
                     isCached
-                      ? 'bg-[#E7F3FF] dark:bg-neutral-800 text-[#0866FF] dark:text-white border-[#0866FF]/30 dark:border-neutral-600'
+                      ? 'bg-[#E7F3FF] dark:bg-neutral-800 text-[#075CE5] dark:text-white border-[#0866FF]/30 dark:border-neutral-600'
                       : 'bg-[#EFEFEF] dark:bg-neutral-900 text-[#262626] dark:text-neutral-300 border-[#DBDBDB] dark:border-neutral-800 hover:bg-[#E4E6EB] dark:hover:text-white'
                   }`}
                 >
@@ -204,11 +206,11 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
                   onClick={handleToggleLike}
                   className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold transition flex items-center space-x-1 cursor-pointer ${
                     isSaved
-                      ? 'bg-pink-50 dark:bg-pink-500/20 text-pink-600 dark:text-pink-400 border-pink-200 dark:border-pink-500/50'
+                      ? 'bg-pink-50 dark:bg-pink-500/20 text-pink-700 dark:text-pink-400 border-pink-200 dark:border-pink-500/50'
                       : 'bg-[#EFEFEF] dark:bg-neutral-900 text-[#65676B] dark:text-neutral-400 border-[#DBDBDB] dark:border-neutral-800 hover:text-[#050505] dark:hover:text-white'
                   }`}
                 >
-                  <Heart className={`w-3.5 h-3.5 ${isSaved ? 'fill-pink-500 dark:fill-pink-400 text-pink-600 dark:text-pink-400' : ''}`} />
+                  <Heart className={`w-3.5 h-3.5 ${isSaved ? 'fill-pink-500 dark:fill-pink-400 text-pink-700 dark:text-pink-400' : ''}`} />
                   <span>{trail.savesCount ?? 0}</span>
                 </button>
               </div>
@@ -217,7 +219,7 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
 
           {visibleImages.length > 1 && (
             <section aria-label="Trail photo gallery" className="space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
                 Gallery · {visibleImages.length} photos
               </p>
               <div className="flex gap-2 overflow-x-auto pb-2">
@@ -242,10 +244,10 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
           {/* CURATED TRAIL ITINERARY Section */}
           <div className="space-y-3 pt-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-black uppercase tracking-wider text-[#65676B] dark:text-neutral-400 font-mono">
+              <span className="text-xs font-black uppercase tracking-wider text-[#65676B] dark:text-neutral-400 font-mono">
                 CURATED TRAIL ITINERARY ({stops.length} STOPS)
               </span>
-              <span className="text-[10px] text-[#65676B] dark:text-neutral-500 font-medium">
+              <span className="text-xs text-[#65676B] dark:text-neutral-400 font-medium">
                 Tap stop for pro-tips
               </span>
             </div>
@@ -273,7 +275,7 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
                         <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black flex-shrink-0 ${
                           isChecked
                             ? 'bg-emerald-500 text-neutral-950 shadow-md shadow-emerald-500/30'
-                            : 'bg-[#E7F3FF] dark:bg-neutral-900 text-[#0866FF] dark:text-emerald-400 border border-[#0866FF]/30 dark:border-emerald-500/40'
+                            : 'bg-[#E7F3FF] dark:bg-neutral-900 text-[#075CE5] dark:text-emerald-400 border border-[#0866FF]/30 dark:border-emerald-500/40'
                         }`}>
                           {isChecked ? '✓' : index + 1}
                         </span>
@@ -282,19 +284,19 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
                             {stop.name}
                           </h4>
                           {stop.address && stop.address !== stop.name && (
-                            <p className="text-[10px] text-[#65676B] dark:text-neutral-400 truncate">{stop.address}</p>
+                            <p className="text-xs text-[#65676B] dark:text-neutral-400 truncate">{stop.address}</p>
                           )}
                         </div>
                       </div>
 
                       <div className="flex items-center space-x-2 flex-shrink-0">
-                        <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${timeBadge.bg}`}>
+                        <span className={`px-2 py-0.5 rounded-full border text-xs font-bold ${timeBadge.bg}`}>
                           {timeBadge.label}
                         </span>
                         {isExpanded ? (
                           <ChevronDown className="w-4 h-4 text-[#65676B] dark:text-neutral-400" />
                         ) : (
-                          <ChevronRight className="w-4 h-4 text-[#65676B] dark:text-neutral-500" />
+                          <ChevronRight className="w-4 h-4 text-[#65676B] dark:text-neutral-400" />
                         )}
                       </div>
                     </div>
@@ -308,7 +310,7 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
                         </div>
 
                         <div className="flex items-center justify-between text-xs pt-1">
-                          <span className="text-amber-700 dark:text-amber-300 font-bold bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-200 dark:border-amber-500/20 text-[11px]">
+                          <span className="text-amber-700 dark:text-amber-300 font-bold bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-200 dark:border-amber-500/20 text-xs">
                             +{stop.vq_reward || 75} VQ Check-in
                           </span>
 
@@ -335,7 +337,7 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
                         <button
                           type="button"
                           onClick={() => navigateToStop(stop)}
-                          className="w-full rounded-xl border border-[#0866FF]/30 dark:border-emerald-500/40 bg-[#E7F3FF] dark:bg-emerald-900/30 px-3 py-2 text-[11px] font-bold text-[#0866FF] dark:text-emerald-300 hover:bg-[#DCEBFF] dark:hover:bg-emerald-900/50"
+                          className="w-full rounded-xl border border-[#0866FF]/30 dark:border-emerald-500/40 bg-[#E7F3FF] dark:bg-emerald-900/30 px-3 py-2 text-xs font-bold text-[#075CE5] dark:text-emerald-300 hover:bg-[#DCEBFF] dark:hover:bg-emerald-900/50"
                         >
                           Navigate to this stop in Google Maps
                         </button>
@@ -350,7 +352,7 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
 
         {/* Google Maps route modes: compact equal-width buttons, no simulated route. */}
         <div className="space-y-2 border-t border-[#E4E6EB] dark:border-neutral-800 bg-white dark:bg-neutral-950 p-3">
-          <div aria-label="Google Maps directions" className="grid grid-cols-4 gap-1.5">
+          <div role="group" aria-label="Google Maps directions" className="grid grid-cols-4 gap-1.5">
             {([
               { mode: 'walking', label: 'Chill Walk', Icon: Footprints },
               { mode: 'driving', label: 'Cruise To It', Icon: Car },
@@ -359,7 +361,7 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
             ] as const).map(({mode, label, Icon}) => (
               <button key={mode} type="button" onClick={() => showDirections(mode)}
                 title={`Open ${label} directions in Google Maps`}
-                className="flex min-w-0 items-center justify-center gap-0.5 rounded-xl bg-[#00e599] px-0.5 py-3 text-[8px] font-extrabold text-neutral-950 transition hover:bg-[#00c985] min-[390px]:text-[10px]">
+                className="flex min-w-0 items-center justify-center gap-0.5 rounded-xl bg-[#00e599] px-0.5 py-3 text-xs font-extrabold text-neutral-950 transition hover:bg-[#00c985]">
                 <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span className="whitespace-nowrap">{label}</span>
               </button>
@@ -367,10 +369,10 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
           </div>
           {routePlan && (
             <section aria-label="Google Maps route legs" className="space-y-2 rounded-xl border border-[#0866FF]/30 dark:border-emerald-500/30 bg-[#F0F2F5] dark:bg-transparent p-3">
-              <p className="text-xs font-bold text-[#0866FF] dark:text-emerald-300">
+              <p className="text-xs font-bold text-[#075CE5] dark:text-emerald-300">
                 Your itinerary needs {routePlan.legs.length} Google Maps legs.
               </p>
-              <p className="text-[11px] text-[#65676B] dark:text-neutral-400">
+              <p className="text-xs text-[#65676B] dark:text-neutral-400">
                 {routePlan.mode === 'transit'
                   ? 'Hop On opens the first public-transit leg. Return here to open the remaining legs in order. Transit directions depend on Google Maps coverage.'
                   : 'Open each leg in order to visit every stop. Maps has mobile waypoint limits.'}

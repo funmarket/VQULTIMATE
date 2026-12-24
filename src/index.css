@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../src");
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -39,6 +39,20 @@ html.dark {
   html.dark, html.dark body {
     background-color: #030712; /* neutral-950 */
     color: #f9fafb;
+  }
+
+  /* Small buttons keep their size but react to a tap within 44px. */
+  button {
+    position: relative;
+  }
+  button:not([class^="maplibregl"])::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
   }
 }
 

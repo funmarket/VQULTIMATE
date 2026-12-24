@@ -59,7 +59,7 @@ export const DriftFloatingBottleIndicator: React.FC<DriftFloatingBottleIndicator
         {/* Bottle Image (pure bottle with flashing aura, zero outer circle) */}
         <div className="relative w-16 h-16 flex items-center justify-center drop-shadow-[0_10px_25px_rgba(0,220,235,0.5)]">
           <img
-            src="/assets/aistudio/vibe_message_bottle_d7f0607e.png"
+            src="/assets/drift/vibe_message_bottle_d7f0607e.png"
             alt="Message in a Bottle"
             className="w-full h-full object-contain filter drop-shadow-[0_0_12px_rgba(236,72,153,0.5)] group-hover:scale-110 transition-transform duration-300"
           />

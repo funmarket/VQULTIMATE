@@ -183,16 +183,18 @@ export async function getUserExplorationStatus(userId: string): Promise<UserExpl
   try {
     const { data, error } = await supabase
       .from('place_checkins')
-      .select('place_id, place_name, category, has_receipt_photo')
-      .eq('user_id', userId);
+      .select('place_id, place_category, has_livecheck_receipt')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(1000);
     if (error || !data) return empty;
     const totalCheckins = data.length;
     let verifiedReceiptCheckins = 0;
     const categoryCounts: Record<string, number> = {};
     const placeCheckinCounts: Record<string, number> = {};
     for (const row of data) {
-      if (row.has_receipt_photo) verifiedReceiptCheckins += 1;
-      const cat = row.category || 'Spots';
+      if (row.has_livecheck_receipt) verifiedReceiptCheckins += 1;
+      const cat = row.place_category || 'Spots';
       categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
       if (row.place_id) {
         placeCheckinCounts[row.place_id] = (placeCheckinCounts[row.place_id] || 0) + 1;
@@ -217,29 +219,6 @@ export async function getUserExplorationStatus(userId: string): Promise<UserExpl
 
 export async function fetchUserProfileCheckinStats(userId: string): Promise<UserExplorationStatus> {
   return getUserExplorationStatus(userId);
-}
-
-export async function recordUserProfileCheckin(
-  userId: string,
-  placeId: string,
-  placeName: string,
-  category = 'Spots',
-  hasReceipt = false,
-  receiptUrl?: string,
-  distanceMeters = 10
-): Promise<void> {
-  if (!userId || !placeId) return;
-  await supabase.rpc('rpc_submit_checkin_and_validation', {
-    p_place_id: placeId,
-    p_place_name: placeName,
-    p_category: category,
-    p_distance_meters: Math.min(33, Math.round(distanceMeters)),
-    p_busyness: 'Moderate',
-    p_vibe_rating: 4,
-    p_comment: hasReceipt ? 'Verified LiveCheck Receipt' : 'Verified 33m Check-in',
-    p_has_receipt_photo: hasReceipt,
-    p_receipt_photo_url: receiptUrl || null,
-  });
 }
 
 export async function processLiveCheckReceiptVerification(params: {
@@ -277,59 +256,41 @@ export async function processLiveCheckReceiptVerification(params: {
   }
 
   let receiptUrl: string | undefined;
-  const storagePath = `receipts/${params.placeId}/${params.userId}_${Date.now()}.jpg`;
-
-  if (params.file) {
+  const { data: auth } = await supabase.auth.getUser();
+  const authId = auth.user?.id;
+  const receipt = params.file
+    || (params.receiptImageData ? await fetch(params.receiptImageData).then(res => res.blob()).catch(() => undefined) : undefined);
+  if (authId && receipt) {
+    const storagePath = `${authId}/receipts/${Date.now()}.jpg`;
     const { error: uploadError } = await supabase.storage
-      .from('vibe-media')
-      .upload(storagePath, params.file, { cacheControl: '3600', upsert: true });
-    if (!uploadError) {
-      const { data: pubData } = supabase.storage.from('vibe-media').getPublicUrl(storagePath);
-      receiptUrl = pubData?.publicUrl;
-    }
-  } else if (params.receiptImageData) {
-    try {
-      const res = await fetch(params.receiptImageData);
-      const blob = await res.blob();
-      const { error: uploadError } = await supabase.storage
-        .from('vibe-media')
-        .upload(storagePath, blob, { contentType: 'image/jpeg', upsert: true });
-      if (!uploadError) {
-        const { data: pubData } = supabase.storage.from('vibe-media').getPublicUrl(storagePath);
-        receiptUrl = pubData?.publicUrl;
-      }
-    } catch {
-      receiptUrl = params.receiptImageData;
-    }
+      .from('media')
+      .upload(storagePath, receipt, { contentType: receipt.type || 'image/jpeg', upsert: false });
+    if (!uploadError) receiptUrl = storagePath;
   }
 
+  const coords = params.userCoords;
+  if (!coords) {
+    return { success: false, vqEarned: 0, confidenceBoost: 0, error: 'Turn on location so we can confirm you are here.' };
+  }
   const { data: rpcData, error: rpcError } = await supabase.rpc('rpc_submit_checkin_and_validation', {
     p_place_id: params.placeId,
-    p_place_name: placeName,
-    p_category: placeCategory,
-    p_distance_meters: Math.round(distanceMeters),
-    p_busyness: 'Moderate',
-    p_vibe_rating: 5,
+    p_lat: coords.latitude,
+    p_lng: coords.longitude,
+    p_verdict: 'yes',
     p_comment: 'Verified LiveCheck Receipt Photo',
-    p_has_receipt_photo: true,
-    p_receipt_photo_url: receiptUrl || null,
+    p_receipt_url: receiptUrl || null,
   });
 
-  if (rpcError) {
-    return {
-      success: false,
-      vqEarned: 0,
-      confidenceBoost: 0,
-      error: rpcError.message,
-    };
+  if (rpcError || !rpcData?.success) {
+    return { success: false, vqEarned: 0, confidenceBoost: 0, error: rpcError?.message || rpcData?.error || 'LiveCheck verification failed.' };
   }
 
   return {
     success: true,
-    vqEarned: Number(rpcData?.vq_rewarded || 500),
-    confidenceBoost: 15,
-    newConfidence: Number(rpcData?.resulting_confidence || 88),
+    vqEarned: Number(rpcData.vq_earned || 0),
+    confidenceBoost: Number(rpcData.confidence_delta || 0),
+    newConfidence: Number(rpcData.new_confidence),
     receiptUrl,
-    checkinId: rpcData?.checkin_id,
+    checkinId: rpcData.checkin_id,
   };
 }

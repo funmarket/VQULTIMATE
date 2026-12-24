@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { UserProfile, registerProfile as registerExistingProfile, updateExistingProfile } from '../domains/d01_auth';
-import { supabase } from '../lib/supabase';
+import { useTranslation } from 'react-i18next';
+import { UserProfile, registerProfile as registerExistingProfile, updateExistingProfile, isHandleAvailable } from '../domains/d01_auth';
 const cn = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 import { AlertTriangle, Check, User, Globe, Hash, ShieldCheck } from 'lucide-react';
 
@@ -70,6 +70,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
   
   // Is this creation mode or editing mode? 
   // If the profile is "hannibal" (the default guest fallback) or doesn't exist, we allow creation
+  const { t } = useTranslation();
   const isEditing = Boolean(profile);
 
   const [photoUrl, setPhotoUrl] = useState(profile?.photoUrl || '');
@@ -119,11 +120,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
     const timer = setTimeout(async () => {
       setIsCheckingHandle(true);
       try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('id')
-          .ilike('handle', handle.trim());
-        setHandleAvailable(!error && (!data || data.length === 0));
+        setHandleAvailable(await isHandleAvailable(handle));
       } catch (e) {
         setHandleAvailable(false); // Never claim username availability when verification fails.
       } finally {
@@ -246,10 +243,10 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
       <div className="flex justify-between items-center pb-4 border-b border-[#E4E6EB] dark:border-white/10">
         <div>
           <h2 className="text-xl font-extrabold uppercase tracking-tight italic flex items-center gap-2 text-[#050505] dark:text-white">
-            <span className="text-[#0866FF] dark:text-vibe-primary">🎒</span> 
+            <span className="text-[#075CE5] dark:text-vibe-primary">🎒</span> 
             {isEditing ? "Edit Traveler Profile" : "Create Your Account"}
           </h2>
-          <p className="text-[10px] text-[#65676B] dark:text-zinc-500 font-mono tracking-wider mt-0.5">
+          <p className="text-xs text-[#65676B] dark:text-zinc-400 font-mono tracking-wider mt-0.5">
             {isEditing ? "MODIFY YOUR TRAVELER COMPASS" : "JOIN THE COZY VIBE CIRCLE"}
           </p>
         </div>
@@ -298,14 +295,14 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
                   }}
                 />
               ) : (
-                <User className="w-8 h-8 text-[#65676B] dark:text-zinc-600" />
+                <User className="w-8 h-8 text-[#65676B] dark:text-zinc-400" />
               )}
             </div>
           </div>
           
           <div className="space-y-1.5 w-full flex-1">
-            <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-500 flex items-center gap-1">
-              <Globe className="w-3 h-3 text-[#0866FF] dark:text-vibe-primary" /> Avatar Photo URL (Optional)
+            <label className="text-xs font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-400 flex items-center gap-1">
+              <Globe className="w-3 h-3 text-[#075CE5] dark:text-vibe-primary" /> Avatar Photo URL (Optional)
             </label>
             <input 
               type="text" 
@@ -314,7 +311,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
               onChange={(e) => setPhotoUrl(e.target.value)}
               className="w-full h-10 px-3.5 bg-white dark:bg-zinc-950 border border-[#DBDBDB] dark:border-white/10 rounded-xl text-xs text-[#050505] dark:text-zinc-200 focus:outline-none focus:border-[#0866FF] dark:focus:border-vibe-primary transition-colors font-mono"
             />
-            <label className="block text-[10px] font-semibold text-[#0866FF] dark:text-vibe-primary cursor-pointer">
+            <label className="block text-xs font-semibold text-[#075CE5] dark:text-teal-400 cursor-pointer">
               Upload a JPG, PNG or WebP photo (up to 5 MB)
               <input
                 type="file"
@@ -331,7 +328,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
                 }}
               />
             </label>
-            <span className="text-[8px] text-[#65676B] dark:text-zinc-600 block">
+            <span className="text-xs text-[#65676B] dark:text-zinc-400 block">
               Or paste an image URL above. Uploaded signup photos are saved after email verification on this device.
             </span>
           </div>
@@ -340,7 +337,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
         {/* 2. Credentials Form Group */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-500 flex items-center gap-1">
+            <label className="text-xs font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-400 flex items-center gap-1">
               {isCheckingHandle ? "⏳" : "@"} Unique username (@)
             </label>
             <input 
@@ -352,28 +349,28 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
               disabled={isEditing}
               className={cn(
                 "w-full h-11 px-3.5 border rounded-xl text-xs font-mono transition-colors focus:outline-none focus:ring-0",
-                isEditing ? "text-[#65676B] dark:text-zinc-500 border-[#DBDBDB] dark:border-white/5 bg-[#EFEFEF] dark:bg-zinc-950/50 cursor-not-allowed" : "bg-white dark:bg-zinc-950 text-[#050505] dark:text-white border-[#DBDBDB] dark:border-white/10 focus:border-[#0866FF] dark:focus:border-vibe-primary",
+                isEditing ? "text-[#65676B] dark:text-zinc-400 border-[#DBDBDB] dark:border-white/5 bg-[#EFEFEF] dark:bg-zinc-950/50 cursor-not-allowed" : "bg-white dark:bg-zinc-950 text-[#050505] dark:text-white border-[#DBDBDB] dark:border-white/10 focus:border-[#0866FF] dark:focus:border-vibe-primary",
                 handle && handleAvailable === true && "border-emerald-500/50 focus:border-emerald-500",
                 handle && handleAvailable === false && "border-red-500/50 focus:border-red-500"
               )}
             />
             {!isEditing && handle && (
               <span className={cn(
-                "text-[8px] font-mono tracking-tight",
-                handleAvailable ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
+                "text-xs font-mono tracking-tight",
+                handleAvailable ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
               )}>
-                {handleAvailable ? "✓ Handle is unique" : "✗ Handle already taken by another node"}
+                {handleAvailable ? "✓ Handle is unique" : "✗ This handle is already taken"}
               </span>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-500">
+            <label className="text-xs font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-400">
               Password
             </label>
             <input 
               type="password" 
-              placeholder="Secret encryption key" 
+              placeholder="Password" 
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required={!isEditing}
@@ -384,7 +381,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-500">
+          <label className="text-xs font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-400">
             Citizen Display Name
           </label>
           <input 
@@ -399,7 +396,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
 
         {!isEditing && (
           <div className="space-y-1.5">
-            <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-500">Email address</label>
+            <label className="text-xs font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-400">Email address</label>
             <input type="email" autoComplete="email" required value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
@@ -410,10 +407,10 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
         {/* 3. Vibe Tags (Pills) Selection */}
         <div className="space-y-2 bg-[#F0F2F5] dark:bg-zinc-900/10 p-4 rounded-xl border border-[#DBDBDB] dark:border-white/5">
           <div className="flex justify-between items-center">
-            <label className="text-[9px] font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-500 flex items-center gap-1">
-              <Hash className="w-3 h-3 text-[#0866FF] dark:text-vibe-primary" /> Cultural Tags (Select Min 3)
+            <label className="text-xs font-black uppercase tracking-[0.2em] text-[#65676B] dark:text-zinc-400 flex items-center gap-1">
+              <Hash className="w-3 h-3 text-[#075CE5] dark:text-vibe-primary" /> Cultural Tags (Select Min 3)
             </label>
-            <span className="text-[8px] font-mono text-[#65676B] dark:text-zinc-500">
+            <span className="text-xs font-mono text-[#65676B] dark:text-zinc-400">
               {tags.length} SELECTED
             </span>
           </div>
@@ -428,9 +425,9 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
                   key={pTag}
                   onClick={() => handleToggleTag(pTag)}
                   className={cn(
-                    "text-[10px] font-mono tracking-tight px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer",
+                    "text-xs font-mono tracking-tight px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer",
                     isSelected 
-                      ? "bg-[#E7F3FF] dark:bg-vibe-primary/20 hover:bg-[#DCEBFF] dark:hover:bg-vibe-primary/30 border-[#0866FF] dark:border-vibe-primary text-[#0866FF] dark:text-vibe-secondary scale-102 font-bold" 
+                      ? "bg-[#E7F3FF] dark:bg-vibe-primary/20 hover:bg-[#DCEBFF] dark:hover:bg-vibe-primary/30 border-[#0866FF] dark:border-vibe-primary text-[#075CE5] dark:text-vibe-secondary scale-102 font-bold" 
                       : "bg-white dark:bg-zinc-950/60 border-[#DBDBDB] dark:border-white/5 hover:border-[#0866FF]/40 dark:hover:border-white/15 text-[#65676B] dark:text-zinc-400"
                   )}
                 >
@@ -462,16 +459,17 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
         {/* 4. Oracle mode mandate checker */}
         <div className="flex items-center justify-between bg-[#F0F2F5] dark:bg-zinc-900/40 p-4 rounded-2xl border border-[#DBDBDB] dark:border-white/5">
           <div className="space-y-0.5 flex-1 pr-3">
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#050505] dark:text-white flex items-center gap-1">
+            <span className="text-xs font-black uppercase tracking-[0.2em] text-[#050505] dark:text-white flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-[#ef4444]" /> Cozy Diary Mode
             </span>
-            <p className="text-[9px] text-[#65676B] dark:text-zinc-500 leading-normal">
+            <p className="text-xs text-[#65676B] dark:text-zinc-400 leading-normal">
               Optional completion assistance for your bio, broad location and at least one contact handle.
             </p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer select-none">
             <input 
               type="checkbox" 
+              aria-label="Cozy Diary Mode"
               checked={oracleMode} 
               onChange={() => setOracleMode(!oracleMode)}
               className="sr-only peer" 
@@ -483,7 +481,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
         {/* 5. Extended Information (Optional, required under Oracle mode) */}
         <div className="space-y-4 bg-[#F0F2F5] dark:bg-zinc-900/20 p-4 rounded-xl border border-[#DBDBDB] dark:border-white/5">
           <div className="space-y-1.5 animate-in fade-in duration-200">
-            <label className="text-[10px] font-black uppercase tracking-[0.15em] text-[#65676B] dark:text-zinc-500">
+            <label className="text-xs font-black uppercase tracking-[0.15em] text-[#65676B] dark:text-zinc-400">
               Biography {oracleMode && <span className="text-red-500">(Mandated)</span>}
             </label>
             <textarea 
@@ -497,7 +495,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[10px] font-black uppercase tracking-[0.15em] text-[#65676B] dark:text-zinc-500">
+            <label className="text-xs font-black uppercase tracking-[0.15em] text-[#65676B] dark:text-zinc-400">
               City or broad location {oracleMode && <span className="text-red-500">(Mandated)</span>}
             </label>
             <input 
@@ -512,10 +510,11 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <label className="text-[9px] font-black uppercase tracking-wider text-[#65676B] dark:text-zinc-500">
-                Contact Protocol
+              <label className="text-xs font-black uppercase tracking-wider text-[#65676B] dark:text-zinc-400">
+                How to contact you
               </label>
               <select
+                aria-label="How to contact you"
                 value={contactMethod}
                 onChange={(e) => setContactMethod(e.target.value)}
                 className="w-full h-10 bg-white dark:bg-zinc-950 border border-[#DBDBDB] dark:border-white/10 rounded-lg text-xs text-[#050505] dark:text-zinc-300 focus:outline-none px-2 cursor-pointer"
@@ -527,7 +526,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[9px] font-black uppercase tracking-wider text-[#65676B] dark:text-zinc-500">
+              <label className="text-xs font-black uppercase tracking-wider text-[#65676B] dark:text-zinc-400">
                 Telegram Handle
               </label>
               <input 
@@ -540,7 +539,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[9px] font-black uppercase tracking-wider text-[#65676B] dark:text-zinc-500">
+              <label className="text-xs font-black uppercase tracking-wider text-[#65676B] dark:text-zinc-400">
                 X (Twitter) Handle
               </label>
               <input 
@@ -555,18 +554,19 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-[9px] font-black uppercase tracking-wider text-[#65676B] dark:text-zinc-500">Languages</label>
+          <label className="text-xs font-black uppercase tracking-wider text-[#65676B] dark:text-zinc-400">Languages</label>
           <input type="text" value={languages} onChange={event => setLanguages(event.target.value)}
             placeholder="English, Arabic" className="w-full h-10 px-3 bg-white dark:bg-zinc-950 border border-[#DBDBDB] dark:border-white/10 rounded-xl text-xs text-[#050505] dark:text-white" />
         </div>
 
+        {!isEditing && <p className="text-xs text-[#65676B] dark:text-zinc-400">{t('safety.adultsOnly')}</p>}
         {/* Action button */}
         <button
           type="submit"
           disabled={submitting || (handleAvailable === false && !isEditing)}
           className="w-full h-12 bg-[#0866FF] hover:bg-[#075CE5] text-white dark:bg-white dark:text-black dark:hover:bg-zinc-200 disabled:bg-[#E4E6EB] dark:disabled:bg-zinc-800 disabled:text-[#65676B] dark:disabled:text-zinc-600 rounded-xl flex items-center justify-center font-bold tracking-[0.1em] text-xs uppercase italic transition-all cursor-pointer"
         >
-          {submitting ? "Tying your boots..." : (isEditing ? "Save Diary Changes" : "Start Your Adventure")}
+          {submitting ? "Saving…" : (isEditing ? "Save changes" : "Create account")}
         </button>
 
       </form>

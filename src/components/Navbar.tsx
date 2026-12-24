@@ -20,15 +20,15 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Left: Cybernetic Smiley brand flag and VIBEQUEST: Gather & Discover title */}
       <div className="flex items-center space-x-2.5 min-w-0">
         <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-500 via-pink-500 to-teal-400 p-[2px] shadow-sm dark:shadow-lg dark:shadow-orange-500/25 flex-shrink-0">
-          <div className="w-full h-full bg-white dark:bg-neutral-950 rounded-[10px] flex items-center justify-center text-[#0866FF] dark:text-teal-300">
-            <Smile className="w-5 h-5 text-[#0866FF] dark:text-teal-400 animate-pulse" />
+          <div className="w-full h-full bg-white dark:bg-neutral-950 rounded-[10px] flex items-center justify-center text-[#075CE5] dark:text-teal-300">
+            <Smile className="w-5 h-5 text-[#075CE5] dark:text-teal-400 animate-pulse" />
           </div>
         </div>
         <div className="min-w-0">
           <h1 className="text-xs sm:text-sm font-black tracking-tight uppercase truncate text-[#050505] dark:bg-clip-text dark:text-transparent dark:bg-gradient-to-r dark:from-white dark:via-neutral-200 dark:to-orange-300">
             VIBEQUEST
           </h1>
-          <p className="text-[10px] text-[#65676B] dark:text-neutral-400 tracking-wider truncate font-semibold">
+          <p className="text-xs text-[#65676B] dark:text-neutral-400 tracking-wider truncate font-semibold">
             Gather & Discover
           </p>
         </div>
@@ -42,9 +42,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           className="relative p-2.5 rounded-xl bg-[#EFEFEF] hover:bg-[#E4E6EB] border border-[#DBDBDB] text-[#050505] dark:bg-neutral-900 dark:border-neutral-800 dark:hover:bg-neutral-800 transition dark:text-neutral-300 dark:hover:text-white"
           title="Notifications"
         >
-          <Bell className="w-4 h-4 text-[#0866FF] dark:text-orange-400" />
+          <Bell className="w-4 h-4 text-[#075CE5] dark:text-orange-400" />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#0866FF] dark:bg-orange-500 text-[9px] font-bold text-white flex items-center justify-center shadow">
+            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#0866FF] dark:bg-orange-500 text-xs font-bold text-white flex items-center justify-center shadow">
               {unreadCount}
             </span>
           )}

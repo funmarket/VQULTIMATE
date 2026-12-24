@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Avatar } from './Avatar';
 import {
   X, Shield, Award, MapPin, Clock, Calendar, MessageSquare,
   Handshake, Check, AlertCircle, Star, Send, Camera, Sparkles, ChevronRight
@@ -18,6 +19,7 @@ import {
   GuardianReview
 } from '../domains/d19_reviews';
 import { requestTourReservation } from '../domains/d08_tours';
+import { askForAccount } from '../domains/d01_auth';
 
 interface GuardianDetailModalProps {
   guardian: VibeGuardian;
@@ -26,7 +28,6 @@ interface GuardianDetailModalProps {
   onClose: () => void;
   onSelectTrail?: (trail: CulturalTrail) => void;
   onLocateMap?: (guardian: VibeGuardian) => void;
-  onRequireAuth?: () => void;
   onToast?: (message: string) => void;
   onReserveTour?: (tour: CommunityTrail) => void;
   onOpenMessage?: (guardian: VibeGuardian) => void;
@@ -39,7 +40,6 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
   onClose,
   onSelectTrail,
   onLocateMap,
-  onRequireAuth,
   onToast,
   onReserveTour,
   onOpenMessage
@@ -102,8 +102,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
   // Handshake action
   const handleHandshakeAction = async () => {
     if (!currentUser) {
-      onToast?.('Sign in to initiate a Handshake with this Guardian.');
-      onRequireAuth?.();
+      askForAccount();
       return;
     }
     if (isSelf) {
@@ -144,6 +143,8 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
       if (res.success) {
         setHandshakeStatus('accepted');
         onToast?.('🤝 Handshake accepted and verified!');
+      } else {
+        onToast?.(res.error || 'Could not accept the Handshake.');
       }
     } finally {
       setHandshakeLoading(false);
@@ -158,6 +159,8 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
       if (res.success) {
         setHandshakeStatus('declined');
         onToast?.('Handshake request declined.');
+      } else {
+        onToast?.(res.error || 'Could not decline the Handshake.');
       }
     } finally {
       setHandshakeLoading(false);
@@ -168,7 +171,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) {
-      onRequireAuth?.();
+      askForAccount();
       return;
     }
     setReviewError(null);
@@ -251,7 +254,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
   const handleConfirmReservation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) {
-      onRequireAuth?.();
+      askForAccount();
       return;
     }
     if (!bookingTour) return;
@@ -279,7 +282,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
 
   const handleMessage = () => {
     if (!currentUser) {
-      onRequireAuth?.();
+      askForAccount();
       return;
     }
     if (onOpenMessage) {
@@ -300,8 +303,8 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
             <span className="text-[12px] font-extrabold uppercase tracking-wider text-purple-700 dark:text-purple-400 font-mono">
               GUARDIAN PROFILE
             </span>
-            <span className="px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 font-black text-[9px] uppercase tracking-wider flex items-center gap-1 shadow-sm">
-              <Shield className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
+            <span className="px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 font-black text-xs uppercase tracking-wider flex items-center gap-1 shadow-sm">
+              <Shield className="w-2.5 h-2.5 text-amber-700 dark:text-amber-400" />
               <span>{isPro ? 'PRO GUIDE' : 'LOCAL LEGEND'}</span>
             </span>
           </div>
@@ -321,12 +324,12 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
             <div className="flex items-start gap-4">
               {/* Square Selfie Box with APP SELFIE tag */}
               <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden bg-[#F0F2F5] dark:bg-zinc-950 border border-[#DBDBDB] dark:border-zinc-800 shrink-0 shadow-lg">
-                <img
-                  src={guardian.avatarUrl || guardian.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'}
+                <Avatar
+                  src={guardian.avatarUrl || guardian.avatar_url}
                   alt={guardian.name}
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap bg-zinc-950/90 border border-emerald-500/40 text-emerald-400 text-[9px] font-black px-2 py-0.5 rounded-md flex items-center gap-1 shadow-md">
+                <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap bg-zinc-950/90 border border-emerald-500/40 text-emerald-400 text-xs font-black px-2 py-0.5 rounded-md flex items-center gap-1 shadow-md">
                   <Camera className="w-3 h-3 text-emerald-400" />
                   <span>APP SELFIE</span>
                 </div>
@@ -338,8 +341,8 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
                   <h2 className="text-xl sm:text-2xl font-black text-[#050505] dark:text-white tracking-tight truncate">
                     {guardian.name}
                   </h2>
-                  <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#E7F3FF] dark:bg-blue-500/20 text-[#0866FF] dark:text-blue-400 text-xs shrink-0" title="Verified Identity">
-                    <Shield className="w-3.5 h-3.5 fill-[#0866FF] dark:fill-blue-500 text-[#0866FF] dark:text-blue-500" />
+                  <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#E7F3FF] dark:bg-blue-500/20 text-[#075CE5] dark:text-blue-400 text-xs shrink-0" title="Verified Identity">
+                    <Shield className="w-3.5 h-3.5 fill-[#0866FF] dark:fill-blue-500 text-[#075CE5] dark:text-blue-500" />
                   </span>
                 </div>
 
@@ -348,9 +351,9 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
                 </p>
 
                 <p className="text-xs text-[#65676B] dark:text-zinc-400 flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-[#65676B] dark:text-zinc-500 shrink-0" />
+                  <MapPin className="w-3.5 h-3.5 text-[#65676B] dark:text-zinc-400 shrink-0" />
                   <span className="truncate">{guardian.city || guardian.district || 'Tunis / Carthage, Tunisia'}</span>
-                  <span className="text-[#65676B] dark:text-zinc-600">•</span>
+                  <span className="text-[#65676B] dark:text-zinc-400">•</span>
                   <span className="shrink-0">{guardian.age ? `${guardian.age} yrs old` : '32 yrs old'}</span>
                 </p>
 
@@ -391,7 +394,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
                             : 'bg-[#EFEFEF] dark:bg-black hover:bg-[#E4E6EB] dark:hover:bg-zinc-900 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-500/40 hover:border-amber-400'
                       }`}
                     >
-                      <Handshake className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                      <Handshake className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                       <span>
                         {handshakeStatus === 'accepted'
                           ? 'HANDSHAKEN'
@@ -410,7 +413,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
                       ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
                       : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300'
                   }`}>
-                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                     <span>{isSelfieFresh ? `In-App Selfie Fresh • ${daysLeft} days left` : 'In-App Selfie Expired'}</span>
                   </span>
                 </div>
@@ -420,7 +423,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
 
           {/* About Section matching Screenshot 3 */}
           <div className="p-6 space-y-2">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#65676B] dark:text-zinc-400">
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#65676B] dark:text-zinc-400">
               ABOUT THE GUARDIAN
             </span>
             <div className="rounded-2xl bg-[#FAFAFA] dark:bg-zinc-900/50 border border-[#E4E6EB] dark:border-zinc-800/80 p-4 text-xs text-[#262626] dark:text-zinc-300 leading-relaxed font-normal dark:font-light">
@@ -432,12 +435,12 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
           <div className="p-6 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-[#050505] dark:text-zinc-300">
-                <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#050505] dark:text-zinc-300">
+                <Calendar className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#050505] dark:text-zinc-300">
                   PRE-MADE BOOKABLE TOURS
                 </span>
               </div>
-              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+              <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
                 Direct Reservation
               </span>
             </div>
@@ -468,7 +471,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
                       <span>{tour.durationHours || 3.0} hours</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-medium">
-                      <MapPin className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <MapPin className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                       <span className="truncate max-w-[200px]">{tour.stops?.[0]?.address || tour.city || 'Byrsa Hill Acropolium Gates, Carthage'}</span>
                     </div>
                   </div>
@@ -490,15 +493,15 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
               <form onSubmit={handleConfirmReservation} className="p-4 rounded-2xl bg-[#F0F2F5] dark:bg-zinc-950 border border-amber-300 dark:border-amber-500/40 space-y-3 animate-in fade-in">
                 <div className="flex items-center justify-between pb-1 border-b border-[#DBDBDB] dark:border-zinc-900">
                   <span className="text-xs font-bold text-amber-700 dark:text-amber-300">Reserve Slot: {bookingTour.title}</span>
-                  <button type="button" onClick={() => setBookingTour(null)} className="text-[#65676B] dark:text-zinc-500 hover:text-[#050505] dark:hover:text-white text-xs">Cancel</button>
+                  <button type="button" onClick={() => setBookingTour(null)} className="text-[#65676B] dark:text-zinc-400 hover:text-[#050505] dark:hover:text-white text-xs">Cancel</button>
                 </div>
                 {bookingSuccess ? (
-                  <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold py-2">✓ Reservation request submitted! Awaiting guide confirmation.</p>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400 font-bold py-2">✓ Reservation request submitted! Awaiting guide confirmation.</p>
                 ) : (
                   <>
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       <div>
-                        <label className="text-[10px] text-[#65676B] dark:text-zinc-400 block mb-1">Date</label>
+                        <label className="text-xs text-[#65676B] dark:text-zinc-400 block mb-1">Date</label>
                         <input
                           type="date"
                           required
@@ -508,7 +511,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] text-[#65676B] dark:text-zinc-400 block mb-1">Time</label>
+                        <label className="text-xs text-[#65676B] dark:text-zinc-400 block mb-1">Time</label>
                         <input
                           type="time"
                           required
@@ -534,20 +537,20 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
           {/* Handshake-Gated Reviews Section matching Screenshot 2 */}
           <div className="p-6 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-                <Award className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+                <Award className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+                <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
                   HANDSHAKE-GATED REVIEWS ({reviews.length})
                 </span>
               </div>
-              <span className="text-[11px] font-mono text-[#65676B] dark:text-zinc-500">
+              <span className="text-xs font-mono text-[#65676B] dark:text-zinc-400">
                 Max 111 chars
               </span>
             </div>
 
             {/* Reviews display */}
             {reviewsLoading ? (
-              <div className="p-4 text-center text-xs text-[#65676B] dark:text-zinc-500 font-mono">
+              <div className="p-4 text-center text-xs text-[#65676B] dark:text-zinc-400 font-mono">
                 Loading verified reviews...
               </div>
             ) : reviews.length === 0 ? (
@@ -560,7 +563,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
                   <div key={rev.id} className="rounded-xl bg-[#FAFAFA] dark:bg-zinc-900/50 border border-[#E4E6EB] dark:border-zinc-800/80 p-3 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-purple-50 dark:bg-purple-900/50 border border-purple-200 dark:border-purple-500/30 flex items-center justify-center text-[10px] text-purple-700 dark:text-purple-300 font-bold">
+                        <span className="w-5 h-5 rounded-full bg-purple-50 dark:bg-purple-900/50 border border-purple-200 dark:border-purple-500/30 flex items-center justify-center text-xs text-purple-700 dark:text-purple-300 font-bold">
                           {rev.reviewer_name.slice(0, 1)}
                         </span>
                         <span className="text-xs font-bold text-[#050505] dark:text-zinc-200">{rev.reviewer_name}</span>
@@ -593,7 +596,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
                         key={star}
                         type="button"
                         onClick={() => setReviewRating(star)}
-                        className={`text-sm cursor-pointer ${star <= reviewRating ? 'text-amber-500 dark:text-amber-400' : 'text-[#65676B] dark:text-zinc-600'}`}
+                        className={`text-sm cursor-pointer ${star <= reviewRating ? 'text-amber-500 dark:text-amber-400' : 'text-[#65676B] dark:text-zinc-400'}`}
                       >
                         ★
                       </button>
@@ -612,7 +615,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
                 />
 
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono text-[#65676B] dark:text-zinc-500">
+                  <span className="text-xs font-mono text-[#65676B] dark:text-zinc-400">
                     {reviewComment.length}/111
                   </span>
                   <button
@@ -624,10 +627,10 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
                     <span>{submittingReview ? 'Posting...' : 'Post Review'}</span>
                   </button>
                 </div>
-                {reviewError && <p className="text-red-600 dark:text-red-400 text-[11px]">{reviewError}</p>}
+                {reviewError && <p className="text-red-600 dark:text-red-400 text-xs">{reviewError}</p>}
               </form>
             ) : (
-              <div className="p-3 rounded-xl bg-[#FAFAFA] dark:bg-zinc-900/40 border border-[#E4E6EB] dark:border-zinc-800/80 text-center text-xs text-[#65676B] dark:text-zinc-500 flex items-center justify-center gap-2">
+              <div className="p-3 rounded-xl bg-[#FAFAFA] dark:bg-zinc-900/40 border border-[#E4E6EB] dark:border-zinc-800/80 text-center text-xs text-[#65676B] dark:text-zinc-400 flex items-center justify-center gap-2">
                 <span>🔒</span>
                 <span>Handshake required before reviews can be posted.</span>
               </div>

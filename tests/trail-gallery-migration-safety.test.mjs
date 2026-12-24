@@ -54,5 +54,5 @@ test('media guard enforces path isolation, approved image types, and 5MB size li
 test('application gallery domain supports both BIGINT identity and string IDs cleanly', () => {
   assert.match(gallerySource, /id: string \| number;/);
   assert.match(gallerySource, /id: String\(row\.id\)/);
-  assert.match(gallerySource, /createSignedUrl\(path, SIGNED_URL_SECONDS\)/);
+  assert.match(gallerySource, /createSignedUrls\(paths, SIGNED_URL_SECONDS\)/);
 });

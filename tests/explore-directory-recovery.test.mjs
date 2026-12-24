@@ -19,7 +19,8 @@ test('Explore loads Trails and Guardians independently of failed requests', () =
   assert.doesNotMatch(explore, /Promise\.all\(\[\s*fetchNearbyVibePlaces/);
   assert.match(explore, /if \(trailsResult\.status === 'fulfilled'\)/);
   assert.match(explore, /if \(guardiansResult\.status === 'fulfilled'\) setGuardians\(guardiansResult\.value\)/);
-  assert.match(explore, /if \(placesResult\.status === 'fulfilled'\) setPlaces\(placesResult\.value\)/);
+  // Places load in their own effect, so no other directory can block them.
+  assert.match(explore, /fetchNearbyPlaces\(locationState\.coords, selectedCategory\)\.then\(/);
   assert.match(explore, /if \(cancelled\) return/);
   assert.match(explore, /return \(\) => \{ cancelled = true; \}/);
 });

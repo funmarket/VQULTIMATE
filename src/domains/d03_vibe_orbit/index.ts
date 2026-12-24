@@ -16,7 +16,6 @@ export {
   computeCategoryBadges,
   getUserExplorationStatus,
   fetchUserProfileCheckinStats,
-  recordUserProfileCheckin,
   processLiveCheckReceiptVerification,
 } from './presenceVerifier';
 export type {

@@ -69,12 +69,12 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
   const frameHeading = (title: string, detail: string) => (
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#0866FF]/20 bg-[#E7F3FF] text-[#0866FF] dark:border-pink-500/70 dark:bg-pink-500/10 dark:text-amber-400">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#0866FF]/20 bg-[#E7F3FF] text-[#075CE5] dark:border-pink-500/70 dark:bg-pink-500/10 dark:text-amber-400">
           <Sparkles className="h-5 w-5" />
         </span>
         <h2 className="text-xl sm:text-2xl font-black leading-tight tracking-tight text-[#050505] dark:text-white">{title}</h2>
       </div>
-      <span className="shrink-0 rounded-full border border-[#DBDBDB] bg-[#EFEFEF] px-3 py-1.5 text-[9px] sm:text-[10px] font-black tracking-wide text-[#050505] dark:border-pink-500/50 dark:bg-pink-500/10 dark:text-pink-400">{detail}</span>
+      <span className="shrink-0 rounded-full border border-[#DBDBDB] bg-[#EFEFEF] px-3 py-1.5 text-xs sm:text-xs font-black tracking-wide text-[#050505] dark:border-pink-500/50 dark:bg-pink-500/10 dark:text-pink-400">{detail}</span>
     </div>
   );
 
@@ -92,29 +92,29 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
         </div>
         <div className="grid grid-cols-3 gap-2">
           <button type="button" onClick={hunt} className="rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] hover:bg-[#E4E6EB] dark:border-neutral-700 dark:bg-[#27232c] px-1 py-3 text-center transition">
-            <span className="block text-sm font-black text-amber-600 dark:text-amber-400">HUNT</span>
-            <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-[9px] font-bold text-[#262626] dark:text-neutral-200">JOIN THE QUEST</span>
+            <span className="block text-sm font-black text-amber-800 dark:text-amber-400">HUNT</span>
+            <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">JOIN THE QUEST</span>
           </button>
           <button type="button" onClick={onRsvp} disabled={!rsvpEnabled || rsvpLoading}
             aria-label={!rsvpEnabled ? 'RSVP unavailable' : rsvpJoined ? 'Cancel RSVP' : 'Save your spot'}
             className="rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] dark:border-neutral-700 dark:bg-[#27232c] px-1 py-3 text-center disabled:cursor-not-allowed disabled:opacity-75">
-            <span className="block text-sm font-black text-[#0866FF] dark:text-cyan-400">RSVP</span>
-            <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-[9px] font-bold text-[#262626] dark:text-neutral-200">
+            <span className="block text-sm font-black text-[#075CE5] dark:text-cyan-400">RSVP</span>
+            <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">
               {!rsvpEnabled ? 'Not available yet' : rsvpLoading ? 'PLEASE WAIT' : rsvpJoined ? 'CANCEL RSVP' : 'SAVE YOUR SPOT'}
             </span>
           </button>
-          <div className="rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] dark:border-neutral-700 dark:bg-[#27232c] px-1 py-3 text-center" aria-label="Rewards not configured">
-            <span className="block text-sm font-black text-pink-600 dark:text-pink-400">REWARDS</span>
-            <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-[9px] font-bold text-[#65676B] dark:text-neutral-400">Not configured</span>
+          <div className="rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] dark:border-neutral-700 dark:bg-[#27232c] px-1 py-3 text-center" role="group" aria-label="Rewards not configured">
+            <span className="block text-sm font-black text-pink-700 dark:text-pink-400">REWARDS</span>
+            <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#65676B] dark:text-neutral-400">Not configured</span>
           </div>
         </div>
         <div className="relative h-52 overflow-hidden rounded-2xl border border-[#DBDBDB] dark:border-fuchsia-500/70 bg-[#F0F2F5] dark:bg-gradient-to-br dark:from-violet-950 dark:via-neutral-900 dark:to-pink-950">
           {eventPhoto ? <Photo src={eventPhoto} alt={eventPlace?.title || flashEvent.title} /> : (
-            <div className="absolute inset-0 flex items-center justify-center gap-2 text-xs font-bold text-[#65676B] dark:text-neutral-300"><Sparkles className="h-5 w-5 text-[#0866FF] dark:text-fuchsia-400" /> Event photo unavailable</div>
+            <div className="absolute inset-0 flex items-center justify-center gap-2 text-xs font-bold text-[#65676B] dark:text-neutral-300"><Sparkles className="h-5 w-5 text-[#075CE5] dark:text-fuchsia-400" /> Event photo unavailable</div>
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/45 pointer-events-none" />
           <div className="absolute left-3 top-3 right-3">
-            <span className="inline-block rounded-full bg-fuchsia-900/90 px-3 py-1 text-[10px] font-bold text-white">FLASH EVENT</span>
+            <span className="inline-block rounded-full bg-fuchsia-900/90 px-3 py-1 text-xs font-bold text-white">FLASH EVENT</span>
             <div className="mt-2 text-lg font-black text-white">{flashEvent.title}</div>
           </div>
           <div className="absolute bottom-3 right-3 rounded-xl border border-amber-500 bg-neutral-950/90 px-3 py-2 text-xs font-black text-amber-300">
@@ -125,30 +125,30 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
           <h3 className="text-sm font-black text-[#050505] dark:text-white">MORE FLASH EVENTS</h3>
           {galleryEvents.length > 3 ? (
             <button type="button" onClick={() => setShowAllFlashEvents(value => !value)}
-              className="text-xs font-bold text-[#0866FF] dark:text-cyan-400">{showAllFlashEvents ? 'SHOW LESS' : `View All (${galleryEvents.length}) ›`}</button>
+              className="text-xs font-bold text-[#075CE5] dark:text-cyan-400">{showAllFlashEvents ? 'SHOW LESS' : `View All (${galleryEvents.length}) ›`}</button>
           ) : <span className="text-xs font-bold text-[#65676B] dark:text-neutral-400">{galleryEvents.length} AVAILABLE</span>}
         </div>
-        <div className="grid grid-cols-3 gap-2" aria-label={galleryEvents.length ? 'More Flash Events' : 'More Flash Events are not available yet'}>
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label={galleryEvents.length ? 'More Flash Events' : 'More Flash Events are not available yet'}>
           {galleryVisible.map(event => {
             const place = places.find(place => place.id === event.place_id);
             return (
               <button type="button" key={event.id} onClick={() => onSelectFlashEvent(event)}
-                className={thumbnail} aria-label={`View Flash Event: ${event.title}`}>
+                className={thumbnail} role="img" aria-label={`View Flash Event: ${event.title}`}>
                 {place?.image_url && place.image_url.trim() !== '' ? <Photo src={place.image_url} alt={event.title} /> : (
-                  <div className="flex h-full items-center justify-center"><Sparkles className="h-4 w-4 text-[#0866FF] dark:text-fuchsia-300" /></div>
+                  <div className="flex h-full items-center justify-center"><Sparkles className="h-4 w-4 text-[#075CE5] dark:text-fuchsia-300" /></div>
                 )}
-                <span className="absolute inset-x-0 bottom-0 bg-black/75 p-1 text-left text-[9px] font-bold text-white line-clamp-2">{event.title}</span>
+                <span className="absolute inset-x-0 bottom-0 bg-black/75 p-1 text-left text-xs font-bold text-white line-clamp-2">{event.title}</span>
               </button>
             );
           })}
           {Array.from({ length: Math.max(0, 3 - galleryVisible.length) }, (_, i) => (
             <div key={'empty-flash-' + i} className={thumbnail} aria-hidden="true">
-              <div className="flex h-full items-center justify-center"><Sparkles className="h-4 w-4 text-[#CED0D4] dark:text-neutral-600" /></div>
+              <div className="flex h-full items-center justify-center"><Sparkles className="h-4 w-4 text-[#CED0D4] dark:text-neutral-400" /></div>
             </div>
           ))}
         </div>
         <p className="text-center text-xs text-[#65676B] dark:text-neutral-400">Discover the drop. Catch the moment.</p>
-        <p className="text-center text-[10px] font-black tracking-widest text-[#0866FF] dark:text-pink-400">VIBEQUEST · FLASH EVENTS</p>
+        <p className="text-center text-xs font-black tracking-widest text-[#075CE5] dark:text-pink-400">VIBEQUEST · FLASH EVENTS</p>
         {showFlashDetail && (
           <FlashEventDetailModal
             event={flashEvent}
@@ -180,16 +180,16 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
       </div>
       <div className="grid grid-cols-3 gap-2">
         <button type="button" onClick={() => onNavigateTab('explore')} className="min-w-0 rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] hover:bg-[#E4E6EB] dark:border-neutral-700 dark:bg-[#29252d] p-2 text-center transition">
-          <span className="block text-sm font-black text-amber-600 dark:text-amber-400"><MapPin className="mx-auto mb-1 h-4 w-4" /> PLACES</span>
-          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-[9px] font-bold text-[#262626] dark:text-neutral-200">SPOTS NEAR YOU</span>
+          <span className="block text-sm font-black text-amber-800 dark:text-amber-400"><MapPin className="mx-auto mb-1 h-4 w-4" /> PLACES</span>
+          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">SPOTS NEAR YOU</span>
         </button>
-        <div className="min-w-0 rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] dark:border-neutral-700 dark:bg-[#29252d] p-2 text-center" aria-label="Events discovery not available yet">
-          <span className="block text-sm font-black text-[#0866FF] dark:text-cyan-400"><CalendarDays className="mx-auto mb-1 h-4 w-4" /> EVENTS</span>
-          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-[9px] font-bold text-[#65676B] dark:text-neutral-400">HAPPENING SOON</span>
+        <div className="min-w-0 rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] dark:border-neutral-700 dark:bg-[#29252d] p-2 text-center" role="group" aria-label="Events discovery not available yet">
+          <span className="block text-sm font-black text-[#075CE5] dark:text-cyan-400"><CalendarDays className="mx-auto mb-1 h-4 w-4" /> EVENTS</span>
+          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 -mx-1 pt-2 text-xs font-bold tracking-tight text-[#65676B] dark:text-neutral-400">HAPPENING SOON</span>
         </div>
         <button type="button" onClick={() => onNavigateTab('vibe')} className="min-w-0 rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] hover:bg-[#E4E6EB] dark:border-neutral-700 dark:bg-[#29252d] p-2 text-center transition">
-          <span className="block text-sm font-black text-pink-600 dark:text-pink-400"><Flame className="mx-auto mb-1 h-4 w-4" /> VIBES</span>
-          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-[9px] font-bold text-[#262626] dark:text-neutral-200">TRENDING NOW</span>
+          <span className="block text-sm font-black text-pink-700 dark:text-pink-400"><Flame className="mx-auto mb-1 h-4 w-4" /> VIBES</span>
+          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">TRENDING NOW</span>
         </button>
       </div>
 
@@ -199,23 +199,23 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
             <Photo src={hero.image} alt={hero.title} />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/50 pointer-events-none" />
             <button type="button" onClick={() => openSuggestion(hero)} className="absolute inset-0 flex flex-col items-start p-4 text-left text-white">
-              <span className="rounded-full bg-fuchsia-900/90 px-3 py-1 text-[10px] font-bold">SUGGESTED VIBE</span>
+              <span className="rounded-full bg-fuchsia-900/90 px-3 py-1 text-xs font-bold">SUGGESTED VIBE</span>
               <span className="mt-2 text-xl font-black">{hero.title}</span>
               {hero.kind === 'place' && <span className="mt-1 text-xs text-neutral-200"><MapPin className="mr-1 inline h-3.5 w-3.5 text-amber-400" /> {hero.place.address}</span>}
-              <span className="mt-auto rounded-xl border border-cyan-400/60 bg-neutral-950/75 px-3 py-2 text-[10px] font-bold text-cyan-300">VIEW DETAILS</span>
+              <span className="mt-auto rounded-xl border border-cyan-400/60 bg-neutral-950/75 px-3 py-2 text-xs font-bold text-cyan-300">VIEW DETAILS</span>
             </button>
           </>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-[#65676B] dark:text-neutral-300">
-            <Sparkles className="h-7 w-7 text-[#0866FF] dark:text-fuchsia-400" />
+            <Sparkles className="h-7 w-7 text-[#075CE5] dark:text-fuchsia-400" />
             <span className="text-sm font-bold text-[#050505] dark:text-neutral-300">No suggestions available yet</span>
-            <button type="button" onClick={() => onNavigateTab('explore')} className="text-xs font-bold text-[#0866FF] dark:text-cyan-300">Explore places</button>
+            <button type="button" onClick={() => onNavigateTab('explore')} className="text-xs font-bold text-[#075CE5] dark:text-cyan-300">Explore places</button>
           </div>
         )}
       </div>
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-black text-[#050505] dark:text-white">MORE SUGGESTIONS</h3>
-        <button type="button" onClick={() => onNavigateTab('explore')} className="text-xs font-black text-[#0866FF] dark:text-cyan-400">SEE ALL ›</button>
+        <button type="button" onClick={() => onNavigateTab('explore')} className="text-xs font-black text-[#075CE5] dark:text-cyan-400">SEE ALL ›</button>
       </div>
       <div className="grid grid-cols-4 gap-2">
         {Array.from({ length: 4 }, (_, i) => {
@@ -225,14 +225,14 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
               <Photo src={item.image} alt={item.title} />
             </button>
           ) : (
-            <div key={'empty-' + i} className={thumbnail} aria-label="Suggestion photo unavailable">
-              <div className="flex h-full items-center justify-center"><Sparkles className="h-4 w-4 text-[#CED0D4] dark:text-neutral-600" /></div>
+            <div key={'empty-' + i} className={thumbnail} role="img" aria-label="Suggestion photo unavailable">
+              <div className="flex h-full items-center justify-center"><Sparkles className="h-4 w-4 text-[#CED0D4] dark:text-neutral-400" /></div>
             </div>
           );
         })}
       </div>
       <p className="text-center text-xs text-[#65676B] dark:text-neutral-300">Explore. Join. Discover new vibes around you.</p>
-      <p className="text-center text-[10px] font-black tracking-widest text-[#0866FF] dark:text-pink-400">VIBEQUEST · SUGGESTIONS</p>
+      <p className="text-center text-xs font-black tracking-widest text-[#075CE5] dark:text-pink-400">VIBEQUEST · SUGGESTIONS</p>
     </section>
   );
 };

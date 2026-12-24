@@ -73,7 +73,7 @@ export const CreateFlashModal: React.FC<CreateFlashModalProps> = ({
       onCreated();
       onClose();
     } else {
-      setErrorMsg(res.error || 'Failed to spawn flash event. Check Supabase RLS / table schema.');
+      setErrorMsg(res.error || 'The event was not created. Please try again.');
     }
   };
 
@@ -89,12 +89,12 @@ export const CreateFlashModal: React.FC<CreateFlashModalProps> = ({
         </button>
 
         <div className="flex items-center space-x-3">
-          <div className="p-3 rounded-2xl bg-orange-50 dark:bg-orange-500/20 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-500/40">
+          <div className="p-3 rounded-2xl bg-orange-50 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-500/40">
             <Zap className="w-6 h-6" />
           </div>
           <div>
             <h3 className="font-black text-lg text-[#050505] dark:text-white">Create Flash Event</h3>
-            <p className="text-xs text-[#65676B] dark:text-neutral-400">D11 Events & Business Authority Protocol</p>
+            <p className="text-xs text-[#65676B] dark:text-neutral-400">For Pro and Business accounts</p>
           </div>
         </div>
 
@@ -136,7 +136,7 @@ export const CreateFlashModal: React.FC<CreateFlashModalProps> = ({
               onChange={e => setStartsAtInput(e.target.value)}
               className="w-full px-4 py-3 rounded-2xl bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 text-[#050505] dark:text-white text-sm focus:outline-none focus:border-[#0866FF]"
               required />
-            <p className="text-[11px] text-[#65676B] dark:text-neutral-400">Scheduled events appear 60 minutes before their start and stay visible until they end.</p>
+            <p className="text-xs text-[#65676B] dark:text-neutral-400">Scheduled events appear 60 minutes before their start and stay visible until they end.</p>
           </div>
           <div className="space-y-1.5">
             <label htmlFor="flash-place" className="text-xs font-bold uppercase tracking-wider text-[#262626] dark:text-neutral-300">Event Place (optional)</label>
@@ -145,7 +145,7 @@ export const CreateFlashModal: React.FC<CreateFlashModalProps> = ({
               <option value="">No linked place</option>
               {places.map(place => <option key={place.id} value={place.id}>{place.title}</option>)}
             </select>
-            <p className="text-[11px] text-[#65676B] dark:text-neutral-400">A linked place supplies real event location and available media.</p>
+            <p className="text-xs text-[#65676B] dark:text-neutral-400">A linked place supplies real event location and available media.</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

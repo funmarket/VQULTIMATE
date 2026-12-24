@@ -1,42 +1,41 @@
 import { supabase } from '../../lib/supabase';
+import { spreadOut } from '../../lib/requests';
+import { columnsFor, getAppIdMapper, toAuthId } from '../d01_auth';
 import { PlaceMeetup, CreateMeetupInput } from './types';
 
-function mapRowToMeetup(row: any): PlaceMeetup {
-  const startsAt = row.starts_at || row.scheduled_at || new Date().toISOString();
-  const photo = row.photo_url || row.photoUrl || undefined;
-  const placeName = row.place_name || row.place_title || 'Secret Spot';
-  const creatorId = row.creator_id || row.host_user_id || 'usr_anonymous';
-  const rawHandle = row.creator_handle || row.host_name || 'VibeExplorer';
-  const cleanName = String(rawHandle).replace(/^@/, '');
-  const cleanHandle = `@${cleanName}`;
-  const avatar = row.creator_avatar || row.host_avatar || undefined;
+function mapRowToMeetup(row: any, appId: (authId: string) => string): PlaceMeetup {
+  const creatorId = appId(row.host_user_id);
+  const cleanName = String(row.host_name || 'Explorer').replace(/^@/, '');
+  const photo = row.photo_url || undefined;
 
   return {
     id: row.id,
     place_id: row.place_id,
-    place_name: placeName,
-    place_title: placeName,
+    place_name: row.place_title,
+    place_title: row.place_title,
     place_address: row.place_address || '',
     place_category: row.place_category || 'Spots',
     creator_id: creatorId,
-    creator_handle: cleanHandle,
-    creator_avatar: avatar,
+    creator_handle: `@${cleanName}`,
+    creator_avatar: row.host_avatar || undefined,
     host_user_id: creatorId,
     host_name: cleanName,
-    host_avatar: avatar,
+    host_avatar: row.host_avatar || undefined,
     title: row.title,
     description: row.description || '',
-    starts_at: startsAt,
-    scheduled_at: startsAt,
-    max_attendees: Number(row.max_attendees || 8),
-    attendee_ids: Array.isArray(row.attendee_ids) ? row.attendee_ids : [],
-    attendee_handles: Array.isArray(row.attendee_handles) ? row.attendee_handles : [],
+    starts_at: row.starts_at,
+    scheduled_at: row.starts_at,
+    max_attendees: Number(row.max_capacity),
+    // Visitors get the number going, not who: nameless entries keep the count right on every screen.
+    attendee_ids: row.attendee_ids ? row.attendee_ids.map(appId) : new Array(row.attendee_count ?? 0).fill(''),
+    attendee_handles: [],
     photo_url: photo,
     photoUrl: photo,
-    is_live_checkin: Boolean(row.is_live_checkin),
-    created_at: row.created_at || new Date().toISOString(),
+    created_at: row.created_at,
   };
 }
+
+const VISITOR_COLUMNS = 'id,place_id,place_title,place_address,place_category,lat,lng,host_user_id,host_name,host_avatar,title,description,photo_url,starts_at,expires_at,max_capacity,attendee_count,created_at';
 
 function emitMeetupsUpdated() {
   if (typeof window !== 'undefined') {
@@ -49,12 +48,14 @@ export async function fetchAllMeetups(): Promise<PlaceMeetup[]> {
     const cutoff = new Date(Date.now() - 4 * 3600 * 1000).toISOString();
     const { data, error } = await supabase
       .from('place_meetups')
-      .select('*')
+      .select(await columnsFor(VISITOR_COLUMNS))
       .gte('starts_at', cutoff)
-      .order('starts_at', { ascending: true });
+      .order('starts_at', { ascending: true })
+      .limit(200);
 
     if (error || !data) return [];
-    return data.map(mapRowToMeetup);
+    const appId = await getAppIdMapper();
+    return data.map(row => mapRowToMeetup(row, appId));
   } catch {
     return [];
   }
@@ -66,13 +67,15 @@ export async function fetchMeetupsByPlaceId(placeId: string): Promise<PlaceMeetu
     const cutoff = new Date(Date.now() - 4 * 3600 * 1000).toISOString();
     const { data, error } = await supabase
       .from('place_meetups')
-      .select('*')
+      .select(await columnsFor(VISITOR_COLUMNS))
       .eq('place_id', placeId)
       .gte('starts_at', cutoff)
-      .order('starts_at', { ascending: true });
+      .order('starts_at', { ascending: true })
+      .limit(200);
 
     if (error || !data) return [];
-    return data.map(mapRowToMeetup);
+    const appId = await getAppIdMapper();
+    return data.map(row => mapRowToMeetup(row, appId));
   } catch {
     return [];
   }
@@ -81,13 +84,19 @@ export async function fetchMeetupsByPlaceId(placeId: string): Promise<PlaceMeetu
 export const fetchPlaceMeetups = fetchMeetupsByPlaceId;
 
 export async function fetchMeetupsByUser(userId: string): Promise<PlaceMeetup[]> {
-  if (!userId) return [];
-  try {
-    const all = await fetchAllMeetups();
-    return all.filter((m) => m.creator_id === userId || m.attendee_ids.includes(userId));
-  } catch {
-    return [];
-  }
+  const authId = await toAuthId(userId);
+  if (!authId) return [];
+  const cutoff = new Date(Date.now() - 4 * 3600 * 1000).toISOString();
+  const { data, error } = await supabase
+    .from('place_meetups')
+    .select('*')
+    .or(`host_user_id.eq.${authId},attendee_ids.cs.{${authId}}`)
+    .gte('starts_at', cutoff)
+    .order('starts_at', { ascending: true })
+    .limit(50);
+  if (error || !data) return [];
+  const appId = await getAppIdMapper();
+  return data.map(row => mapRowToMeetup(row, appId));
 }
 
 export async function createPlaceMeetup(
@@ -95,9 +104,10 @@ export async function createPlaceMeetup(
 ): Promise<{ success: boolean; meetup?: PlaceMeetup; error?: string }> {
   try {
     let resolvedPhotoUrl = input.photoUrl || input.photo_url;
-    const creatorId = input.creatorId || input.hostUserId || 'usr_anonymous';
-    const rawHandle = input.creatorHandle || input.hostName || 'VibeExplorer';
-    const cleanHandle = rawHandle.startsWith('@') ? rawHandle : `@${rawHandle}`;
+    const { data: auth } = await supabase.auth.getUser();
+    const creatorId = auth.user?.id;
+    if (!creatorId) return { success: false, error: 'Sign in to organize a meetup.' };
+    const hostName = (input.creatorHandle || input.hostName || 'Explorer').replace(/^@/, '');
     const placeName = input.placeName || input.placeTitle || 'Secret Spot';
 
     if (input.photoFile) {
@@ -105,7 +115,7 @@ export async function createPlaceMeetup(
       const path = `meetups/${input.placeId}/${creatorId}_${Date.now()}.${ext}`;
       const { error: uploadErr } = await supabase.storage
         .from('vibe-media')
-        .upload(path, input.photoFile, { cacheControl: '3600', upsert: true });
+        .upload(path, input.photoFile, { cacheControl: '3600', upsert: false });
       if (!uploadErr) {
         const { data: pub } = supabase.storage.from('vibe-media').getPublicUrl(path);
         resolvedPhotoUrl = pub?.publicUrl;
@@ -117,7 +127,7 @@ export async function createPlaceMeetup(
         const path = `meetups/${input.placeId}/${creatorId}_${Date.now()}.jpg`;
         const { error: uploadErr } = await supabase.storage
           .from('vibe-media')
-          .upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: true });
+          .upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false });
         if (!uploadErr) {
           const { data: pub } = supabase.storage.from('vibe-media').getPublicUrl(path);
           if (pub?.publicUrl) resolvedPhotoUrl = pub.publicUrl;
@@ -132,35 +142,32 @@ export async function createPlaceMeetup(
 
     const payload = {
       place_id: input.placeId,
-      place_name: placeName,
-      creator_id: creatorId,
-      creator_handle: cleanHandle,
-      creator_avatar: input.creatorAvatar || input.hostAvatar || '✨',
+      place_title: placeName,
+      place_address: input.placeAddress || null,
+      place_category: input.placeCategory || null,
+      host_user_id: creatorId,
+      host_name: hostName,
+      host_avatar: input.creatorAvatar || input.hostAvatar || null,
       title: input.title.trim(),
       description: (input.description || '').trim(),
       starts_at: startsAtIso,
-      max_attendees: input.maxAttendees || 8,
+      expires_at: new Date(new Date(startsAtIso).getTime() + 2 * 3600 * 1000).toISOString(),
+      max_capacity: input.maxAttendees || 8,
       attendee_ids: [creatorId],
-      attendee_handles: [cleanHandle],
       photo_url: resolvedPhotoUrl || null,
     };
 
     const { data, error } = await supabase
       .from('place_meetups')
       .insert(payload)
-      .select('*')
+      .select(await columnsFor(VISITOR_COLUMNS))
       .single();
 
     if (error || !data) {
       return { success: false, error: error?.message || 'Failed to create meetup in Supabase' };
     }
 
-    const created = mapRowToMeetup({
-      ...data,
-      place_address: input.placeAddress,
-      place_category: input.placeCategory,
-      is_live_checkin: input.isLiveCheckin,
-    });
+    const created = mapRowToMeetup(data, await getAppIdMapper());
     emitMeetupsUpdated();
     return { success: true, meetup: created };
   } catch (err: any) {
@@ -171,7 +178,7 @@ export async function createPlaceMeetup(
 export async function toggleMeetupRsvp(
   meetupId: string,
   _userId: string,
-  userHandle = '@VibeExplorer'
+  _userHandle?: string
 ): Promise<{
   success: boolean;
   isAttending: boolean;
@@ -180,19 +187,17 @@ export async function toggleMeetupRsvp(
   error?: string;
 }> {
   try {
-    const cleanHandle = userHandle.startsWith('@') ? userHandle : `@${userHandle}`;
     const { data, error } = await supabase.rpc('rpc_toggle_meetup_rsvp', {
       p_meetup_id: meetupId,
-      p_user_handle: cleanHandle,
     });
 
-    if (error) {
+    if (error || !data?.success) {
       return {
         success: false,
         isAttending: false,
         attendeesCount: 0,
         attendeeCount: 0,
-        error: error.message,
+        error: error?.message || data?.error,
       };
     }
 
@@ -200,7 +205,7 @@ export async function toggleMeetupRsvp(
     emitMeetupsUpdated();
     return {
       success: true,
-      isAttending: data?.action === 'joined',
+      isAttending: Boolean(data.is_attending),
       attendeesCount: count,
       attendeeCount: count,
     };
@@ -220,17 +225,17 @@ export function subscribeToMeetupUpdates(callback: () => void): () => void {
   if (typeof window !== 'undefined') {
     window.addEventListener('vibequest:meetups-updated', handler);
   }
+  const live = spreadOut(callback);
   const channel = supabase
     .channel('public:place_meetups_realtime')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'place_meetups' }, () => {
-      callback();
-    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'place_meetups' }, live.trigger)
     .subscribe();
 
   return () => {
     if (typeof window !== 'undefined') {
       window.removeEventListener('vibequest:meetups-updated', handler);
     }
+    live.cancel();
     supabase.removeChannel(channel);
   };
 }

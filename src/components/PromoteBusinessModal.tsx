@@ -3,7 +3,8 @@ import { X, Sparkles, Coins, ArrowUpRight, CheckCircle2, AlertCircle, ShoppingCa
 import { VibePlace } from '../domains/d03_vibe_orbit';
 import { UserProfile } from '../domains/d01_auth';
 import { fetchVqAccount } from '../domains/d06_purse';
-import { createOrFundPromotion, PlacePromotion } from '../domains/d03_vibe_orbit/promotions';
+import { createOrFundPromotion, PlacePromotion } from '../domains/d03_vibe_orbit';
+import { askForAccount } from '../domains/d01_auth';
 
 interface PromoteBusinessModalProps {
   place: VibePlace;
@@ -11,7 +12,6 @@ interface PromoteBusinessModalProps {
   isOpen?: boolean;
   onClose: () => void;
   onSuccess: (promotion: PlacePromotion) => void;
-  onRequireAuth?: () => void;
   onOpenBuyVq?: () => void;
 }
 
@@ -24,12 +24,11 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
   isOpen = true,
   onClose,
   onSuccess,
-  onRequireAuth,
   onOpenBuyVq
 }) => {
   const [totalPool, setTotalPool] = useState<number>(1000);
   const [rewardPerCheckin, setRewardPerCheckin] = useState<number>(100);
-  const [userBalance, setUserBalance] = useState<number>(user?.vq_balance ?? 1000);
+  const [userBalance, setUserBalance] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -43,7 +42,7 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
     }
   }, [isOpen, user?.id]);
 
-  const hasInsufficientBalance = userBalance < totalPool;
+  const hasInsufficientBalance = userBalance !== null && userBalance < totalPool;
   const estimatedCheckins = Math.floor(totalPool / (rewardPerCheckin || 1));
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -51,7 +50,7 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
     setErrorMsg(null);
 
     if (!user) {
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
 
@@ -101,11 +100,11 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
         {/* Header */}
         <div className="p-5 border-b border-[#E4E6EB] dark:border-neutral-800 flex items-center justify-between bg-[#FAFAFA] dark:bg-gradient-to-r dark:from-amber-950/40 dark:via-neutral-900 dark:to-neutral-900">
           <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-500/40">
+            <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/40">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[10px] font-black tracking-wider uppercase text-amber-600 dark:text-amber-400">
+              <span className="text-xs font-black tracking-wider uppercase text-amber-700 dark:text-amber-400">
                 Community Sponsorship
               </span>
               <h3 className="text-base font-black text-[#050505] dark:text-white leading-tight">
@@ -127,7 +126,7 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
         <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5 overflow-y-auto">
           {/* Target Spot Banner */}
           <div className="rounded-2xl bg-[#F0F2F5] dark:bg-neutral-950 border border-[#E4E6EB] dark:border-neutral-800 p-3.5 space-y-1">
-            <span className="text-[10px] uppercase font-bold text-[#65676B] dark:text-neutral-400">Target Venue</span>
+            <span className="text-xs uppercase font-bold text-[#65676B] dark:text-neutral-400">Target Venue</span>
             <div className="text-sm font-black text-[#050505] dark:text-white truncate">{place.title}</div>
             <div className="text-xs text-[#65676B] dark:text-neutral-400 truncate">{place.address}</div>
           </div>
@@ -135,12 +134,12 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
           {/* User Purse Status Bar */}
           <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 p-3.5 flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <Coins className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <Coins className="w-4 h-4 text-amber-700 dark:text-amber-400" />
               <span className="text-xs text-[#262626] dark:text-neutral-300">Your VQ Purse Balance:</span>
             </div>
             <div className="text-right">
               <span className="text-sm font-black text-amber-700 dark:text-amber-300 font-mono">
-                {userBalance.toLocaleString()} VQ
+                {userBalance === null ? '—' : `${userBalance.toLocaleString()} VQ`}
               </span>
             </div>
           </div>
@@ -149,7 +148,7 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
             <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/40 p-3.5 flex items-center justify-between text-xs text-rose-700 dark:text-rose-200">
               <div className="flex items-center space-x-2">
                 <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                <span>Need {totalPool - userBalance} more VQ to fund this pool.</span>
+                <span>Need {totalPool - (userBalance ?? 0)} more VQ to fund this pool.</span>
               </div>
               <button
                 type="button"
@@ -225,15 +224,15 @@ export const PromoteBusinessModal: React.FC<PromoteBusinessModalProps> = ({
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-[#65676B] dark:text-neutral-400 font-medium">
+            <p className="text-xs text-[#65676B] dark:text-neutral-400 font-medium">
               Funds up to <strong className="text-[#050505] dark:text-neutral-200">{estimatedCheckins} distinct visits</strong> from local explorers.
             </p>
           </div>
 
           {/* Sponsoring Rules Callout */}
           <div className="rounded-2xl bg-[#FAFAFA] dark:bg-neutral-950 p-3.5 border border-[#E4E6EB] dark:border-neutral-800 space-y-1 text-xs text-[#65676B] dark:text-neutral-400">
-            <div className="font-bold text-[#050505] dark:text-neutral-300">Open Sponsorship Protocol:</div>
-            <p className="text-[11px] leading-relaxed">
+            <div className="font-bold text-[#050505] dark:text-neutral-300">How it works:</div>
+            <p className="text-xs leading-relaxed">
               Any VibeQuest user (Pro, Business, or Normal Explorer) can sponsor any place. Check-in rewards are automatically disbursed to users when they verify physical arrival.
             </p>
           </div>

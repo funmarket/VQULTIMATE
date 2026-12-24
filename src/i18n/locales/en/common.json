@@ -46,7 +46,7 @@
     "deviceSettings": "App Settings",
     "oracleHelp": "Local Guide Help",
     "terminateSession": "Log Out",
-    "securedNodeSync": "Synced Session",
+    "securedNodeSync": "Version",
     "unread": "unread",
     "active": "active"
   },
@@ -175,5 +175,77 @@
     "overpassError": "Could not reach discovery service. Check your connection or try another category.",
     "noSpotsFound": "No spots found nearby. Try a different category.",
     "categories": "Categories"
+  },
+  "safety": {
+    "options": "Report, mute or block",
+    "report": "Report",
+    "mute": "Mute",
+    "muteHint": "You stop seeing them. They are not told.",
+    "block": "Block",
+    "blockTitle": "Block {{name}}",
+    "blockHint": "You will no longer see each other, and neither of you can write to or join the other. Follows and open requests between you are removed. They are not told.",
+    "reasonQuestion": "What is wrong?",
+    "detailsPlaceholder": "Anything else we should know? (optional)",
+    "danger": "If someone is in danger right now, call your local emergency number.",
+    "send": "Send report",
+    "sentTitle": "Report sent",
+    "sentHint": "Thank you. A person will look at it. The reported person is not told who reported them.",
+    "reasons": {
+      "harassment": "Bullying or harassment",
+      "hate": "Hate",
+      "sexual": "Sexual content",
+      "violence": "Violence or threats",
+      "self_harm": "Self-harm",
+      "minor": "Someone under 18",
+      "spam": "Spam",
+      "scam": "Scam or fraud",
+      "other": "Something else"
+    },
+    "settings": "Privacy and safety",
+    "hiddenPeople": "Blocked and muted people",
+    "nobodyHidden": "You have not blocked or muted anyone.",
+    "blocked": "Blocked",
+    "muted": "Muted",
+    "undo": "Undo",
+    "changed": "Done. Your lists were updated.",
+    "suspendedUntil": "Your account is suspended until {{date}}. You can read, but not post or write.",
+    "suspendedForever": "Your account is suspended. You can read, but not post or write.",
+    "adultsOnly": "VibeQuest is only for people aged 18 or older.",
+    "age": {
+      "title": "When were you born?",
+      "hint": "VibeQuest is only for people aged 18 or older. We do not keep your birth date, only that you confirmed.",
+      "label": "Birth date",
+      "confirm": "Confirm",
+      "signOut": "Sign out"
+    },
+    "delete": {
+      "title": "Delete my account",
+      "hint": "This erases your profile, posts, messages, trails and photos for good. Any VQ you have left is lost. VQ records stay without your name so other people's balances still add up.",
+      "type": "Type {{word}} to confirm",
+      "word": "DELETE",
+      "confirm": "Delete for good",
+      "busy": "Deleting…"
+    },
+    "errors": {
+      "signIn": "Please sign in first.",
+      "gone": "This is no longer available.",
+      "limit": "You have sent many reports today. Please try again tomorrow.",
+      "under18": "You must be 18 or older to use VibeQuest.",
+      "invalidDate": "Please enter your real birth date.",
+      "administrator": "An administrator account cannot be deleted here.",
+      "failed": "That did not work. Please try again."
+    }
+  },
+  "errorScreen": {
+    "title": "Something went wrong",
+    "hint": "The rest of the app still works.",
+    "retry": "Try again"
+  },
+  "accountPrompt": {
+    "title": "Join in with a free account",
+    "hint": "You can look around without one. To take part, create an account or sign in.",
+    "create": "Create account",
+    "signIn": "I already have an account",
+    "later": "Keep browsing"
   }
 }

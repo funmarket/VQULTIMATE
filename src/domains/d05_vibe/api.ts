@@ -1,15 +1,19 @@
 import { supabase } from '@/lib/supabase';
 import { VibePostItem, VibeComment } from './types';
 
-const LOCAL_POSTS_KEY = 'vq_vibe_posts_local';
+export const VIBE_POSTS_PAGE = 50;
 
-export async function fetchVibePosts(): Promise<VibePostItem[]> {
+/** Newest first. Pass the oldest loaded post's date to read the page before it. */
+export async function fetchVibePosts(before?: string): Promise<VibePostItem[]> {
   let remotePosts: VibePostItem[] = [];
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('vibe_posts')
       .select('*')
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(VIBE_POSTS_PAGE);
+    if (before) query = query.lt('created_at', before);
+    const { data, error } = await query;
 
     if (!error && data) {
       remotePosts = (data as any[]).map((row) => ({
@@ -32,36 +36,10 @@ export async function fetchVibePosts(): Promise<VibePostItem[]> {
     console.warn('Error fetching vibe posts from Supabase:', err);
   }
 
-  let localPosts: VibePostItem[] = [];
-  try {
-    const raw = typeof window !== 'undefined' ? localStorage.getItem(LOCAL_POSTS_KEY) : null;
-    if (raw) {
-      localPosts = JSON.parse(raw);
-    }
-  } catch {}
-
-  const map = new Map<string, VibePostItem>();
-  [...remotePosts, ...localPosts].forEach(p => {
-    if (!map.has(p.id)) {
-      map.set(p.id, p);
-    }
-  });
-
-  const merged = Array.from(map.values());
-  merged.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  return merged;
+  return remotePosts;
 }
 
 export async function createVibePost(post: VibePostItem): Promise<boolean> {
-  try {
-    const raw = typeof window !== 'undefined' ? localStorage.getItem(LOCAL_POSTS_KEY) : null;
-    const list: VibePostItem[] = raw ? JSON.parse(raw) : [];
-    list.unshift(post);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(LOCAL_POSTS_KEY, JSON.stringify(list));
-    }
-  } catch {}
-
   try {
     const { error } = await supabase
       .from('vibe_posts')
@@ -93,10 +71,17 @@ export async function addReactionToPost(postId: string): Promise<boolean> {
     const { error } = await supabase
       .from('vibe_reactions')
       .insert([{ post_id: postId, created_at: new Date().toISOString() }]);
-    return !error;
+    // 23505: already liked, so the like is in place.
+    return !error || error.code === '23505';
   } catch {
     return false;
   }
+}
+
+export async function removeReactionFromPost(postId: string): Promise<boolean> {
+  // The database only lets you delete your own reaction.
+  const { error } = await supabase.from('vibe_reactions').delete().eq('post_id', postId);
+  return !error;
 }
 
 export async function fetchCommentsForPost(postId: string): Promise<VibeComment[]> {
@@ -105,16 +90,19 @@ export async function fetchCommentsForPost(postId: string): Promise<VibeComment[
       .from('vibe_comments')
       .select('*')
       .eq('post_id', postId)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: false })
+      .limit(200);
 
     if (error || !data) {
       console.warn('fetchCommentsForPost error:', error);
       return [];
     }
 
-    return (data as any[]).map((row) => ({
+    // The newest 200, shown oldest first.
+    return (data as any[]).reverse().map((row) => ({
       id: String(row.id),
       post_id: row.post_id,
+      user_id: row.user_id ?? undefined,
       username: row.username || row.handle || 'explorer',
       avatar_url: row.avatar_url || row.avatar || '',
       content: row.content || row.comment || '',
@@ -134,7 +122,7 @@ export async function addCommentToPost(
   if (!content.trim()) return null;
 
   try {
-    const commentId = 'comm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    const commentId = 'comm_' + crypto.randomUUID();
     const payload = {
       id: commentId,
       post_id: postId,
@@ -153,15 +141,6 @@ export async function addCommentToPost(
     if (error || !data) {
       console.warn('Supabase addCommentToPost error:', error);
       return null;
-    }
-
-    // Increment comments_count on vibe_posts
-    try {
-      const { data: postData } = await supabase.from('vibe_posts').select('comments_count').eq('id', postId).maybeSingle();
-      const currentCount = (postData?.comments_count || 0) + 1;
-      await supabase.from('vibe_posts').update({ comments_count: currentCount }).eq('id', postId);
-    } catch (e) {
-      console.warn('Failed to increment comments_count on vibe_posts:', e);
     }
 
     return data as VibeComment;

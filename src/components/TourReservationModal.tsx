@@ -3,14 +3,14 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Calendar, Clock, Users, Send, Shield, CheckCircle2 } from 'lucide-react';
 import type { CommunityTrail } from '../domains/d07_trails';
 import { requestTourReservation } from '../domains/d08_tours';
+import { askForAccount } from '../domains/d01_auth';
 
 interface TourReservationModalProps {
   tour: CommunityTrail;
   onClose: () => void;
-  onRequireAuth: () => void;
   onToast: (message: string) => void;
 }
-export const TourReservationModal: React.FC<TourReservationModalProps> = ({tour,onClose,onRequireAuth,onToast}) => {
+export const TourReservationModal: React.FC<TourReservationModalProps> = ({tour,onClose,onToast}) => {
   const [date,setDate] = useState('');
   const [time,setTime] = useState('');
   const [partySize,setPartySize] = useState(2);
@@ -29,7 +29,7 @@ export const TourReservationModal: React.FC<TourReservationModalProps> = ({tour,
     } catch (failure) {
       const message = failure instanceof Error ? failure.message : 'Reservation request failed.';
       setError(message);
-      if (message.includes('Sign in')) onRequireAuth();
+      if (message.includes('Sign in')) askForAccount();
     } finally {setSubmitting(false);}
   };
   return (
@@ -43,12 +43,12 @@ export const TourReservationModal: React.FC<TourReservationModalProps> = ({tour,
             <button aria-label="Close reservation" onClick={onClose} className="text-[#65676B] dark:text-zinc-300 hover:text-[#050505] dark:hover:text-white p-2 rounded-full bg-[#EFEFEF] dark:bg-white/5 hover:bg-[#E4E6EB] dark:hover:bg-white/10 transition"><X className="w-4 h-4"/></button>
           </header>
           {requestId ? <div className="p-6 text-center space-y-3">
-            <CheckCircle2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto"/>
+            <CheckCircle2 className="w-8 h-8 text-emerald-700 dark:text-emerald-400 mx-auto"/>
             <h4 className="font-bold text-[#050505] dark:text-white">Request saved — awaiting response</h4>
             <p className="text-xs text-[#65676B] dark:text-zinc-400">This is pending, not an accepted booking or Handshake.</p>
-            <p className="text-xs text-[#65676B] dark:text-zinc-500 font-mono break-all">{requestId}</p>
+            <p className="text-xs text-[#65676B] dark:text-zinc-400 font-mono break-all">{requestId}</p>
           </div> : <form onSubmit={submit} className="p-5 space-y-4">
-            <div className="p-3 rounded-xl bg-[#E7F3FF] dark:bg-purple-950/20 border border-[#0866FF]/20 dark:border-purple-500/20 text-xs text-[#262626] dark:text-zinc-300 flex gap-2"><Shield className="w-4 h-4 text-[#0866FF] dark:text-purple-400 shrink-0"/>Choose a real date and time to request this Tour. The guide must confirm separately.</div>
+            <div className="p-3 rounded-xl bg-[#E7F3FF] dark:bg-purple-950/20 border border-[#0866FF]/20 dark:border-purple-500/20 text-xs text-[#262626] dark:text-zinc-300 flex gap-2"><Shield className="w-4 h-4 text-[#075CE5] dark:text-purple-400 shrink-0"/>Choose a real date and time to request this Tour. The guide must confirm separately.</div>
             <label className="text-xs font-semibold text-[#262626] dark:text-zinc-300 block"><Calendar className="w-4 h-4 inline mr-2 text-[#65676B] dark:text-zinc-400"/>Date
               <input aria-label="Tour date" required type="date" value={date} onChange={e=>setDate(e.target.value)}
               className="mt-1 block w-full bg-[#F0F2F5] dark:bg-zinc-900 border border-[#DBDBDB] dark:border-white/10 rounded-xl p-2 text-[#050505] dark:text-white focus:outline-none focus:border-[#0866FF]"/></label>

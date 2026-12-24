@@ -5,9 +5,9 @@
 
 import React, { useState } from 'react';
 import { X, Users, Calendar, MapPin, Radio, CheckCircle2, Camera } from 'lucide-react';
-import { VibePlace } from '../domains/d03_vibe_orbit/types';
-import { createPlaceMeetup } from '../domains/d12_meetups/api';
-import { PlaceMeetup } from '../domains/d12_meetups/types';
+import { VibePlace } from '../domains/d03_vibe_orbit';
+import { createPlaceMeetup } from '../domains/d12_meetups';
+import { PlaceMeetup } from '../domains/d12_meetups';
 import { useUser } from '../contexts/UserContext';
 
 interface CreateMeetupModalProps {
@@ -151,7 +151,7 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between p-5 bg-[#FAFAFA] dark:bg-transparent border-b border-[#E4E6EB] dark:border-neutral-800">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-[#E7F3FF] dark:bg-blue-500/10 text-[#0866FF] dark:text-blue-400 rounded-lg border border-[#0866FF]/20 dark:border-blue-500/30">
+            <div className="p-2 bg-[#E7F3FF] dark:bg-blue-500/10 text-[#075CE5] dark:text-blue-400 rounded-lg border border-[#0866FF]/20 dark:border-blue-500/30">
               <Users className="w-5 h-5" />
             </div>
             <div>
@@ -174,7 +174,7 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
 
         {createdMeetup ? (
           <div className="p-8 text-center space-y-3">
-            <div className="w-14 h-14 mx-auto rounded-full bg-[#E7F3FF] dark:bg-blue-500/20 text-[#0866FF] dark:text-blue-400 flex items-center justify-center border border-[#0866FF]/30 dark:border-blue-500/40">
+            <div className="w-14 h-14 mx-auto rounded-full bg-[#E7F3FF] dark:bg-blue-500/20 text-[#075CE5] dark:text-blue-400 flex items-center justify-center border border-[#0866FF]/30 dark:border-blue-500/40">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h4 className="text-lg font-bold text-[#050505] dark:text-white">Meetup Published!</h4>
@@ -252,7 +252,7 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
             {/* Meetup Photo Upload */}
             <div className="space-y-1.5">
               <label className="font-bold text-[#262626] dark:text-neutral-300 uppercase tracking-wider flex items-center gap-1.5">
-                <Camera className="w-4 h-4 text-[#0866FF] dark:text-blue-400" />
+                <Camera className="w-4 h-4 text-[#075CE5] dark:text-blue-400" />
                 <span>Meetup Photo (Optional — 1 Photo)</span>
               </label>
               {photoUrl ? (
@@ -261,7 +261,7 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setPhotoUrl(null)}
-                    className="absolute top-2 right-2 px-2.5 py-1 rounded-xl bg-black/80 text-white font-bold text-[10px] hover:bg-red-600 transition cursor-pointer"
+                    className="absolute top-2 right-2 px-2.5 py-1 rounded-xl bg-black/80 text-white font-bold text-xs hover:bg-red-600 transition cursor-pointer"
                   >
                     ✕ Remove Photo
                   </button>
@@ -269,7 +269,7 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
               ) : (
                 <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-[#DBDBDB] dark:border-neutral-800 hover:border-[#0866FF]/60 dark:hover:border-blue-500/50 rounded-xl bg-[#FAFAFA] dark:bg-neutral-950/60 cursor-pointer transition">
                   <Camera className="w-5 h-5 text-[#65676B] dark:text-neutral-400 mb-1" />
-                  <span className="text-[11px] text-[#65676B] dark:text-neutral-400 font-semibold">Upload meetup photo</span>
+                  <span className="text-xs text-[#65676B] dark:text-neutral-400 font-semibold">Upload meetup photo</span>
                   <input type="file" accept="image/*" onChange={handlePhotoChange} className="hidden" />
                 </label>
               )}
@@ -291,7 +291,7 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
 
             {/* Location context reminder */}
             <div className="p-3 bg-[#F0F2F5] dark:bg-neutral-900/60 border border-[#E4E6EB] dark:border-neutral-800/80 rounded-xl flex items-center gap-2 text-xs text-[#65676B] dark:text-neutral-400">
-              <MapPin className="w-4 h-4 text-[#0866FF] dark:text-blue-400 shrink-0" />
+              <MapPin className="w-4 h-4 text-[#075CE5] dark:text-blue-400 shrink-0" />
               <span className="truncate">{place.address || place.title}</span>
             </div>
 

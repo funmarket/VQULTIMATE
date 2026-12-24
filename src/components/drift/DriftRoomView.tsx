@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { SafetySheet } from '../safety/SafetySheet';
+import type { ReportSubject, SafetyPerson } from '../../domains/d21_safety';
 import { CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { spreadOut } from '../../lib/requests';
 import {
   DriftRoom,
   DriftAlias,
@@ -11,7 +14,8 @@ import {
   fetchPrivateThreadById,
   recordRoomPresence,
   createOrGetPrivateThread,
-  fetchFloatingBottles
+  fetchFloatingBottles,
+  fetchRoomAnnouncement
 } from '../../domains/d15_drift';
 import { DriftRoomHeader } from './DriftRoomHeader';
 import { DriftMessageItem } from './DriftMessageItem';
@@ -64,6 +68,7 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
 
   // Modals state
+  const [safetyTarget, setSafetyTarget] = useState<{ subject: ReportSubject; person: SafetyPerson } | null>(null);
   const [selectedActionSoul, setSelectedActionSoul] = useState<{ handle: string; userId?: string; color?: string } | null>(null);
   const [selectedActionMessage, setSelectedActionMessage] = useState<DriftMessage | null>(null);
   const [bottleModalOpen, setBottleModalOpen] = useState(false);
@@ -80,21 +85,23 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
       if (isMounted) setFloatingBottles(bottles);
     });
 
+    const live = spreadOut(() => {
+      void fetchFloatingBottles(room.id).then((bottles) => {
+        if (isMounted) setFloatingBottles(bottles);
+      });
+    });
     const channel = supabase
       .channel('drift_room_floating_bottles_' + room.id)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'drift_bottles' },
-        () => {
-          fetchFloatingBottles(room.id).then((bottles) => {
-            if (isMounted) setFloatingBottles(bottles);
-          });
-        }
+        live.trigger
       )
       .subscribe();
 
     return () => {
       isMounted = false;
+      live.cancel();
       supabase.removeChannel(channel);
     };
   }, [room.id]);
@@ -169,16 +176,9 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
   }, [currentAlias]);
 
   useEffect(() => {
-    supabase
-      .from('drift_rooms')
-      .select('pinned_announcement')
-      .eq('id', room.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data?.pinned_announcement !== undefined && data.pinned_announcement !== null) {
-          setPinnedAnnouncement(data.pinned_announcement);
-        }
-      });
+    void fetchRoomAnnouncement(room.id).then(text => {
+      if (text !== null) setPinnedAnnouncement(text);
+    });
 
     const announcementChannel = supabase
       .channel(`drift_announcements_sync_${room.id}`)
@@ -219,16 +219,11 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
       avatarColor: newColor,
       gender: newGender
     });
-    const updated = res.alias || {
-      id: currentAlias.id,
-      room_id: room.id,
-      user_id: currentUserId,
-      handle: newHandle,
-      avatar_color: newColor,
-      gender: newGender,
-      created_at: new Date().toISOString(),
-      expires_at: new Date(Date.now() + 3 * 3600 * 1000).toISOString()
-    };
+    if (!res.alias) {
+      showToast(res.error || 'Your Drift identity was not saved.');
+      return;
+    }
+    const updated = res.alias;
     setCurrentAlias((prev) => ({
       ...prev,
       handle: updated.handle,
@@ -355,7 +350,7 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
             ))
           ) : (
             <div className="py-20 text-center space-y-3">
-              <div className="w-12 h-12 rounded-full bg-[#E7F3FF] dark:bg-teal-500/20 border border-[#0866FF]/30 dark:border-teal-400/40 flex items-center justify-center text-[#0866FF] dark:text-teal-300 text-xl mx-auto shadow-lg">
+              <div className="w-12 h-12 rounded-full bg-[#E7F3FF] dark:bg-teal-500/20 border border-[#0866FF]/30 dark:border-teal-400/40 flex items-center justify-center text-[#075CE5] dark:text-teal-300 text-xl mx-auto shadow-lg">
                 🌊
               </div>
               <h4 className="font-black text-sm text-[#050505] dark:text-white">Quiet Current in {room.name}</h4>
@@ -375,7 +370,7 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
             soulsSearchQuery={soulsSearchQuery}
             onChangeSearchQuery={setSoulsSearchQuery}
             onClose={() => setSoulsDrawerOpen(false)}
-            onSelectSoul={(soul) => setSelectedActionSoul(soul)}
+            onSelectSoul={(soul) => { setSelectedActionMessage(null); setSelectedActionSoul(soul); }}
             onStartPrivateDrift={handleStartPrivateDrift}
             showToast={showToast}
           />
@@ -440,13 +435,22 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
           onCastBottleToUser={() => setBottleModalOpen(true)}
           onPinMessage={(msg, scope) => pinMessage(msg, scope, setPinnedAnnouncement, setPinnedBannerDismissed)}
           onDeleteMessage={(msg) => deleteMessage(msg, setMessages)}
-          onReport={(h) => showToast(`Report logged for ${h}. Moderators notified.`)}
+          onReport={selectedActionSoul.userId && selectedActionSoul.userId !== currentUserId ? () => {
+            setSafetyTarget({
+              subject: selectedActionMessage ? { type: 'drift_message', id: selectedActionMessage.id } : { type: 'drift_person', id: selectedActionSoul.userId! },
+              person: { id: selectedActionSoul.userId!, label: selectedActionSoul.handle },
+            });
+            setSelectedActionSoul(null);
+            setSelectedActionMessage(null);
+          } : undefined}
           onClose={() => {
             setSelectedActionSoul(null);
             setSelectedActionMessage(null);
           }}
         />
       )}
+
+      {safetyTarget && <SafetySheet {...safetyTarget} onClose={() => setSafetyTarget(null)} />}
 
       {/* CAST / PICK UP DRIFT BOTTLE MODAL */}
       {bottleModalOpen && (

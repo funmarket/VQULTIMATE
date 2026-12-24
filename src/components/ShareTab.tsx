@@ -3,6 +3,7 @@ import { Camera, Zap, Clock3, Video, X, RefreshCw, Share2, SwitchCamera, Circle,
 import type { UserProfile } from '../domains/d01_auth';
 import { createVibePost, VibePostItem } from '../domains/d05_vibe';
 import { uploadDriftMedia } from '../domains/d15_drift';
+import { askForAccount } from '../domains/d01_auth';
 
 type Mode = 'shot' | 'check' | 'flash' | 'snap' | 'dual';
 type Stage = 'camera' | 'selfie' | 'review' | 'details';
@@ -29,6 +30,8 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, initial
 
   const handleShareInApp = async () => {
     if (!capture || !mode) return;
+    // The photo and caption stay here while the visitor makes an account.
+    if (!user) { askForAccount(); return; }
     setPublishing(true);
     setError(null);
     try {
@@ -45,13 +48,13 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, initial
       const finalCaption = [caption.trim(), moodText].filter(Boolean).join(' · ') || 'Captured moment via VibeShare.';
 
       const newPost: VibePostItem = {
-        id: 'post_' + Date.now(),
-        user_id: user?.id || 'anon_explorer',
-        username: user?.username || 'explorer',
-        avatar_url: user?.avatar_url || '',
+        id: 'post_' + crypto.randomUUID(),
+        user_id: user.id,
+        username: user.username,
+        avatar_url: user.avatar_url || '',
         caption: finalCaption,
         image_url: mediaUrl,
-        selfie_url: user?.avatar_url || undefined,
+        selfie_url: user.avatar_url || undefined,
         created_at: new Date().toISOString(),
         reactions_count: 0,
         comments_count: 0
@@ -59,7 +62,7 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, initial
 
       const success = await createVibePost(newPost);
       if (!success) {
-        throw new Error('Backend confirmation failed for vibe post publication.');
+        throw new Error('Your post was not saved. Please try again.');
       }
 
       setPublishing(false);
@@ -382,7 +385,7 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, initial
         <header className="text-center">
           <h1 className="relative inline-block whitespace-nowrap text-[clamp(1.3rem,6.5vw,2.2rem)] font-black italic leading-tight tracking-[-.055em]">
             <span className="text-[#050505] dark:text-white">Share Good </span>
-            <span className="relative text-[#0866FF] dark:text-orange-400">Vibes<span aria-hidden="true" className="absolute -bottom-1 left-1 right-0 h-[4px] -rotate-3 rounded-full bg-[#0866FF] dark:bg-orange-400" /></span>
+            <span className="relative text-[#075CE5] dark:text-orange-400">Vibes<span aria-hidden="true" className="absolute -bottom-1 left-1 right-0 h-[4px] -rotate-3 rounded-full bg-[#0866FF] dark:bg-orange-400" /></span>
           </h1>
           <p className="mx-auto mt-3 max-w-[34rem] text-[13px] leading-relaxed text-[#65676B] dark:text-neutral-300">
             Share the moment. Feel the city together. Right now.
@@ -391,22 +394,22 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, initial
         </header>
         <div className="mt-5 grid grid-cols-3 gap-2">
           <button type="button" onClick={() => openCamera('shot')} className="min-h-[128px] min-w-0 rounded-[18px] border border-[#DBDBDB] bg-[#F0F2F5] hover:border-[#0866FF] dark:border-neutral-700 dark:bg-gradient-to-b dark:from-[#19191a] dark:to-[#131314] p-2 text-left dark:hover:border-pink-500/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0866FF] dark:focus-visible:outline-pink-400 transition">
-            <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-2xl bg-pink-500/15 dark:bg-pink-500/20 text-pink-600 dark:text-pink-400"><Camera size={19} /></span>
+            <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-2xl bg-pink-500/15 dark:bg-pink-500/20 text-pink-700 dark:text-pink-400"><Camera size={19} /></span>
             <span className="block text-[clamp(.66rem,2.85vw,.9rem)] font-extrabold leading-tight text-[#050505] dark:text-white">Live Vibe Shot</span>
-            <span className="mt-2 block text-[10px] leading-snug text-[#65676B] dark:text-neutral-300">Camera only — no uploads</span>
+            <span className="mt-2 block text-xs leading-snug text-[#65676B] dark:text-neutral-300">Camera only — no uploads</span>
           </button>
           <button type="button" onClick={() => openCamera('check')} className="min-h-[128px] min-w-0 rounded-[18px] border border-[#DBDBDB] bg-[#F0F2F5] hover:border-[#0866FF] dark:border-neutral-700 dark:bg-gradient-to-b dark:from-[#19191a] dark:to-[#131314] p-2 text-left dark:hover:border-violet-500/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0866FF] dark:focus-visible:outline-violet-400 transition">
             <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-2xl bg-purple-500/15 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400"><Zap size={19} /></span>
             <span className="block text-[clamp(.66rem,2.85vw,.9rem)] font-extrabold leading-tight text-[#050505] dark:text-white">VibeCheck</span>
-            <span className="mt-2 block text-[10px] leading-snug text-[#65676B] dark:text-neutral-300">3-min live response</span>
+            <span className="mt-2 block text-xs leading-snug text-[#65676B] dark:text-neutral-300">3-min live response</span>
           </button>
           <button type="button" onClick={() => openCamera('flash')} className="min-h-[128px] min-w-0 rounded-[18px] border border-[#DBDBDB] bg-[#F0F2F5] hover:border-[#0866FF] dark:border-neutral-700 dark:bg-gradient-to-b dark:from-[#19191a] dark:to-[#131314] p-2 text-left dark:hover:border-amber-500/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0866FF] dark:focus-visible:outline-amber-400 transition">
-            <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-500/15 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400"><Clock3 size={19} /></span>
+            <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400"><Clock3 size={19} /></span>
             <span className="block text-[clamp(.66rem,2.85vw,.9rem)] font-extrabold leading-tight text-[#050505] dark:text-white">VibeFlash</span>
-            <span className="mt-2 block text-[10px] leading-snug text-orange-600 dark:text-orange-400">60-second window</span>
+            <span className="mt-2 block text-xs leading-snug text-orange-700 dark:text-orange-400">60-second window</span>
           </button>
         </div>
-        <button type="button" onClick={() => openCamera('snap')} className="mt-5 flex w-full items-center justify-center gap-2 rounded-full border-2 border-[#0866FF] bg-[#E7F3FF] text-[#0866FF] hover:bg-[#D8E9FF] dark:border-lime-400 dark:bg-lime-400/[.045] px-3 py-3 dark:text-lime-300 dark:hover:bg-lime-400/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0866FF] dark:focus-visible:outline-white transition">
+        <button type="button" onClick={() => openCamera('snap')} className="mt-5 flex w-full items-center justify-center gap-2 rounded-full border-2 border-[#0866FF] bg-[#E7F3FF] text-[#075CE5] hover:bg-[#D8E9FF] dark:border-lime-400 dark:bg-lime-400/[.045] px-3 py-3 dark:text-lime-300 dark:hover:bg-lime-400/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0866FF] dark:focus-visible:outline-white transition">
           <Video className="h-6 w-6 shrink-0" />
           <span className="text-center"><strong className="block text-lg font-black leading-none tracking-tight">VIBE SNAP</strong><span className="mt-1 block text-sm text-[#262626] dark:text-white">a 10-second video moment</span></span>
         </button>
@@ -415,13 +418,13 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, initial
             {categories.map(item => (
               <button key={item.id} type="button" aria-pressed={category === item.id} onClick={() => setCategory(previous => previous === item.id ? null : item.id)} title={item.description}
                 className={category === item.id
-                  ? 'min-w-0 rounded-2xl border border-[#0866FF] bg-[#E7F3FF] px-1 py-3 text-[10px] font-extrabold leading-tight text-[#0866FF] dark:border-lime-400 dark:bg-lime-400/10 dark:text-lime-200 sm:text-xs'
-                  : 'min-w-0 rounded-2xl border border-[#DBDBDB] bg-[#EFEFEF] px-1 py-3 text-[10px] font-extrabold leading-tight text-[#050505] hover:border-[#65676B] dark:border-neutral-700 dark:bg-neutral-800/70 dark:text-neutral-200 dark:hover:border-neutral-500 sm:text-xs'}>
+                  ? 'min-w-0 rounded-2xl border border-[#0866FF] bg-[#E7F3FF] px-1 py-3 text-xs font-extrabold leading-tight text-[#075CE5] dark:border-lime-400 dark:bg-lime-400/10 dark:text-lime-200 sm:text-xs'
+                  : 'min-w-0 rounded-2xl border border-[#DBDBDB] bg-[#EFEFEF] px-1 py-3 text-xs font-extrabold leading-tight text-[#050505] hover:border-[#65676B] dark:border-neutral-700 dark:bg-neutral-800/70 dark:text-neutral-200 dark:hover:border-neutral-500 sm:text-xs'}>
                 <span className="block text-xl" aria-hidden="true">{item.emoji}</span>{item.label}
               </button>
             ))}
           </div>
-          {category && <p className="mt-3 text-center text-xs text-[#0866FF] dark:text-lime-200" role="status">{categories.find(item => item.id === category)?.description} selected for your next captured moment.</p>}
+          {category && <p className="mt-3 text-center text-xs text-[#075CE5] dark:text-lime-200" role="status">{categories.find(item => item.id === category)?.description} selected for your next captured moment.</p>}
         </div>
       </section>}
 
@@ -429,7 +432,7 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, initial
         <div data-testid={mode === 'dual' ? 'vibe-dual-camera' : 'share-camera-dialog'} className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 dark:bg-black/95 p-3" role="dialog" aria-modal="true" aria-label={names[mode]}>
           <div className="flex max-h-[96dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-3xl border border-[#DBDBDB] dark:border-neutral-700 bg-white dark:bg-neutral-950 text-[#050505] dark:text-white p-4 shadow-2xl">
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2"><Camera className="text-[#0866FF] dark:text-orange-400" size={20} /><h2 className="text-lg font-black">{names[mode]}</h2></div>
+              <div className="flex items-center gap-2"><Camera className="text-[#075CE5] dark:text-orange-400" size={20} /><h2 className="text-lg font-black">{names[mode]}</h2></div>
               <button type="button" onClick={closeCamera} className="rounded-xl bg-[#EFEFEF] text-[#050505] dark:bg-neutral-800 dark:text-white p-2" aria-label="Close camera"><X size={21} /></button>
             </div>
             {(mode === 'check' || mode === 'flash') && <p className="rounded-xl border border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 p-3 text-xs dark:text-amber-200">Live camera capture only. Timed challenge invitations and submissions are not connected yet; no challenge is sent or claimed.</p>}
@@ -464,7 +467,7 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, initial
               </div>
             ) : stage === 'review' ? (
               <div className="space-y-3" data-testid="share-capture-review">
-                <p className="text-sm font-bold text-[#0866FF] dark:text-lime-300">Capture ready for review</p>
+                <p className="text-sm font-bold text-[#075CE5] dark:text-lime-300">Capture ready for review</p>
                 <p className="text-xs text-[#65676B] dark:text-neutral-400">This preview is from your live camera. Nothing has been uploaded or published.</p>
                 <div className="flex gap-2">
                   <button type="button" onClick={retake} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#EFEFEF] text-[#050505] dark:bg-neutral-800 dark:text-white p-3 font-bold"><RefreshCw size={17} /> Retake</button>

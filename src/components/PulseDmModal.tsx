@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { SafetyMenu } from './safety/SafetySheet';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, MessageSquare, Settings, ShieldCheck, Send, ArrowLeft } from 'lucide-react';
 import { UserProfile } from '../domains/d01_auth';
+import { fetchProfilesByIds } from '../domains/d02_users';
 import { fetchAllUserDirectMessages, sendDirectMessage, DirectMessage } from '../domains/d14_messaging';
 
 interface PulseDmModalProps {
@@ -16,6 +18,8 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
   const [selectedRecipient, setSelectedRecipient] = useState<string | null>(null);
   const [replyContent, setReplyContent] = useState('');
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [names, setNames] = useState<Record<string, string>>({});
 
   const userId = user?.id || 'guest';
 
@@ -24,6 +28,9 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
     try {
       const items = await fetchAllUserDirectMessages(userId);
       setMessages(items);
+      const partners = [...new Set(items.map(item => item.sender_id === userId ? item.recipient_id : item.sender_id))];
+      const profiles = await fetchProfilesByIds(partners);
+      setNames(Object.fromEntries(profiles.map(profile => [profile.id, profile.username])));
     } catch (e) {
       console.warn('Failed to load DMs:', e);
     } finally {
@@ -40,8 +47,9 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
     if (!replyContent.trim() || !selectedRecipient) return;
     setSending(true);
     try {
-      await sendDirectMessage(userId, selectedRecipient, replyContent.trim());
-      setReplyContent('');
+      const res = await sendDirectMessage(userId, selectedRecipient, replyContent.trim());
+      if (res.success) setReplyContent('');
+      setSendError(res.success ? null : 'Your message was not sent. Please try again.');
       await loadMessages();
     } catch (err) {
       console.warn('Failed to send DM:', err);
@@ -49,6 +57,11 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
       setSending(false);
     }
   };
+
+  const nameOf = (id: string) => names[id] ? `@${names[id]}` : 'Deleted or hidden account';
+  // A report from here is about the newest message received.
+  const lastReceived = messages.filter(m => m.sender_id === selectedRecipient)
+    .reduce<DirectMessage | null>((newest, m) => !newest || m.created_at > newest.created_at ? m : newest, null);
 
   const formatTime = (isoString: string) => {
     try {
@@ -70,7 +83,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
         {/* Header matching exact reference */}
         <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-[#E4E6EB] dark:border-zinc-900">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#E7F3FF] dark:bg-purple-600/20 border border-[#0866FF]/20 dark:border-purple-500/30 flex items-center justify-center text-[#0866FF] dark:text-purple-400">
+            <div className="w-10 h-10 rounded-xl bg-[#E7F3FF] dark:bg-purple-600/20 border border-[#0866FF]/20 dark:border-purple-500/30 flex items-center justify-center text-[#075CE5] dark:text-purple-400">
               <MessageSquare className="w-5 h-5" />
             </div>
             <div>
@@ -83,7 +96,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
             </div>
           </div>
 
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="w-9 h-9 rounded-full bg-[#EFEFEF] dark:bg-zinc-900 hover:bg-[#E4E6EB] dark:hover:bg-zinc-800 flex items-center justify-center text-[#65676B] dark:text-zinc-400 hover:text-[#050505] dark:hover:text-white transition-colors cursor-pointer border border-[#DBDBDB] dark:border-zinc-800"
           >
@@ -124,18 +137,18 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
           {activeTab === 'privacy' ? (
             <div className="space-y-4 py-2 text-[#262626] dark:text-zinc-300">
               <div className="bg-[#F0F2F5] dark:bg-zinc-900/50 border border-[#DBDBDB] dark:border-zinc-800/80 rounded-2xl p-4 space-y-2">
-                <div className="flex items-center gap-2 text-[#0866FF] dark:text-purple-400 font-bold text-sm">
+                <div className="flex items-center gap-2 text-[#075CE5] dark:text-purple-400 font-bold text-sm">
                   <ShieldCheck className="w-4 h-4" />
-                  <span>Secure Pulse Encryption</span>
+                  <span>Who can read your messages</span>
                 </div>
                 <p className="text-xs text-[#65676B] dark:text-zinc-400 leading-relaxed">
-                  All direct messages in VQULTIMATE are securely routed through D14 decentralized node endpoints with end-to-end auditability.
+                  You and the person you write to. A message that one of you reports is also seen by the administrator. Messages are not end-to-end encrypted.
                 </p>
               </div>
               <div className="bg-[#F0F2F5] dark:bg-zinc-900/50 border border-[#DBDBDB] dark:border-zinc-800/80 rounded-2xl p-4 space-y-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#050505] dark:text-zinc-400">Allowed Sender Policy</span>
                 <p className="text-xs text-[#65676B] dark:text-zinc-400 leading-relaxed">
-                  Only verified travelers, guardians, and matched orbit connections can initiate direct chat threads.
+                  Only people you have a confirmed Vibe with can write to you, and nobody you blocked.
                 </p>
               </div>
             </div>
@@ -144,12 +157,14 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
               <div className="flex items-center justify-between pb-2 border-b border-[#E4E6EB] dark:border-zinc-900">
                 <button
                   onClick={() => setSelectedRecipient(null)}
-                  className="flex items-center gap-1.5 text-xs text-[#0866FF] dark:text-purple-400 hover:text-[#075CE5] dark:hover:text-purple-300 font-bold cursor-pointer"
+                  className="flex items-center gap-1.5 text-xs text-[#075CE5] dark:text-purple-400 hover:text-[#075CE5] dark:hover:text-purple-300 font-bold cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Back to Feed</span>
                 </button>
-                <span className="text-xs font-mono text-[#65676B] dark:text-zinc-400">@{selectedRecipient}</span>
+                <span className="ms-auto truncate text-xs font-mono text-[#65676B] dark:text-zinc-400">{nameOf(selectedRecipient)}</span>
+                <SafetyMenu subject={lastReceived ? { type: 'direct_message', id: lastReceived.id } : { type: 'profile', id: selectedRecipient }}
+                  person={{ id: selectedRecipient, label: nameOf(selectedRecipient) }} />
               </div>
 
               <div className="flex-1 space-y-2 overflow-y-auto max-h-[220px] pr-1">
@@ -171,7 +186,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
                         >
                           {m.content}
                         </div>
-                        <span className="text-[9px] text-[#65676B] dark:text-zinc-500 font-mono mt-1 px-1">
+                        <span className="text-xs text-[#65676B] dark:text-zinc-400 font-mono mt-1 px-1">
                           {formatTime(m.created_at)}
                         </span>
                       </div>
@@ -179,15 +194,16 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
                   })}
               </div>
 
+              {sendError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{sendError}</p>}
               <form onSubmit={handleSend} className="flex gap-2 pt-2 border-t border-[#E4E6EB] dark:border-zinc-900">
                 <input
                   type="text"
-                  placeholder="Type a secure message..."
+                  placeholder="Write a message"
                   value={replyContent}
                   onChange={(e) => setReplyContent(e.target.value)}
-                  className="flex-1 bg-[#F0F2F5] dark:bg-zinc-900 border border-[#DBDBDB] dark:border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-zinc-500 outline-none focus:border-[#0866FF] dark:focus:border-purple-500"
+                  className="min-w-0 flex-1 bg-[#F0F2F5] dark:bg-zinc-900 border border-[#DBDBDB] dark:border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-zinc-500 outline-none focus:border-[#0866FF] dark:focus:border-purple-500"
                 />
-                <button
+                <button aria-label="Send"
                   type="submit"
                   disabled={sending || !replyContent.trim()}
                   className="bg-[#0866FF] hover:bg-[#075CE5] dark:bg-purple-600 dark:hover:bg-purple-500 disabled:opacity-50 text-white px-4 rounded-xl text-xs font-bold flex items-center justify-center transition-colors cursor-pointer"
@@ -197,21 +213,21 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
               </form>
             </div>
           ) : loading ? (
-            <div className="py-12 text-center text-xs font-mono text-[#65676B] dark:text-zinc-500 animate-pulse">
-              Loading secure DMs...
+            <div className="py-12 text-center text-xs font-mono text-[#65676B] dark:text-zinc-400 animate-pulse">
+              Loading messages...
             </div>
           ) : messages.length === 0 ? (
             <div className="py-12 text-center space-y-2">
-              <MessageSquare className="w-8 h-8 text-[#65676B] dark:text-zinc-600 mx-auto" />
+              <MessageSquare className="w-8 h-8 text-[#65676B] dark:text-zinc-400 mx-auto" />
               <p className="text-sm font-bold text-[#050505] dark:text-zinc-300">No Direct Messages</p>
-              <p className="text-xs text-[#65676B] dark:text-zinc-500">Conversations from matched guardians and voyagers will appear here.</p>
+              <p className="text-xs text-[#65676B] dark:text-zinc-400">Conversations from matched guardians and voyagers will appear here.</p>
             </div>
           ) : (
             <div className="space-y-2.5">
               {messages.map((msg) => {
                 const partner = msg.sender_id === userId ? msg.recipient_id : msg.sender_id;
-                const displayName = partner.startsWith('shibuya') ? '@SHIBUYA_VOYAGER' : `@${partner.toUpperCase()}`;
-                const initials = partner.slice(0, 2).toUpperCase();
+                const displayName = nameOf(partner);
+                const initials = (names[partner] ?? '?').slice(0, 2).toUpperCase();
 
                 return (
                   <div
@@ -219,7 +235,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
                     onClick={() => setSelectedRecipient(partner)}
                     className="bg-[#F0F2F5] dark:bg-zinc-900/60 hover:bg-[#E4E6EB] dark:hover:bg-zinc-900 border border-[#DBDBDB] dark:border-zinc-900 hover:border-[#0866FF]/40 dark:hover:border-purple-500/30 rounded-2xl p-3.5 flex items-start gap-3.5 transition-all cursor-pointer group"
                   >
-                    <div className="w-10 h-10 rounded-xl bg-[#E7F3FF] dark:bg-purple-950 border border-[#0866FF]/20 dark:border-purple-500/30 flex items-center justify-center text-[#0866FF] dark:text-purple-300 font-mono font-bold text-xs shrink-0 group-hover:scale-105 transition-transform">
+                    <div className="w-10 h-10 rounded-xl bg-[#E7F3FF] dark:bg-purple-950 border border-[#0866FF]/20 dark:border-purple-500/30 flex items-center justify-center text-[#075CE5] dark:text-purple-300 font-mono font-bold text-xs shrink-0 group-hover:scale-105 transition-transform">
                       {initials}
                     </div>
 
@@ -228,7 +244,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
                         <span className="text-[13px] font-bold text-[#050505] dark:text-white font-mono tracking-wide truncate">
                           {displayName}
                         </span>
-                        <span className="text-[10px] font-mono text-[#65676B] dark:text-zinc-500 shrink-0">
+                        <span className="text-xs font-mono text-[#65676B] dark:text-zinc-400 shrink-0">
                           {formatTime(msg.created_at)}
                         </span>
                       </div>
@@ -245,8 +261,8 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
 
         {/* Footer info */}
         <div className="px-6 py-3 border-t border-[#E4E6EB] dark:border-zinc-900 bg-[#FAFAFA] dark:bg-zinc-950 text-center">
-          <span className="text-[10px] font-mono text-[#65676B] dark:text-zinc-600 uppercase tracking-wider">
-            VQULTIMATE Secure Encrypted Node • D14 Messaging
+          <span className="text-xs font-mono text-[#65676B] dark:text-zinc-400 uppercase tracking-wider">
+            Private messages
           </span>
         </div>
       </motion.div>

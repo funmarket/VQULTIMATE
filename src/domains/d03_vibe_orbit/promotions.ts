@@ -56,7 +56,9 @@ export async function fetchActivePromotions(): Promise<Record<string, PlacePromo
   const { data, error } = await supabase
     .from('place_promotions')
     .select('*')
-    .eq('status', 'active');
+    .eq('status', 'active')
+    .order('created_at', { ascending: false })
+    .limit(200);
 
   if (error || !Array.isArray(data)) {
     return {};
@@ -112,7 +114,7 @@ export async function createOrFundPromotion(payload: {
   totalVqFunded: number;
   rewardPerCheckin: number;
 }): Promise<{ success: boolean; promotion?: PlacePromotion; error?: string }> {
-  const { placeId, placeTitle, sponsorUserId, totalVqFunded, rewardPerCheckin } = payload;
+  const { placeId, totalVqFunded, rewardPerCheckin } = payload;
 
   if (totalVqFunded <= 0 || rewardPerCheckin <= 0) {
     return { success: false, error: 'Funded amount and reward per check-in must be greater than zero.' };
@@ -124,8 +126,6 @@ export async function createOrFundPromotion(payload: {
 
   const { data, error } = await supabase.rpc('rpc_fund_place_promotion', {
     p_place_id: placeId,
-    p_place_title: placeTitle,
-    p_sponsor_user_id: sponsorUserId,
     p_vq_amount: totalVqFunded,
     p_reward_per_checkin: rewardPerCheckin
   });
@@ -145,64 +145,10 @@ export async function createOrFundPromotion(payload: {
 }
 
 /**
- * Records a check-in at a place via Supabase.
- */
-export async function recordPlaceCheckin(payload: {
-  placeId: string;
-  placeTitle: string;
-  placeCategory?: string;
-  userId: string;
-}): Promise<{
-  success: boolean;
-  vqEarned: number;
-  newCheckinCount: number;
-  remainingPool?: number;
-  isPromoted: boolean;
-  error?: string;
-}> {
-  const { placeId, placeTitle, placeCategory = 'Spots', userId } = payload;
-
-  recordCheckinHistory(placeId, placeCategory);
-
-  const count = await fetchPlaceCheckinsCount(placeId);
-  const promo = await fetchPromotionForPlace(placeId);
-
-  return {
-    success: true,
-    vqEarned: 0,
-    newCheckinCount: count,
-    remainingPool: promo?.remaining_vq_pool,
-    isPromoted: Boolean(promo)
-  };
-}
-
-/**
  * Returns true in-app checkin count for a place from Supabase place_checkins.
  */
 export async function fetchPlaceCheckinsCount(placeId: string): Promise<number> {
   if (!placeId) return 0;
-  const { count, error } = await supabase
-    .from('place_checkins')
-    .select('*', { count: 'exact', head: true })
-    .eq('place_id', placeId);
-
-  if (error || typeof count !== 'number') {
-    return 0;
-  }
-  return count;
-}
-
-/**
- * Claims a check-in reward for a place.
- */
-export async function claimCheckinReward(
-  placeId: string,
-  userId: string,
-  placeTitle?: string
-) {
-  return recordPlaceCheckin({
-    placeId,
-    placeTitle: placeTitle || 'Spot',
-    userId
-  });
+  const { data, error } = await supabase.rpc('vq_place_stats', { p_place_ids: [placeId] });
+  return error ? 0 : Number(data?.[0]?.checkins ?? 0);
 }

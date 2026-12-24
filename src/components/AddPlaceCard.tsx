@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Plus, MapPin, Camera, Link as LinkIcon, Compass, Search, Sparkles, Check, AlertCircle } from 'lucide-react';
 import { VibeCategory, VibePlace, UserCoordinates } from '../domains/d03_vibe_orbit';
-import { supabase } from '../lib/supabase';
 import { UserProfile } from '../domains/d01_auth';
-import { resolvePlaceLink, readOsmPlaceDetails, searchLicensedPlacePhotos } from '../domains/places/resolver';
-import type { OSMCandidate, OsmRef, LicensedPhoto } from '../domains/places/resolver';
+import { resolvePlaceLink, readOsmPlaceDetails, searchLicensedPlacePhotos, publishPlace, uploadPlacePhoto } from '../domains/places';
+import type { OSMCandidate, OsmRef, LicensedPhoto } from '../domains/places';
+import { askForAccount } from '../domains/d01_auth';
 
 // Match the accepted ZIP's venue-kind classification. Do not guess identity from a map camera.
 function mapToVibeCategory(value: string, title = ''): VibeCategory {
@@ -21,7 +21,6 @@ interface AddPlaceCardProps {
   userCoords: UserCoordinates | null;
   onPlaceAdded: (newPlace: VibePlace) => void;
   onToast: (msg: string) => void;
-  onRequireAuth: () => void;
   draftCoords: { lat: number; lng: number } | null;
   onUpdateDraftCoords: (coords: { lat: number; lng: number } | null) => void;
   onFocusDraftCoords?: (coords: { lat: number; lng: number }) => void;
@@ -33,7 +32,6 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
   userCoords,
   onPlaceAdded,
   onToast,
-  onRequireAuth,
   draftCoords,
   onUpdateDraftCoords,
   onFocusDraftCoords,
@@ -132,26 +130,8 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
     setDbError(null);
 
     try {
-      const fileExt = file.name.split('.').pop() || 'jpg';
-      const fileName = `place_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
-      const filePath = `public/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('place_photos')
-        .upload(filePath, file, { cacheControl: '3600', upsert: false });
-
-      if (uploadError) {
-        setImageUrl('');
-        throw new Error(`Supabase Storage upload rejected: ${uploadError.message}. Photo left optional; you may submit without a photo or retry.`);
-      }
-
-      const { data: publicData } = supabase.storage.from('place_photos').getPublicUrl(filePath);
-      if (publicData?.publicUrl) {
-        setImageUrl(publicData.publicUrl);
-        onToast('Photo successfully uploaded to Supabase Storage!');
-      } else {
-        throw new Error('Could not resolve public URL for uploaded photo.');
-      }
+      setImageUrl(await uploadPlacePhoto(file));
+      onToast('Photo added.');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Photo upload failed.';
       onToast(msg);
@@ -280,7 +260,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
   const handleSavePlace = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      onRequireAuth();
+      askForAccount();
       return;
     }
     if (uploadingImage) {
@@ -319,38 +299,9 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
         phone: phone.trim() || undefined
       };
 
-      // Real Supabase publication with strict server-enforced creator ownership & RLS
-      const { data, error } = await supabase
-        .from('places')
-        .insert([placePayload])
-        .select('*')
-        .single();
-
-      if (error) {
-        console.error('Supabase publication error:', error);
-        setDbError(error.message);
-        onToast(`Publication rejected: ${error.message}`);
-        setSubmitting(false);
-        return;
-      }
-
-      if (!data || !data.id || data.created_by !== user.id) {
-        throw new Error('Server confirmation failed or creator identity mismatch.');
-      }
-
-      // Verified readback verification test query confirming public visibility and refresh survival
-      const { data: verifyData, error: verifyError } = await supabase
-        .from('places')
-        .select('id, name, created_by, lat, lng, image_url')
-        .eq('id', data.id)
-        .single();
-
-      if (verifyError || !verifyData || verifyData.created_by !== user.id) {
-        throw new Error('Database readback verification failed.');
-      }
-
-      onPlaceAdded({ ...data, title: data.name, image_url: data.image_url ?? '' } as VibePlace);
-      onToast(`Successfully published & verified "${data.name}" on community map!`);
+      const published = await publishPlace(placePayload);
+      onPlaceAdded(published);
+      onToast(`"${published.title}" is now on the community map.`);
       setPlaceName('');
       setAddress('');
       setPhone('');
@@ -376,7 +327,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
         className="p-4 sm:p-5 flex items-center justify-between cursor-pointer hover:bg-[#EFEFEF]/50 dark:hover:bg-neutral-800/40 transition"
       >
         <div className="flex items-center space-x-3.5">
-          <div className="w-10 h-10 rounded-2xl bg-[#0866FF]/10 dark:bg-orange-500/15 border border-[#0866FF]/30 dark:border-orange-500/30 flex items-center justify-center text-[#0866FF] dark:text-orange-400">
+          <div className="w-10 h-10 rounded-2xl bg-[#0866FF]/10 dark:bg-orange-500/15 border border-[#0866FF]/30 dark:border-orange-500/30 flex items-center justify-center text-[#075CE5] dark:text-orange-400">
             <Plus className="w-5 h-5" />
           </div>
           <div>
@@ -384,12 +335,12 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
               Add a Place
             </h3>
             <p className="text-xs text-[#65676B] dark:text-neutral-400">
-              Contribute verified local spots with optional photos and Supabase Storage publication.
+              Add a local spot that others should know. A photo is optional.
             </p>
           </div>
         </div>
         <div className="flex items-center space-x-2">
-          <div className="hidden sm:flex items-center space-x-1.5 text-xs font-bold text-[#0866FF] dark:text-teal-400 bg-[#E7F3FF] dark:bg-teal-950/40 border border-[#0866FF]/20 dark:border-teal-500/30 px-3 py-1.5 rounded-xl">
+          <div className="hidden sm:flex items-center space-x-1.5 text-xs font-bold text-[#075CE5] dark:text-teal-400 bg-[#E7F3FF] dark:bg-teal-950/40 border border-[#0866FF]/20 dark:border-teal-500/30 px-3 py-1.5 rounded-xl">
             <span>Off-Grid Pin</span>
             <span>|</span>
             <span>Paste Link</span>
@@ -467,20 +418,20 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
               {lookupNotice && <p role="status" className="text-xs text-[#65676B] dark:text-neutral-300">{lookupNotice}</p>}
               {lookupNeedsName && <p role="status" className="text-xs font-semibold text-amber-700 dark:text-amber-300">This share link hides the venue name. Type its name and city above, then resolve again. The link token is not a venue name.</p>}
               {lookupCandidates.length > 0 && (
-                <div className="space-y-2" aria-label="OpenStreetMap venue candidates">
+                <div className="space-y-2" role="group" aria-label="OpenStreetMap venue candidates">
                   <p className="text-xs font-bold text-[#050505] dark:text-white">Select the correct OSM venue — results are suggestions, not verified matches</p>
                   {lookupCandidates.map(candidate => {
                     const key = `${candidate.osmRef.type}/${candidate.osmRef.id}`;
                     return <div key={key} className="p-3 rounded-xl border border-[#DBDBDB] dark:border-neutral-700 bg-white dark:bg-neutral-950 space-y-1.5">
                       <p className="font-bold text-xs text-[#050505] dark:text-white">{candidate.title}</p>
-                      <p className="text-[11px] text-[#65676B] dark:text-neutral-400">{candidate.kind} · {candidate.address}</p>
-                      {candidate.matchWarning && <p role="alert" className="text-[11px] text-amber-700 dark:text-amber-300">{candidate.matchWarning}</p>}
+                      <p className="text-xs text-[#65676B] dark:text-neutral-400">{candidate.kind} · {candidate.address}</p>
+                      {candidate.matchWarning && <p role="alert" className="text-xs text-amber-700 dark:text-amber-300">{candidate.matchWarning}</p>}
                       <div className="flex gap-2 flex-wrap items-center">
                         <button type="button" disabled={loadingMatch} onClick={() => chooseOsmCandidate(candidate,selectedWarning===key)}
                           className="bg-[#0866FF] dark:bg-orange-600 text-white rounded-lg py-1.5 px-3 font-bold text-xs disabled:opacity-50">
                           {selectedWarning === key ? 'Confirm different venue type' : selectedOsmRef?.type===candidate.osmRef.type && selectedOsmRef?.id===candidate.osmRef.id ? 'Selected' : 'Use this OSM match'}
                         </button>
-                        <a href={candidate.osmUrl} target="_blank" rel="noopener noreferrer" className="underline text-[11px] text-[#0866FF] dark:text-orange-400">Inspect OSM record</a>
+                        <a href={candidate.osmUrl} target="_blank" rel="noopener noreferrer" className="underline text-xs text-[#075CE5] dark:text-orange-400">Inspect OSM record</a>
                       </div>
                     </div>;
                   })}
@@ -488,24 +439,24 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
               )}
               {selectedOsmRef && <div className="space-y-2">
                 <button type="button" disabled={searchingPhotos} onClick={findCommonsPhotos}
-                  className="px-3 py-2 rounded-lg border border-[#DBDBDB] dark:border-neutral-700 text-xs font-bold text-[#0866FF] dark:text-orange-400 disabled:opacity-50">
+                  className="px-3 py-2 rounded-lg border border-[#DBDBDB] dark:border-neutral-700 text-xs font-bold text-[#075CE5] dark:text-orange-400 disabled:opacity-50">
                   {searchingPhotos ? 'Searching licensed photos...' : 'Find licensed Wikimedia Commons photos'}
                 </button>
-                {photoNotice && <p role="status" className="text-[11px] text-[#65676B] dark:text-neutral-300">{photoNotice}</p>}
-                {photoOptions.length > 0 && <div aria-label="Wikimedia Commons photo choices" className="grid grid-cols-2 gap-2">
+                {photoNotice && <p role="status" className="text-xs text-[#65676B] dark:text-neutral-300">{photoNotice}</p>}
+                {photoOptions.length > 0 && <div role="group" aria-label="Wikimedia Commons photo choices" className="grid grid-cols-2 gap-2">
                   {photoOptions.map(photo => <div key={photo.pageUrl} className="p-2 space-y-1 rounded-xl border border-[#DBDBDB] dark:border-neutral-700">
                     <img src={photo.url} alt={photo.title || 'Commons suggestion'} className="w-full h-24 object-contain" loading="lazy" />
-                    <p className="text-[10px] text-[#65676B] dark:text-neutral-300">{photo.credit} — {photo.license}</p>
-                    <a href={photo.pageUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] underline text-[#0866FF] dark:text-orange-400">Check actual image source</a>
+                    <p className="text-xs text-[#65676B] dark:text-neutral-300">{photo.credit} — {photo.license}</p>
+                    <a href={photo.pageUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline text-[#075CE5] dark:text-orange-400">Check actual image source</a>
                     <button type="button" onClick={() => { setMatchedPhoto(photo); setPhotoOptions([]); setPhotoNotice('Selected Commons image as a preview. Confirm it really shows this place.'); }}
-                      className="block text-[11px] font-bold text-[#0866FF] dark:text-orange-400">Preview this image</button>
+                      className="block text-xs font-bold text-[#075CE5] dark:text-orange-400">Preview this image</button>
                   </div>)}
                 </div>}
               </div>}
               {matchedPhoto && <div className="p-3 rounded-xl border border-[#DBDBDB] dark:border-neutral-700 text-xs space-y-1">
                 <img src={matchedPhoto.url} alt="Licensed image linked to the selected OSM object" className="w-full h-28 object-contain rounded-lg" />
                 <p className="text-[#65676B] dark:text-neutral-300">Wikimedia Commons: {matchedPhoto.credit} · {matchedPhoto.license} (preview only; not automatically attached to your publication)</p>
-                <a href={matchedPhoto.pageUrl} target="_blank" rel="noopener noreferrer" className="underline text-[#0866FF] dark:text-orange-400">Image source and attribution</a>
+                <a href={matchedPhoto.pageUrl} target="_blank" rel="noopener noreferrer" className="underline text-[#075CE5] dark:text-orange-400">Image source and attribution</a>
               </div>}
 
               {lookupError && (
@@ -526,7 +477,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
                 onClick={handleUseMyLocation}
                 className="flex-1 py-3 px-4 rounded-2xl bg-white dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 hover:border-[#0866FF] dark:hover:border-orange-500 text-[#050505] dark:text-white font-bold text-xs transition flex items-center justify-center space-x-2 cursor-pointer shadow-xs"
               >
-                <Compass className="w-4 h-4 text-[#0866FF] dark:text-orange-400 animate-spin-slow" />
+                <Compass className="w-4 h-4 text-[#075CE5] dark:text-orange-400 animate-spin-slow" />
                 <span>Use My Location (Fresh GPS Snapshot)</span>
               </button>
             </div>
@@ -555,15 +506,15 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
                   />
                   <div
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-9 h-9 rounded-full bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 flex items-center justify-center text-[#0866FF] dark:text-orange-400 shadow-xs cursor-pointer hover:scale-105 transition"
+                    className="w-9 h-9 rounded-full bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 flex items-center justify-center text-[#075CE5] dark:text-orange-400 shadow-xs cursor-pointer hover:scale-105 transition"
                   >
                     <Camera className="w-4 h-4" />
                   </div>
                   <div>
                     <h5 className="font-bold text-xs text-[#050505] dark:text-white cursor-pointer" onClick={() => fileInputRef.current?.click()}>
-                      {uploadingImage ? 'Uploading to Supabase Storage...' : 'Upload Optional Photo (Optional)'}
+                      {uploadingImage ? 'Uploading…' : 'Add a photo (optional)'}
                     </h5>
-                    <p className="text-[11px] text-[#65676B] dark:text-neutral-400">PNG/JPG up to 5MB. Photo is entirely optional.</p>
+                    <p className="text-xs text-[#65676B] dark:text-neutral-400">PNG/JPG up to 5MB. Photo is entirely optional.</p>
                   </div>
                   <input
                     type="text"
@@ -579,7 +530,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
             {/* Place Name & Category */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
+                <label className="text-xs font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
                   Place Name *
                 </label>
                 <input
@@ -593,7 +544,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
+                <label className="text-xs font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
                   Category
                 </label>
                 <div className="flex items-center space-x-1 overflow-x-auto py-0.5 scrollbar-none">
@@ -617,7 +568,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
 
             {/* Address */}
             <div className="space-y-1">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
+              <label className="text-xs font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
                 Address / Location
               </label>
               <input
@@ -632,7 +583,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
             {/* Latitude & Longitude (Strict Legal Bounds) */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
+                <label className="text-xs font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
                   Latitude (-90 to 90) *
                 </label>
                 <input
@@ -652,7 +603,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
+                <label className="text-xs font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
                   Longitude (-180 to 180) *
                 </label>
                 <input
@@ -675,7 +626,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
 
             {/* Phone */}
             <div className="space-y-1">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
+              <label className="text-xs font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
                 Phone (optional)
               </label>
               <input
@@ -689,7 +640,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
 
             {/* Vibe Note */}
             <div className="space-y-1">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
+              <label className="text-xs font-bold uppercase tracking-wider text-[#65676B] dark:text-neutral-400">
                 Vibe Note / Why Real People Go Here
               </label>
               <textarea
@@ -707,7 +658,7 @@ export const AddPlaceCard: React.FC<AddPlaceCardProps> = ({
               </div>
             )}
 
-            <div className="p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl text-[11px] text-amber-800 dark:text-amber-300 flex items-center space-x-2">
+            <div className="p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl text-xs text-amber-800 dark:text-amber-300 flex items-center space-x-2">
               <span>📍</span>
               <span>Tap the map or drag the amber draft pin to synchronize coordinates bidirectionally. Photo is strictly optional.</span>
             </div>

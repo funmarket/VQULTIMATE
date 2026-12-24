@@ -23,5 +23,5 @@ test('bottom navigation observes the feed scrolling and resets on tab changes', 
   assert.match(nav, /scrollContainerRef\?: React\.RefObject<HTMLElement \| null>/);
   assert.match(nav, /scrollContainerRef\?\.current \?\? window/);
   assert.match(nav, /scrollContainerRef\?\.current\?\.scrollTop \?\? window\.scrollY/);
-  assert.match(nav, /\[activeTab\]/);
+  assert.match(nav, /\[activeTab, scrollContainerRef\]/);
 });

@@ -56,72 +56,18 @@ export async function sendConnectionPull(
   }
 }
 
-export async function acceptConnectionPull(
-  pullId: string,
-  currentUserId: string,
-  senderId: string
-): Promise<PullActionResult> {
-  if (!currentUserId) {
-    return { success: false, error: 'Guests must authenticate before protected social actions.' };
+async function answerPull(pullId: string, accept: boolean): Promise<PullActionResult> {
+  const { error } = await supabase.rpc('rpc_respond_connection_pull', { p_pull_id: pullId, p_accept: accept });
+  if (error) {
+    console.warn('Connection pull answer was not saved:', error.message);
+    return { success: false, error: 'Your answer could not be saved. Please try again.' };
   }
-
-  try {
-    // 1. Update pull status to accepted
-    const { error: updateErr } = await supabase
-      .from('connection_pulls')
-      .update({ status: 'accepted' })
-      .eq('id', pullId)
-      .eq('recipient_id', currentUserId);
-
-    if (updateErr) {
-      console.warn('Supabase accept pull update error:', updateErr);
-    }
-
-    // 2. Establish Confirmed Vibe record (unlocks D14 DMs)
-    const { error: vibeErr } = await supabase
-      .from('confirmed_vibes')
-      .insert([
-        {
-          user_1_id: senderId,
-          user_2_id: currentUserId,
-          vibe_score: 95,
-          unlocked_at: new Date().toISOString()
-        }
-      ]);
-
-    if (vibeErr) {
-      console.warn('Supabase confirmed_vibes insertion error:', vibeErr);
-    }
-
-    return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Failed to accept connection pull' };
-  }
+  return { success: true };
 }
 
-export async function passConnectionPull(
-  pullId: string,
-  currentUserId: string
-): Promise<PullActionResult> {
-  if (!currentUserId) {
-    return { success: false, error: 'Guests must authenticate before protected social actions.' };
-  }
-
-  try {
-    const { error } = await supabase
-      .from('connection_pulls')
-      .update({ status: 'passed' })
-      .eq('id', pullId)
-      .eq('recipient_id', currentUserId);
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
-    return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Failed to pass connection pull' };
-  }
-}
+/** Accepting also creates the Confirmed Vibe that unlocks direct messages, in one server step. */
+export const acceptConnectionPull = (pullId: string) => answerPull(pullId, true);
+export const passConnectionPull = (pullId: string) => answerPull(pullId, false);
 
 export async function fetchPendingPulls(userId: string): Promise<ConnectionPull[]> {
   if (!userId) return [];
@@ -131,7 +77,8 @@ export async function fetchPendingPulls(userId: string): Promise<ConnectionPull[
       .select('*')
       .eq('recipient_id', userId)
       .eq('status', 'pending')
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(50);
 
     if (error || !data) return [];
     return data as ConnectionPull[];
@@ -147,7 +94,8 @@ export async function fetchConfirmedVibes(userId: string): Promise<ConfirmedVibe
       .from('confirmed_vibes')
       .select('*')
       .or(`user_1_id.eq.${userId},user_2_id.eq.${userId}`)
-      .order('unlocked_at', { ascending: false });
+      .order('unlocked_at', { ascending: false })
+      .limit(200);
 
     if (error || !data) return [];
     return data as ConfirmedVibe[];

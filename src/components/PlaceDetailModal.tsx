@@ -4,36 +4,34 @@ import {
   CheckCircle2, Lock, Coffee, Utensils, Compass, Landmark,
   Moon, Star, ExternalLink, Calendar, Sparkles, Rocket, Camera
 } from 'lucide-react';
-import { VibePlace } from '../domains/d03_vibe_orbit/types';
+import { VibePlace } from '../domains/d03_vibe_orbit';
 import { useUser } from '../contexts/UserContext';
-import { computeAiVibeMatch } from '../domains/d03_vibe_orbit/matchEngine';
+import { computeAiVibeMatch } from '../domains/d03_vibe_orbit';
 import {
   fetchPromotionForPlace,
   getActivePlacePromotion,
   fetchPlaceCheckinsCount,
-  claimCheckinReward,
   PlacePromotion
-} from '../domains/d03_vibe_orbit/promotions';
+} from '../domains/d03_vibe_orbit';
 import {
   fetchPlaceValidations,
   PlaceValidationSummary
-} from '../domains/d03_vibe_orbit/validations';
+} from '../domains/d03_vibe_orbit';
 import {
   fetchMeetupsByPlaceId,
   toggleMeetupRsvp,
   subscribeToMeetupUpdates
-} from '../domains/d12_meetups/api';
-import { PlaceMeetup } from '../domains/d12_meetups/types';
+} from '../domains/d12_meetups';
+import { PlaceMeetup } from '../domains/d12_meetups';
 import { PromoteBusinessModal } from './PromoteBusinessModal';
 import { VibeValidateModal } from './VibeValidateModal';
 import { CreateMeetupModal } from './CreateMeetupModal';
+import { askForAccount } from '../domains/d01_auth';
 
 export interface PlaceDetailModalProps {
   place: VibePlace;
   onClose: () => void;
-  onCheckIn: (place: VibePlace) => void;
   onViewMap?: (place: VibePlace) => void;
-  onRequireAuth?: () => void;
 }
 
 type ActiveTab = 'info' | 'mayor' | 'meetups';
@@ -53,9 +51,7 @@ function getCategoryIcon(category: string) {
 export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
   place,
   onClose,
-  onCheckIn,
-  onViewMap,
-  onRequireAuth
+  onViewMap
 }) => {
   const { user } = useUser();
   const [activeTab, setActiveTab] = useState<ActiveTab>('info');
@@ -80,7 +76,6 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
   const [validationSummary, setValidationSummary] = useState<PlaceValidationSummary>({
     averageConfidence: null,
     count: 0,
-    validations: [],
     baselineConfidence: Math.round((place.rating ?? 4.0) * 20)
   });
   const [placeMeetups, setPlaceMeetups] = useState<PlaceMeetup[]>([]);
@@ -126,7 +121,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
   }, [place.id, place.rating]);
 
   // Derived metrics
-  const rating = place.rating ?? 4.6;
+  const rating = place.rating;
 
   // Strict Mutual Exclusivity: Only true if a user has funded a real VQ reward pool
   const activePromotion = getActivePlacePromotion(place.id) || promotion;
@@ -139,7 +134,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
     remainingPool >= rewardPerCheckin
   );
 
-  const displayCheckins = realCheckinsCount + (isCheckedIn ? 1 : 0);
+  const displayCheckins = realCheckinsCount;
   const vibeConfidence = validationSummary.averageConfidence;
   const confirmationsCount = validationSummary.count;
 
@@ -154,7 +149,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
       ? `${place.distance_km} km`
       : place.distance_meters !== undefined
       ? `${(place.distance_meters / 1000).toFixed(2)} km`
-      : '0.38 km';
+      : 'Unknown distance';
 
   // AI Vibe Match dynamic computation
   const matchResult = computeAiVibeMatch(place, user);
@@ -171,41 +166,15 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
   const handlePromoteClick = () => {
     if (!user) {
       pendingOpenPromoteRef.current = true;
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
     setShowPromoteModal(true);
   };
 
-  const handleCheckInClick = async () => {
-    if (!isCheckedIn) {
-      if (!user) {
-        if (onRequireAuth) onRequireAuth();
-        return;
-      }
-
-      setIsCheckedIn(true);
-      setRealCheckinsCount(prev => prev + 1);
-
-      // Claim reward if place is promoted
-      if (user.id && rewardPerCheckin) {
-        await claimCheckinReward(place.id, user.id, place.title);
-        if (promotion) {
-          const newPool = Math.max(0, promotion.remaining_vq_pool - rewardPerCheckin);
-          setPromotion({
-            ...promotion,
-            remaining_vq_pool: newPool,
-            status: newPool >= rewardPerCheckin ? 'active' : 'depleted'
-          });
-        }
-      }
-      onCheckIn(place);
-    }
-  };
-
   const handleVibeValidateClick = () => {
     if (!user) {
-      if (onRequireAuth) onRequireAuth();
+      askForAccount();
       return;
     }
     setShowValidateModal(true);
@@ -234,6 +203,9 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
       averageConfidence: newAvg,
       count: newCount
     }));
+    setIsCheckedIn(true);
+    void fetchPlaceCheckinsCount(place.id).then(setRealCheckinsCount);
+    void fetchPromotionForPlace(place.id).then(setPromotion);
   };
 
   const handleMeetupCreated = (newMeetup: PlaceMeetup) => {
@@ -294,7 +266,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                   <span className="w-6 h-6 rounded-full bg-[#EFEFEF] dark:bg-neutral-800/80 flex items-center justify-center text-sm shadow-inner">
                     {getCategoryIcon(place.category)}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-md bg-[#E7F3FF] dark:bg-[#13233c] text-[#0866FF] dark:text-[#60a5fa] border border-[#0866FF]/20 dark:border-[#2563eb]/40 font-extrabold text-[11px] tracking-wider uppercase">
+                  <span className="px-2.5 py-0.5 rounded-md bg-[#E7F3FF] dark:bg-[#13233c] text-[#075CE5] dark:text-[#60a5fa] border border-[#0866FF]/20 dark:border-[#2563eb]/40 font-extrabold text-xs tracking-wider uppercase">
                     LEGENDARY SPOT
                   </span>
                 </div>
@@ -357,15 +329,15 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                   {/* Rating row: ⭐ 4.6 Out of 5.0 (31 reviews) */}
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-amber-500 dark:text-amber-400 text-base">⭐</span>
-                    <span className="text-amber-600 dark:text-amber-400 font-black text-base">
-                      {rating.toFixed(1)} Out of 5.0
+                    <span className="text-amber-700 dark:text-amber-400 font-black text-base">
+                      {typeof rating === 'number' ? `${rating.toFixed(1)} Out of 5.0` : 'Not rated yet'}
                     </span>
                     <span className="text-[#65676B] dark:text-neutral-400 text-xs font-medium ml-1">
                       ({place.reviews_count !== undefined ? `${place.reviews_count} reviews` : `${displayCheckins} check-ins`})
                     </span>
                     {typeof place.open_now === 'boolean' && (
                       <span
-                        className={`ml-auto text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                        className={`ml-auto text-xs font-bold px-2.5 py-0.5 rounded-full ${
                           place.open_now
                             ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30'
                             : 'bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30'
@@ -378,9 +350,9 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
 
                   {/* Vibe Confidence row: 🛡️ Vibe Confidence: Unrated (0 confirmations) or X% (Y confirmations) */}
                   <div className="flex items-center gap-2 text-xs sm:text-sm">
-                    <span className="text-[#0866FF] dark:text-blue-400">🛡️</span>
+                    <span className="text-[#075CE5] dark:text-blue-400">🛡️</span>
                     <span className="text-[#050505] dark:text-white font-semibold">Vibe Confidence:</span>
-                    <span className="text-emerald-600 dark:text-[#00e5a3] font-mono font-bold">
+                    <span className="text-emerald-700 dark:text-[#00e5a3] font-mono font-bold">
                       {confirmationsCount === 0 || vibeConfidence === null
                         ? 'Unrated (0 confirmations)'
                         : `${vibeConfidence}% (${confirmationsCount} confirmation${confirmationsCount === 1 ? '' : 's'})`}
@@ -404,7 +376,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                   <div className="rounded-2xl bg-[#F0F2F5] dark:bg-[#111726]/90 border border-[#E4E6EB] dark:border-neutral-800/90 p-4 space-y-3 shadow-inner">
                     {/* Card Header */}
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 text-fuchsia-600 dark:text-fuchsia-400 font-black text-xs tracking-wider uppercase">
+                      <div className="flex items-center gap-1.5 text-fuchsia-700 dark:text-fuchsia-400 font-black text-xs tracking-wider uppercase">
                         <Sparkles className="w-3.5 h-3.5" />
                         <span>AI VIBE MATCH SCORE</span>
                       </div>
@@ -423,7 +395,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
 
                     {/* Match Relevance Breakdown */}
                     <div className="space-y-1.5 pt-1">
-                      <div className="text-[10px] font-bold text-[#65676B] dark:text-neutral-400 tracking-wider uppercase">
+                      <div className="text-xs font-bold text-[#65676B] dark:text-neutral-400 tracking-wider uppercase">
                         MATCH RELEVANCE BREAKDOWN:
                       </div>
                       {breakdown.map((row, idx) => (
@@ -438,7 +410,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                     </div>
 
                     {/* Italic Engine Disclaimer */}
-                    <p className="text-[11px] text-[#65676B] dark:text-neutral-400 italic leading-snug pt-1">
+                    <p className="text-xs text-[#65676B] dark:text-neutral-400 italic leading-snug pt-1">
                       Based on interests, active community circles, recent check-ins, and local lifestyle sync. Offline-resilient engine active.
                     </p>
                   </div>
@@ -450,7 +422,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                       <div className="space-y-1.5">
                         <button
                           type="button"
-                          onClick={handleCheckInClick}
+                          onClick={handleVibeValidateClick}
                           disabled={isCheckedIn}
                           className={`w-full py-3.5 px-4 rounded-full font-black text-sm text-center transition cursor-pointer active:scale-98 shadow-sm flex items-center justify-center gap-2 ${
                             isCheckedIn
@@ -460,20 +432,20 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                         >
                           {isCheckedIn ? (
                             <>
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-300" />
+                              <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                               <span>✅ Checked In & Vibe Validated</span>
                             </>
                           ) : (
                             <>
                               <Camera className="w-4 h-4" />
-                              <span>📸 Check-in with LiveCheck Receipt (+500 VQ)</span>
+                              <span>📸 Check-in with LiveCheck Receipt (+{rewardPerCheckin} VQ)</span>
                             </>
                           )}
                         </button>
 
-                        <div className="flex items-center justify-between px-2 text-[11px] text-amber-700 dark:text-amber-400/90 font-medium">
+                        <div className="flex items-center justify-between px-2 text-xs text-amber-700 dark:text-amber-400/90 font-medium">
                           <span className="flex items-center gap-1">
-                            <Rocket className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                            <Rocket className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                             <span>Sponsored Pool: <strong>{remainingPool} VQ</strong> left</span>
                           </span>
                           <span>+{rewardPerCheckin} VQ / check-in</span>
@@ -497,7 +469,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                         disabled
                         className="w-full py-3 px-4 rounded-full border border-emerald-300 dark:border-emerald-500/60 bg-emerald-50 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-bold text-xs text-center flex items-center justify-center gap-2 cursor-default shadow-sm"
                       >
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-300" />
+                        <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
                         <span>✅ Checked In & Vibe Validated</span>
                       </button>
                     ) : (place.distance_meters !== undefined && place.distance_meters <= 33) ? (
@@ -513,15 +485,15 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          if (onRequireAuth && !user) {
-                            onRequireAuth();
+                          if (!user) {
+                            askForAccount();
                           } else {
                             handleVibeValidateClick();
                           }
                         }}
                         className="w-full py-3 px-4 rounded-full border border-[#DBDBDB] dark:border-neutral-800 bg-[#EFEFEF] dark:bg-neutral-900/50 hover:bg-[#E4E6EB] dark:hover:bg-neutral-900 text-[#65676B] dark:text-neutral-400 font-semibold text-xs text-center transition flex items-center justify-center gap-2 cursor-pointer"
                       >
-                        <Lock className="w-3.5 h-3.5 text-[#65676B] dark:text-neutral-500" />
+                        <Lock className="w-3.5 h-3.5 text-[#65676B] dark:text-neutral-400" />
                         <span>Check-in & Vibe Validate (Locked — {place.distance_meters ?? 380}m away, must be within 33m)</span>
                       </button>
                     )}
@@ -530,7 +502,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                     <button
                       type="button"
                       onClick={handleViewMapClick}
-                      className="w-full py-3 px-4 rounded-full border border-[#0866FF]/25 dark:border-blue-600/40 bg-[#E7F3FF] dark:bg-blue-950/30 hover:bg-[#DCEBFF] dark:hover:bg-blue-900/40 text-[#0866FF] dark:text-blue-400 font-bold text-sm text-center transition cursor-pointer flex items-center justify-center gap-2 active:scale-98"
+                      className="w-full py-3 px-4 rounded-full border border-[#0866FF]/25 dark:border-blue-600/40 bg-[#E7F3FF] dark:bg-blue-950/30 hover:bg-[#DCEBFF] dark:hover:bg-blue-900/40 text-[#075CE5] dark:text-blue-400 font-bold text-sm text-center transition cursor-pointer flex items-center justify-center gap-2 active:scale-98"
                     >
                       <Navigation className="w-4 h-4" />
                       <span>View Map & Directions</span>
@@ -557,7 +529,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                         👑
                       </div>
                       <div>
-                        <div className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400 font-bold">
+                        <div className="text-xs uppercase tracking-wider text-amber-700 dark:text-amber-400 font-bold">
                           District Sentinel / Mayor
                         </div>
                         <div className="text-base font-black text-[#050505] dark:text-white">
@@ -579,14 +551,14 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                         <span className="text-xl">☕</span>
                         <div>
                           <div className="text-xs font-bold text-[#050505] dark:text-white">Caffeine Pioneer</div>
-                          <div className="text-[10px] text-[#65676B] dark:text-neutral-400">3 check-ins required</div>
+                          <div className="text-xs text-[#65676B] dark:text-neutral-400">3 check-ins required</div>
                         </div>
                       </div>
                       <div className="rounded-xl bg-[#FAFAFA] dark:bg-neutral-900/60 border border-[#E4E6EB] dark:border-neutral-800/80 p-3 flex items-center gap-2.5">
                         <span className="text-xl">🛡️</span>
                         <div>
                           <div className="text-xs font-bold text-[#050505] dark:text-white">Vibe Validator</div>
-                          <div className="text-[10px] text-[#65676B] dark:text-neutral-400">Verify spot hours</div>
+                          <div className="text-xs text-[#65676B] dark:text-neutral-400">Verify spot hours</div>
                         </div>
                       </div>
                     </div>
@@ -612,7 +584,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowCreateMeetupModal(true)}
-                      className="text-xs font-bold text-[#0866FF] dark:text-blue-400 hover:text-[#075CE5] dark:hover:text-blue-300 transition flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-bold text-[#075CE5] dark:text-blue-400 hover:text-[#075CE5] dark:hover:text-blue-300 transition flex items-center gap-1 cursor-pointer"
                     >
                       + Host Meetup
                     </button>
@@ -620,7 +592,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
 
                   {placeMeetups.length === 0 ? (
                     <div className="rounded-2xl bg-[#FAFAFA] dark:bg-neutral-900/60 border border-[#E4E6EB] dark:border-neutral-800/80 p-6 text-center space-y-3">
-                      <Users className="w-8 h-8 text-[#65676B] dark:text-neutral-500 mx-auto" />
+                      <Users className="w-8 h-8 text-[#65676B] dark:text-neutral-400 mx-auto" />
                       <h4 className="font-bold text-sm text-[#050505] dark:text-white">No active meetups scheduled</h4>
                       <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
                         Be the first to rally the squad at {place.title}! Host an open hangout, casual study session, or coffee crawl.
@@ -648,7 +620,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                               <div>
                                 <div className="flex items-center gap-1.5">
                                   {m.is_live_checkin && (
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-black uppercase bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
+                                    <span className="px-1.5 py-0.5 rounded text-xs font-black uppercase bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
                                       LIVE NOW
                                     </span>
                                   )}
@@ -669,7 +641,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                             )}
 
                             <div className="flex items-center justify-between pt-1">
-                              <span className="text-[11px] text-[#65676B] dark:text-neutral-500">
+                              <span className="text-xs text-[#65676B] dark:text-neutral-400">
                                 {isHost ? 'You are host' : isAttending ? 'You are attending' : 'Open to everyone'}
                               </span>
                               {!isHost && (
@@ -714,7 +686,6 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
           place={place}
           user={user}
           onSuccess={(promo: any) => setPromotion(promo)}
-          onRequireAuth={onRequireAuth}
         />
       )}
 
@@ -724,7 +695,6 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
           onClose={() => setShowValidateModal(false)}
           place={place}
           onValidated={handleValidationSuccess}
-          onRequireAuth={onRequireAuth}
         />
       )}
 
