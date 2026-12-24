@@ -240,7 +240,7 @@ Not tested: a real maps.app.goo.gl link that works. A share link without a city 
 
 Lesson: stubbed answers cannot show what real error pages look like. Try one dead link as well as good ones.
 
-Still large: ), GuardianDetailModal, HomeTab, ProfileModal, ProfileForm, CurateTrailModal, ExploreTab.
+Still large: GuardianDetailModal, HomeTab, ProfileModal, ProfileForm, CurateTrailModal, ExploreTab.
 
 ## Place details split into parts
 
