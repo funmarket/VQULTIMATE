@@ -4,7 +4,7 @@ import {
   X, Clock, Route, GitFork, Download, Heart, Footprints, Car, Bus, Map,
   ChevronDown, ChevronRight, CheckCircle2, Sparkles, MapPin, Compass
 } from 'lucide-react';
-import { CommunityTrail, TrailStop, buildTrailRoutePlan, TrailTravelMode, TrailRouteSegment } from '../domains/d07_trails';
+import { CommunityTrail, TrailStop, buildTrailRoutePlan, TrailTravelMode, TrailRouteSegment } from '../domains/d06_trails';
 
 interface TrailDetailModalProps {
   trail: CommunityTrail;

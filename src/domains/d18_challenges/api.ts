@@ -2,7 +2,7 @@ import { supabase } from '../../lib/supabase';
 import { spreadOut } from '../../lib/requests';
 import { VibeFlashEvent, CreateVibeFlashInput, VibeFlashCategory } from './types';
 import { columnsFor, getAppIdMapper } from '../d01_auth';
-import { fetchAllMeetups, toggleMeetupRsvp } from '../d12_meetups';
+import { fetchAllMeetups, toggleMeetupRsvp } from '../d10_activities';
 
 function mapRowToVibeFlash(row: any, appId: (authId: string) => string): VibeFlashEvent {
   const photo = row.photo_url || undefined;

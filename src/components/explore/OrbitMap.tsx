@@ -10,7 +10,7 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { FeatureCollection, Point } from 'geojson';
-import type { MapBounds, VibePlace } from '../../domains/d03_vibe_orbit';
+import type { MapBounds, VibePlace } from '../../domains/d05_places';
 import { clusterOrb, draftPin, placePin, setPinSelected, userBeacon } from './orbitElements';
 
 setWorkerUrl(workerUrl);

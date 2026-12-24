@@ -1,4 +1,4 @@
-import { VibePlace } from '../d03_vibe_orbit';
+import { VibePlace } from '../d05_places';
 
 export type VibePulseCardType = 'city' | 'place' | 'promotional_ad';
 

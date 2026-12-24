@@ -2,12 +2,12 @@ import { Avatar } from './Avatar';
 import React, { useState, useEffect } from 'react';
 import { SafetyMenu } from './safety/SafetySheet';
 import { X, Award, Shield, MapPin, Check, AlertCircle, Send, Users } from 'lucide-react';
-import { UserProfile } from '../domains/d02_users';
+import { UserProfile } from '../domains/d02_profiles';
 import { followUser, unfollowUser, checkIsFollowing } from '../domains/d03_social_graph';
 import { sendConnectionPull } from '../domains/d17_matching';
-import { executeVqTransfer } from '../domains/d06_purse';
-import { fetchMeetupsByUser } from '../domains/d12_meetups';
-import { PlaceMeetup } from '../domains/d12_meetups';
+import { executeVqTransfer } from '../domains/d20_vq_ledger';
+import { fetchMeetupsByUser } from '../domains/d10_activities';
+import { PlaceMeetup } from '../domains/d10_activities';
 import { MeetupCard } from './MeetupCard';
 import { askForAccount } from '../domains/d01_auth';
 

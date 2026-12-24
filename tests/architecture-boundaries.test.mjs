@@ -11,10 +11,10 @@ const domainOf = path => path.match(/^src\/domains\/([^/]+)\//)?.[1] ?? null;
 
 // Reads across a boundary that exist today: "table reader".
 const ALLOWED_READS = new Set([
-  'profiles d01_auth', 'profiles d06_purse', 'profiles d07_guardians', 'profiles d07_trails',
-  'vibe_trails d08_tours', 'vq_admin_assignments d07_trails',
+  'profiles d01_auth', 'profiles d20_vq_ledger', 'profiles d07_guardians', 'profiles d06_trails',
+  'vibe_trails d08_tours', 'vq_admin_assignments d06_trails',
 ]);
-const PRIMARY_READER = { profiles: 'd02_users', vibe_trails: 'd07_trails', vq_admin_assignments: 'd01_auth' };
+const PRIMARY_READER = { profiles: 'd02_profiles', vibe_trails: 'd06_trails', vq_admin_assignments: 'd01_auth' };
 // Shared upload bucket; each domain has its own folder inside it.
 const SHARED_BUCKETS = new Set(['media', 'vibe-media']);
 // Live subscriptions still opened inside components.
@@ -24,7 +24,7 @@ test('a domain is used only through its index.ts', () => {
   const broken = [];
   for (const { path, source } of files) {
     for (const [, target] of source.matchAll(/from '([^']+)'/g)) {
-      const inside = target.match(/(?:domains\/|^\.\.\/)((?:d\d+_\w+)|places)\/\w+/)?.[1];
+      const inside = target.match(/(?:domains\/|^\.\.\/)(d\d+_\w+)\/\w+/)?.[1];
       if (inside && inside !== domainOf(path)) broken.push(`${path} -> ${target}`);
     }
   }
@@ -70,4 +70,12 @@ test('lists read from the server are bounded', () => {
     }
   }
   assert.deepEqual(broken, []);
+});
+
+test('every domain folder carries the number the plan gives it', () => {
+  // structure.md D01-D28. "ops" is app plumbing, not a business domain.
+  const PLAN = ['d01_auth', 'd02_profiles', 'd03_social_graph', 'd04_geo_presence', 'd05_places', 'd06_trails', 'd07_guardians',
+    'd08_tours', 'd10_activities', 'd11_events', 'd12_social', 'd14_messaging', 'd15_drift', 'd17_matching', 'd18_challenges',
+    'd19_reviews', 'd20_vq_ledger', 'd21_safety', 'd22_handshake', 'd23_notifications', 'ops'];
+  assert.deepEqual([...new Set(files.map(file => domainOf(file.path)).filter(Boolean))].sort(), PLAN);
 });

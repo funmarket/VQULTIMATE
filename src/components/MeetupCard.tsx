@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Avatar } from './Avatar';
 import { SafetyMenu } from './safety/SafetySheet';
 import { Users, MapPin, Calendar, Radio, Check, UserPlus } from 'lucide-react';
-import { PlaceMeetup } from '../domains/d12_meetups';
-import { toggleMeetupRsvp } from '../domains/d12_meetups';
+import { PlaceMeetup } from '../domains/d10_activities';
+import { toggleMeetupRsvp } from '../domains/d10_activities';
 import { UserProfile } from '../domains/d01_auth';
 import { askForAccount } from '../domains/d01_auth';
 

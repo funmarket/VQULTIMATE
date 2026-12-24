@@ -18,6 +18,6 @@ test('a person without a photo is never shown with a stock photo of someone else
 test('buttons that show only an icon have a name', () => {
   const unnamed = screens.flatMap(([path, source]) =>
     [...source.matchAll(/<button\b((?:(?!<button|<\/button>)[\s\S])*?[^=])>\s*<\w+\b[^<>]*\/>\s*<\/button>/g)]
-      .filter(([, attributes]) => !/aria-label|title=/.test(attributes)).map(() => path));
+      .filter(([, attributes]) => !/aria-label|title=|>\{t\(/.test(attributes)).map(() => path));
   assert.deepEqual(unnamed, []);
 });

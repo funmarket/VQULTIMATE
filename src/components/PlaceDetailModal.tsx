@@ -4,25 +4,25 @@ import {
   CheckCircle2, Lock, Coffee, Utensils, Compass, Landmark,
   Moon, Star, ExternalLink, Calendar, Sparkles, Rocket, Camera
 } from 'lucide-react';
-import { VibePlace } from '../domains/d03_vibe_orbit';
+import { VibePlace } from '../domains/d05_places';
 import { useUser } from '../contexts/UserContext';
-import { computeAiVibeMatch } from '../domains/d03_vibe_orbit';
+import { computeAiVibeMatch } from '../domains/d05_places';
 import {
   fetchPromotionForPlace,
   getActivePlacePromotion,
   fetchPlaceCheckinsCount,
   PlacePromotion
-} from '../domains/d03_vibe_orbit';
+} from '../domains/d05_places';
 import {
   fetchPlaceValidations,
   PlaceValidationSummary
-} from '../domains/d03_vibe_orbit';
+} from '../domains/d05_places';
 import {
   fetchMeetupsByPlaceId,
   toggleMeetupRsvp,
   subscribeToMeetupUpdates
-} from '../domains/d12_meetups';
-import { PlaceMeetup } from '../domains/d12_meetups';
+} from '../domains/d10_activities';
+import { PlaceMeetup } from '../domains/d10_activities';
 import { PromoteBusinessModal } from './PromoteBusinessModal';
 import { VibeValidateModal } from './VibeValidateModal';
 import { CreateMeetupModal } from './CreateMeetupModal';

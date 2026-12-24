@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KARMA_PER_VISIT, KarmaError, sendKarma } from '../../domains/d03_vibe_orbit';
+import { KARMA_PER_VISIT, KarmaError, sendKarma } from '../../domains/d05_places';
 
 const SETTING = 'vq_karma_pass_on';
 export const passOnAllowed = () => localStorage.getItem(SETTING) !== 'off';

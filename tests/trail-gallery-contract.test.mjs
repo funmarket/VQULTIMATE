@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const studio = read('src/components/CurateTrailModal.tsx');
-const api = read('src/domains/d07_trails/api.ts');
-const gallery = read('src/domains/d07_trails/gallery.ts');
+const api = read('src/domains/d06_trails/api.ts');
+const gallery = read('src/domains/d06_trails/gallery.ts');
 const detail = read('src/components/TrailDetailModal.tsx');
 const sql = read('supabase/migrations/20261106160000_trail_media_gallery.sql');
 

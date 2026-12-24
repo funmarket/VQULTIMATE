@@ -1,7 +1,7 @@
 import { Avatar } from '../Avatar';
 import React from 'react';
 import { Check, Users } from 'lucide-react';
-import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_users';
+import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_profiles';
 import { fetchConfirmedVibes, acceptConnectionPull, passConnectionPull, ConnectionPull, ConfirmedVibe } from '../../domains/d17_matching';
 
 interface PullsPanelProps {

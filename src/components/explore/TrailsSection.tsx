@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { Avatar } from '../Avatar';
 import { Compass, Clock, Award, ChevronLeft, ChevronRight, Plus, Heart, Handshake } from 'lucide-react';
-import { CommunityTrail } from '../../domains/d07_trails';
+import { CommunityTrail } from '../../domains/d06_trails';
 
 interface TrailsSectionProps {
   setTrailSubTab: React.Dispatch<React.SetStateAction<'trails' | 'tours'>>;

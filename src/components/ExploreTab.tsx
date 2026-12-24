@@ -5,11 +5,10 @@ import {
   fetchNearbyPlaces,
   fetchPlacesInView,
   MapBounds,
-  getDeviceLocation,
   VibePlace,
   VibeCategory,
   recordCategoryClick
-} from '../domains/d03_vibe_orbit';
+} from '../domains/d05_places';
 import {
   fetchCulturalTrails,
   fetchVibeGuardians,
@@ -18,8 +17,9 @@ import {
   CulturalTrail,
   VibeGuardian,
   TrailWaypoint
-} from '../domains/d07_trails';
+} from '../domains/d06_trails';
 import { UserProfile } from '../domains/d01_auth';
+import { getDeviceLocation } from '../domains/d04_geo_presence';
 import { supabase } from '../lib/supabase';
 import { TrailDetailModal } from './TrailDetailModal';
 import { GuardianDetailModal } from './GuardianDetailModal';
@@ -377,7 +377,6 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       {/* Add a Place Component */}
       <AddPlaceCard
         user={user ?? null}
-        userCoords={locationState.coords}
         onPlaceAdded={(newPlace) => {
           setPlaces(prev => [newPlace, ...prev]);
           setMapPlaces(prev => [newPlace, ...prev]);

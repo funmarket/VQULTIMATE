@@ -1,6 +1,6 @@
 /** D05 commands that create places. Nothing else in the app writes the places table. */
 import { supabase } from '@/lib/supabase';
-import type { VibePlace } from '../d03_vibe_orbit';
+import type { VibePlace } from './types';
 
 const PHOTO_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
@@ -29,9 +29,12 @@ export interface NewPlace {
   opening_hours?: string;
 }
 
+// Not every column: the table fills ratings and counts with sample numbers nobody gave.
+const SHOWN = 'id, name, category, description, address, phone, lat, lng, image_url, created_by';
+
 /** Saves the place, then reads it back so success is only reported for a row everyone can see. */
 export async function publishPlace(place: NewPlace): Promise<VibePlace> {
-  const { data, error } = await supabase.from('places').insert([place]).select('*').single();
+  const { data, error } = await supabase.from('places').insert([place]).select(SHOWN).single();
   if (error) throw new Error(`Publication rejected: ${error.message}`);
   if (!data || !data.id || data.created_by !== place.created_by) {
     throw new Error('Server confirmation failed or creator identity mismatch.');
@@ -44,5 +47,5 @@ export async function publishPlace(place: NewPlace): Promise<VibePlace> {
   if (readError || !saved || saved.created_by !== place.created_by) {
     throw new Error('Database readback verification failed.');
   }
-  return { ...data, title: data.name, image_url: data.image_url ?? '' } as VibePlace;
+  return { ...data, title: data.name, image_url: data.image_url ?? '', opening_hours: place.opening_hours ?? null, pulse_intensity: 0 } as VibePlace;
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const events = readFileSync(new URL('../src/domains/d11_events/api.ts', import.meta.url), 'utf8');
-const purse = readFileSync(new URL('../src/domains/d06_purse/api.ts', import.meta.url), 'utf8');
+const purse = readFileSync(new URL('../src/domains/d20_vq_ledger/api.ts', import.meta.url), 'utf8');
 const purseTab = readFileSync(new URL('../src/components/PurseTab.tsx', import.meta.url), 'utf8');
 
 test('D11 does not call missing Flash Event endpoints or fabricate live events', () => {

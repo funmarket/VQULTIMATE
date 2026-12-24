@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { acquireHighAccuracyPosition, calculateDistanceMeters } from '../d04_geo_presence';
 
 /**
  * Strict 33-meter radius required for physical check-in and Vibe Validation
@@ -36,47 +37,6 @@ export interface UserExplorationStatus {
   placeCheckinCounts: Record<string, number>;
 }
 
-/**
- * Compute exact Haversine distance in meters between two WGS84 coordinates
- */
-export function calculateHaversineMeters(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number
-): number {
-  const R = 6371000;
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
-    Math.sin(dLng / 2) * Math.sin(dLng / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(R * c);
-}
-
-export const calculateDistanceMeters = calculateHaversineMeters;
-
-export function acquireHighAccuracyPosition(timeoutMs = 8000): Promise<GeolocationPosition> {
-  return new Promise((resolve, reject) => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      reject(new Error('Geolocation API is not supported on this device.'));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => resolve(pos),
-      (err) => reject(err),
-      {
-        enableHighAccuracy: true,
-        timeout: timeoutMs,
-        maximumAge: 10000,
-      }
-    );
-  });
-}
-
 export async function checkPlaceProximity(
   arg1: number,
   arg2: number,
@@ -85,7 +45,7 @@ export async function checkPlaceProximity(
   arg5 = 10
 ): Promise<PresenceCheckResult> {
   if (typeof arg3 === 'number' && typeof arg4 === 'number') {
-    const distanceMeters = calculateHaversineMeters(arg1, arg2, arg3, arg4);
+    const distanceMeters = calculateDistanceMeters(arg1, arg2, arg3, arg4);
     const within = distanceMeters <= MAX_PRESENCE_METERS;
     return {
       isWithinRange: within,
@@ -105,7 +65,7 @@ export async function checkPlaceProximity(
     const userLat = pos.coords.latitude;
     const userLng = pos.coords.longitude;
     const accuracyMeters = Math.round(pos.coords.accuracy || 10);
-    const distanceMeters = calculateHaversineMeters(userLat, userLng, placeLat, placeLng);
+    const distanceMeters = calculateDistanceMeters(userLat, userLng, placeLat, placeLng);
     const within = distanceMeters <= MAX_PRESENCE_METERS;
     return {
       isWithinRange: within,
@@ -238,7 +198,7 @@ export async function processLiveCheckReceiptVerification(params: {
   const placeCategory = params.placeCategory || 'Spots';
   let distanceMeters = params.distanceMeters ?? 10;
   if (params.userCoords && params.placeCoords) {
-    distanceMeters = calculateHaversineMeters(
+    distanceMeters = calculateDistanceMeters(
       params.userCoords.latitude,
       params.userCoords.longitude,
       params.placeCoords.lat,

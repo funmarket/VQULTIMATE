@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Plus, Trash2, Route, Clock, Sparkles, MapPin, Compass, ArrowUp, ArrowDown } from 'lucide-react';
-import { CommunityTrail, TrailStop, TimeOfDay, createCommunityTrail, fetchCulturalTrails, photoLimit, requireTrailGallery, uploadTrailPhotos, validateTrailPhotos } from '../domains/d07_trails';
+import { CommunityTrail, TrailStop, TimeOfDay, createCommunityTrail, fetchCulturalTrails, photoLimit, requireTrailGallery, uploadTrailPhotos, validateTrailPhotos } from '../domains/d06_trails';
 import { UserProfile } from '../domains/d01_auth';
 import { askForAccount } from '../domains/d01_auth';
 

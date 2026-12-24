@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fetchConfirmedDates, statusNearby } from '../../domains/places';
+import { fetchConfirmedDates, statusNearby } from '../../domains/d05_places';
 import { askForAccount } from '../../domains/d01_auth';
 import { PLACE_REPORT_REASONS, PlaceReportReason, reportContent, SafetyError } from '../../domains/d21_safety';
-import type { VibePlace } from '../../domains/d03_vibe_orbit';
+import type { VibePlace } from '../../domains/d05_places';
 import { useUser } from '../../contexts/UserContext';
 
 function ago(date: string, language: string): string {

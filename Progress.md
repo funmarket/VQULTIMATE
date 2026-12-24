@@ -216,3 +216,23 @@ Not built: venue QR proof, showing the score to others. Risk: the phone reports 
 can be faked and several accounts could collect gifts. Do this before VQ is ever worth money.
 
 The map now carries only a small "Vibe Orbit" label at its top left; the centred three-line caption is gone.
+
+## Add a Place, domain folders and the 18+ switch (branch hardening/step-6-safety, after main d2d11ad)
+
+- Links: the lookup is now `server/places/` (links, shortLinks, search, details, resolve). A pasted link is read at once.
+  The name and pin inside the link are used even when OpenStreetMap has no match. The four fallback page readers run
+  together (7 seconds at most, before up to 26 in turn). A link with its own name and pin waits 2.5 seconds at most for extra detail. With a pin, matches more than 1 km away are not offered.
+  Accepted now: Google's country addresses, Apple Maps, `http://` or no `https://`, plain coordinates, Google's cookie page.
+- `AddPlaceCard.tsx` went from 696 to 128 lines; the rest is in `src/components/addPlace/`. English, French, Arabic.
+  Removed: pasting an image address. The app no longer invents a description or address when the person left them empty.
+- A new place showed the table's sample rating (4.5, 25 reviews) until the next refresh. Only real columns are read now.
+  The defaults are still in the live table.
+- Domain folders carry the plan's numbers, one commit each. Device location moved from D05 to D04.
+- `20261224210000_age_check_switch.sql` is NOT applied. It turns the 18+ question and its server check off together.
+  It must be switched on again before launch; `docs/release/go-live.md` lists it.
+
+Lesson: hiding the age question only in the app would have stopped new people from posting, because the server also checks.
+
+Not tested: name search and short links from the new code against the real services. Full Google and Apple links were read correctly;
+the connection from this environment to the search service kept dropping, while the live site reached it in about a second.
+Still large: PlaceDetailModal (718 lines), GuardianDetailModal, HomeTab, ProfileModal, ProfileForm, CurateTrailModal, ExploreTab.

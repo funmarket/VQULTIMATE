@@ -1,7 +1,7 @@
 import { Avatar } from '../Avatar';
 import React from 'react';
 import { MessageCircle, Users } from 'lucide-react';
-import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_users';
+import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_profiles';
 import { ConfirmedVibe } from '../../domains/d17_matching';
 import { checkDmAuthorization, fetchDirectMessages, DirectMessage } from '../../domains/d14_messaging';
 import { askForAccount } from '../../domains/d01_auth';

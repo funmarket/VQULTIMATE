@@ -118,11 +118,12 @@ const htmlResponse = (body) => ({ ok: true, status: 200, headers: { get: () => n
 const shareRedirect = { status: 302, headers: { get: (key) => key === 'location' ? GOOGLE_STUB : null } };
 
 test('Google share token recovers a place title from AllOrigins page metadata, then offers OSM selection', async () => {
+  const link = `${OPAQUE_SHARE}1`; // its own link: named links are remembered
   const { resolvePlaceInput } = await import('../server/placeService.mjs');
   const requested = [];
   await withMockLinkFetch(async (url) => {
     requested.push(url);
-    if (url === OPAQUE_SHARE) return shareRedirect;
+    if (url === link) return shareRedirect;
     if (url.startsWith('https://api.allorigins.win/get?')) return jsonResponse({
       status: { url: GOOGLE_STUB },
       contents: '<html><head><meta property="og:title" content="Bardo National Museum - Google Maps"></head></html>'
@@ -130,20 +131,21 @@ test('Google share token recovers a place title from AllOrigins page metadata, t
     if (url.startsWith('https://photon.komoot.io/api/')) return jsonResponse({ features: [osmMuseum] });
     throw new Error('Unexpected source: ' + url);
   }, async () => {
-    const result = await resolvePlaceInput(OPAQUE_SHARE, 'Tunis');
+    const result = await resolvePlaceInput(link, 'Tunis');
     assert.equal(result.needsName, false);
     assert.equal(result.query, 'Bardo National Museum');
     assert.equal(result.candidates[0].title, 'Bardo National Museum');
-    assert.equal(result.sourceUrl, OPAQUE_SHARE);
+    assert.equal(result.sourceUrl, link);
     assert.equal(result.candidates[0].photoUrl, undefined);
   });
   assert.ok(requested.some(url => url.startsWith('https://api.allorigins.win/get?')));
 });
 
 test('Google share uses original Microlink title fallback if redirect and page HTML are generic', async () => {
+  const link = `${OPAQUE_SHARE}2`; // its own link: named links are remembered
   const { resolvePlaceInput } = await import('../server/placeService.mjs');
   await withMockLinkFetch(async (url) => {
-    if (url === OPAQUE_SHARE) return shareRedirect;
+    if (url === link) return shareRedirect;
     if (url.startsWith('https://api.allorigins.win/get?')) return jsonResponse({ status: { url: GOOGLE_STUB }, contents: '<title>Google Maps</title>' });
     if (url.startsWith('https://api.microlink.io/?')) return jsonResponse({
       status: 'success', data: { title: 'Bardo National Museum - Google Maps', url: GOOGLE_STUB }
@@ -151,7 +153,7 @@ test('Google share uses original Microlink title fallback if redirect and page H
     if (url.startsWith('https://photon.komoot.io/api/')) return jsonResponse({ features: [osmMuseum] });
     throw new Error('Unexpected source: ' + url);
   }, async () => {
-    const result = await resolvePlaceInput(OPAQUE_SHARE, 'Tunis');
+    const result = await resolvePlaceInput(link, 'Tunis');
     assert.equal(result.query, 'Bardo National Museum');
     assert.equal(result.needsName, false);
     assert.equal(result.candidates.length, 1);
@@ -159,9 +161,10 @@ test('Google share uses original Microlink title fallback if redirect and page H
 });
 
 test('Google share uses original Jina URL fallback if metadata services cannot identify a place', async () => {
+  const link = `${OPAQUE_SHARE}3`; // its own link: named links are remembered
   const { resolvePlaceInput } = await import('../server/placeService.mjs');
   await withMockLinkFetch(async (url) => {
-    if (url === OPAQUE_SHARE) return shareRedirect;
+    if (url === link) return shareRedirect;
     if (url.startsWith('https://api.allorigins.win/get?')) return jsonResponse({ status: { url: GOOGLE_STUB }, contents: '' });
     if (url.startsWith('https://api.microlink.io/?')) return jsonResponse({ status: 'success', data: { title: 'Google Maps', url: GOOGLE_STUB } });
     if (url.startsWith('https://r.jina.ai/')) return jsonResponse({ data: {
@@ -170,7 +173,7 @@ test('Google share uses original Jina URL fallback if metadata services cannot i
     if (url.startsWith('https://photon.komoot.io/api/')) return jsonResponse({ features: [osmMuseum] });
     throw new Error('Unexpected source: ' + url);
   }, async () => {
-    const result = await resolvePlaceInput(OPAQUE_SHARE, 'Tunis');
+    const result = await resolvePlaceInput(link, 'Tunis');
     assert.equal(result.query, 'Bardo National Museum');
     assert.equal(result.needsName, false);
     assert.equal(result.candidates[0].title, 'Bardo National Museum');
@@ -178,29 +181,31 @@ test('Google share uses original Jina URL fallback if metadata services cannot i
 });
 
 test('Place name copied together with a Google share link is used, not discarded', async () => {
+  const link = `${OPAQUE_SHARE}4`; // its own link: named links are remembered
   const { resolvePlaceInput } = await import('../server/placeService.mjs');
   await withMockLinkFetch(async (url) => {
-    if (url === OPAQUE_SHARE) return shareRedirect;
+    if (url === link) return shareRedirect;
     if (url.startsWith('https://photon.komoot.io/api/')) return jsonResponse({ features: [osmMuseum] });
     throw new Error('Unexpected source: ' + url);
   }, async () => {
-    const result = await resolvePlaceInput('Bardo National Museum\n' + OPAQUE_SHARE, 'Tunis');
+    const result = await resolvePlaceInput('Bardo National Museum\n' + link, 'Tunis');
     assert.equal(result.needsName, false);
     assert.equal(result.query, 'Bardo National Museum');
   });
 });
 
 test('Provider metadata cannot invent a place when every link lookup returns an opaque Google stub', async () => {
+  const link = `${OPAQUE_SHARE}5`; // its own link: named links are remembered
   const { resolvePlaceInput } = await import('../server/placeService.mjs');
   await withMockLinkFetch(async (url) => {
-    if (url === OPAQUE_SHARE) return shareRedirect;
+    if (url === link) return shareRedirect;
     if (url.startsWith('https://api.allorigins.win/get?')) return jsonResponse({ status: { url: GOOGLE_STUB }, contents: '' });
     if (url.startsWith('https://api.microlink.io/?')) return jsonResponse({ status: 'success', data: { title: 'Google Maps', url: GOOGLE_STUB } });
     if (url.startsWith('https://r.jina.ai/')) return jsonResponse({ data: { title: 'Google Maps', url: GOOGLE_STUB } });
     if (url.startsWith('https://api.codetabs.com/')) return htmlResponse('<title>Google Maps</title>');
     throw new Error('Unexpected source: ' + url);
   }, async () => {
-    const result = await resolvePlaceInput(OPAQUE_SHARE, 'Tunis');
+    const result = await resolvePlaceInput(link, 'Tunis');
     assert.equal(result.needsName, true);
     assert.deepEqual(result.candidates, []);
     assert.equal(result.query, '');

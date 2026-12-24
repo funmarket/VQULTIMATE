@@ -6,7 +6,7 @@ const read = (p) => readFileSync(p, 'utf8');
 
 test('client calls only send arguments the server functions declare', () => {
   const sql = read('supabase/migrations/20261224120000_server_side_identity.sql');
-  const files = ['d03_vibe_orbit/validations', 'd03_vibe_orbit/presenceVerifier', 'd03_vibe_orbit/promotions', 'd12_meetups/api', 'd13_vibe_flash/api'];
+  const files = ['d05_places/validations', 'd05_places/presenceVerifier', 'd05_places/promotions', 'd10_activities/api', 'd18_challenges/api'];
   let calls = 0;
   for (const file of files) {
     for (const [, fn, body] of read(`src/domains/${file}.ts`).matchAll(/rpc\('(\w+)', \{\n([\s\S]*?)\n\s*\}\)/g)) {
@@ -20,14 +20,14 @@ test('client calls only send arguments the server functions declare', () => {
 });
 
 test('a balance that did not load is never replaced by an invented one', () => {
-  for (const p of ['src/domains/d06_purse/api.ts', 'src/components/PurseTab.tsx', 'src/components/PromoteBusinessModal.tsx']) {
+  for (const p of ['src/domains/d20_vq_ledger/api.ts', 'src/components/PurseTab.tsx', 'src/components/PromoteBusinessModal.tsx']) {
     assert.doesNotMatch(read(p), /available_balance: \d|\?\? 1000|(?:accountBalance|userBalance), \w+\] = useState[^(\n]*\((?!null)/, p);
   }
 });
 
 test('meetup and Vibe Flash writes only use columns the live tables have', () => {
   const sql = read('supabase/baseline/schema.sql');
-  for (const [table, file] of [['place_meetups', 'd12_meetups/api'], ['vibe_flash_events', 'd13_vibe_flash/api']]) {
+  for (const [table, file] of [['place_meetups', 'd10_activities/api'], ['vibe_flash_events', 'd18_challenges/api']]) {
     const columns = sql.match(new RegExp(`create table public\\.${table} \\(([\\s\\S]*?)\\n\\);`))[1]
       .split('\n').map(line => line.trim().split(' ')[0]);
     const source = read(`src/domains/${file}.ts`);

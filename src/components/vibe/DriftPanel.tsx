@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { UserProfile } from '../../domains/d02_users';
+import { UserProfile } from '../../domains/d02_profiles';
 import { getOrCreateDriftAlias, DriftRoom, DriftAlias } from '../../domains/d15_drift';
 import { askForAccount } from '../../domains/d01_auth';
 

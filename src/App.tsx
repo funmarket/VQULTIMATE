@@ -3,7 +3,7 @@ import { Navbar } from './components/Navbar';
 import { BottomNav, TabType } from './components/BottomNav';
 import { HomeTab } from './components/HomeTab';
 import { onAccountNeeded, subscribeAuthProfile, UserProfile } from './domains/d01_auth';
-import { VibePlace } from './domains/d03_vibe_orbit';
+import { VibePlace } from './domains/d05_places';
 import { CheckCircle2 } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useTheme } from './lib/theme';
@@ -12,7 +12,7 @@ import { ErrorScreen } from './components/ErrorScreen';
 import { AccountPrompt } from './components/AccountPrompt';
 import { AccountGate } from './components/safety/AccountGate';
 import { onHiddenPeopleChanged } from './domains/d21_safety';
-import { fetchNotifications } from './domains/d08_notifications';
+import { fetchNotifications } from './domains/d23_notifications';
 
 // Only Home ships in the first load; other tabs and dialogs are fetched when first opened.
 const ExploreTab = lazy(() => import('./components/ExploreTab').then(m => ({ default: m.ExploreTab })));

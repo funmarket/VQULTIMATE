@@ -6,8 +6,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Zap, MapPin, ChevronRight, Compass, Plus, Sparkles, ChevronLeft, Camera } from 'lucide-react';
-import { VibeFlashItem } from '../domains/d13_vibe_flash';
-import { fetchActiveVibeFlashes, subscribeToVibeFlashes } from '../domains/d13_vibe_flash';
+import { VibeFlashItem } from '../domains/d18_challenges';
+import { fetchActiveVibeFlashes, subscribeToVibeFlashes } from '../domains/d18_challenges';
 import { VibeFlashDetailModal } from './VibeFlashDetailModal';
 import { CreateVibeFlashModal } from './CreateVibeFlashModal';
 import { useUser } from '../contexts/UserContext';

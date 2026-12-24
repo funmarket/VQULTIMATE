@@ -1,4 +1,4 @@
-import { acquireHighAccuracyPosition } from './presenceVerifier';
+import { acquireHighAccuracyPosition } from '../d04_geo_presence';
 /**
  * Waze-Style Community Vibe Validation Domain API
  * Server-authoritative Supabase implementation via place_validations and rpc_submit_checkin_and_validation.

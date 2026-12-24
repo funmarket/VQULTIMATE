@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { fetchProfilesByIds, UserProfile } from '../d02_users';
+import { fetchProfilesByIds, UserProfile } from '../d02_profiles';
 import { SocialFollowResult } from './types';
 
 export async function followUser(followerId: string, targetUserId: string): Promise<SocialFollowResult> {

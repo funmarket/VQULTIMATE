@@ -4,7 +4,7 @@ import {
   X, Shield, Award, MapPin, Clock, Calendar, MessageSquare,
   Handshake, Check, AlertCircle, Star, Send, Camera, Sparkles, ChevronRight
 } from 'lucide-react';
-import type { VibeGuardian, CulturalTrail, CommunityTrail } from '../domains/d07_trails';
+import type { VibeGuardian, CulturalTrail, CommunityTrail } from '../domains/d06_trails';
 import type { UserProfile } from '../domains/d01_auth';
 import {
   initiateHandshake,

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Compass, Flame, MapPin } from 'lucide-react';
-import { VibePlace, DeviceLocationState, computeAiVibeMatch, fetchActivePromotions } from '../../domains/d03_vibe_orbit';
+import { VibePlace, computeAiVibeMatch, fetchActivePromotions } from '../../domains/d05_places';
+import type { DeviceLocationState } from '../../domains/d04_geo_presence';
 import { UserProfile } from '../../domains/d01_auth';
 import { useTranslation } from 'react-i18next';
-import { statusNearby } from '../../domains/places';
+import { statusNearby } from '../../domains/d05_places';
 import { FreshnessLine } from '../freshness/PlaceFreshness';
 import { FRESHNESS } from '../../lib/features';
 

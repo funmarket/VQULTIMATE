@@ -9,6 +9,7 @@ the current app and the new database do not fit together, so expect parts of the
 - The phone walk-through (`phone-walkthrough.md`) is done on a preview.
 - The privacy policy (`privacy-policy-draft.md`) is completed, reviewed and reachable from the app.
 - The plan limits below are accepted.
+- **The 18+ check is switched on.** It is off for testing after `20261224210000_age_check_switch.sql`; the first lines of that file hold the command that turns it on.
 - `tests/load/browse.js` has been run against a staging project. Never against the live one.
 
 Free plan limits, December 2026. Check the current pages before the day.
@@ -73,7 +74,7 @@ Production deploys from `main`, so merging is the deployment. `VITE_SUPABASE_URL
 ## 6. Check, within ten minutes
 
 - Signed out: Home, Explore, Vibe and a place open. A like asks for an account.
-- Signed in with a test account: the age question appears once; post, comment, send 1 VQ, report a post.
+- Signed in with a test account: the age question appears once (when the 18+ check is on); post, comment, send 1 VQ, report a post.
 - Administrator screen: the report is there and app errors stay near zero.
 - Delete the test account. It can no longer sign in, and its posts are gone.
 - `vq_reconcile.sql` returns no rows.
@@ -82,7 +83,7 @@ Production deploys from `main`, so merging is the deployment. `VITE_SUPABASE_URL
 
 | Problem | Do this |
 |---|---|
-| The new app is broken, the database is fine | Fix forward if it is small. Otherwise roll back in Vercel to the previous production deployment **and** run `supabase/rollback/age_check_off.sql`, or nobody can post. The previous app was not tested against the new database: some screens will not load, because it asks for columns that are now private. |
+| The new app is broken, the database is fine | Fix forward if it is small. Otherwise roll back in Vercel to the previous production deployment and keep the 18+ switch off until the new app is back, or nobody can post. The previous app was not tested against the new database: some screens will not load, because it asks for columns that are now private. |
 | A function is broken | Deploy its previous version. |
 | Data is damaged | Close sign-ups in Supabase, take a new backup, then restore the old one into a new project and compare before replacing anything. |
 

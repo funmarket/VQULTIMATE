@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KarmaError, sendKarma } from '../../domains/d03_vibe_orbit';
+import { KarmaError, sendKarma } from '../../domains/d05_places';
 import { askForAccount } from '../../domains/d01_auth';
 
 const AMOUNTS = [10, 50, 100, 500];

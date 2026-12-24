@@ -5,10 +5,10 @@ import { Heart, MessageCircle, Share2, Sparkles, Send, Camera, Users, Smile } fr
 import {
   createVibePost, VibePostItem, fetchCommentsForPost, VibeComment,
   addReactionToPost, removeReactionFromPost, fetchVibePosts, VIBE_POSTS_PAGE
-} from '../../domains/d05_vibe';
-import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_users';
+} from '../../domains/d12_social';
+import { fetchPublicProfileByHandle, UserProfile } from '../../domains/d02_profiles';
 import { DriftEmojiPicker } from '../drift/DriftEmojiPicker';
-import { PlaceMeetup } from '../../domains/d12_meetups';
+import { PlaceMeetup } from '../../domains/d10_activities';
 import { MeetupCard } from '../MeetupCard';
 import { askForAccount } from '../../domains/d01_auth';
 

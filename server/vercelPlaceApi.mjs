@@ -1,7 +1,4 @@
-/** Vercel Node adapter for the original ZIP's server/placeService.mjs.
- * All place matching, short-link expansion, Photon, OSM and Commons behavior
- * remains implemented by that original, byte-identical module.
- */
+/** Vercel adapter for the D05 place lookup in server/placeService.mjs. */
 import { resolvePlaceInput, getPlaceDetails, searchCommonsImages } from './placeService.mjs';
 
 const throttles = new Map();
@@ -30,7 +27,7 @@ export async function handleVercelPlaceApi(req, res, action) {
     return res.status(404).json({error: 'Unknown API route.'});
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Provider unavailable.';
-    const bad = /^(Paste|Only HTTPS|This demo|Input is too|Enter a place|Invalid|Use POST|This short)/.test(message);
+    const bad = /^(Paste|Only HTTPS|Input is too|Enter a place|Invalid|Use POST|This short)/.test(message);
     return res.status(bad ? 400 : 503).json({error: message});
   }
 }

@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { MapBounds, VibePlace, DeviceLocationState } from '../../domains/d03_vibe_orbit';
+import { MapBounds, VibePlace } from '../../domains/d05_places';
+import type { DeviceLocationState } from '../../domains/d04_geo_presence';
 import { useTheme } from '../../lib/theme';
 
 // The map library is large, so it is only fetched once Explore is on screen.

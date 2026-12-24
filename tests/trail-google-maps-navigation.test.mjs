@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildTrailRoutePlan } from '../src/domains/d07_trails/navigation.ts';
+import { buildTrailRoutePlan } from '../src/domains/d06_trails/navigation.ts';
 
 const makeTrail = (stops) => ({
   id: 'test-route', title: 'Route', stops,

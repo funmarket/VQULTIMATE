@@ -26,13 +26,13 @@ test('No tab is closed to visitors', () => {
 });
 
 test('The Purse shows sent VQ as sent', () => {
-  assert.match(read('src/domains/d06_purse/api.ts'), /incoming: row\.to_user_id === authUuid/);
+  assert.match(read('src/domains/d20_vq_ledger/api.ts'), /incoming: row\.to_user_id === authUuid/);
   assert.match(read('src/components/PurseTab.tsx'), /const isCredit = tx\.incoming;/);
 });
 
 test('a visitor does not ask for notifications, and links only the sender could open are not shown', () => {
-  assert.match(read('src/domains/d08_notifications/api.ts'), /!auth\.session \? \{ data: null, error: null \}/);
-  const vibe = read('src/domains/d05_vibe/api.ts');
+  assert.match(read('src/domains/d23_notifications/api.ts'), /!auth\.session \? \{ data: null, error: null \}/);
+  const vibe = read('src/domains/d12_social/api.ts');
   assert.match(vibe, /image_url: storedUrl\(/);
   assert.match(vibe, /selfie_url: storedUrl\(/);
   const pattern = read('src/lib/mediaUrl.ts').match(/\/(\^https.*?)\/i\.test/)[1];

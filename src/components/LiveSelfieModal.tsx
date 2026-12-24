@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Camera, X } from 'lucide-react';
 import type { UserProfile } from '../domains/d01_auth';
 import { registerGuardian } from '../domains/d07_guardians';
-import type { VibeGuardian } from '../domains/d07_trails';
+import type { VibeGuardian } from '../domains/d06_trails';
 import { SelfieCameraStep } from './guardian/SelfieCameraStep';
 import { GuardianProfileFormStep } from './guardian/GuardianProfileFormStep';
 

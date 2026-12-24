@@ -1,16 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const src = readFileSync(new URL('../src/components/AddPlaceCard.tsx', import.meta.url), 'utf8');
-test('adapts prototype venue-kind category inference instead of leaving Food default', () => {
-  assert.match(src, /function mapToVibeCategory/);
-  assert.match(src, /setCategory\(mapToVibeCategory\(details\.kind\s*\|\|\s*candidate\.kind,/);
+import { transformSync } from 'esbuild';
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const src = read('src/components/addPlace/usePlaceLookup.ts');
+test('a found place gets its own category, not the Food default', async () => {
+  const code = transformSync(read('src/domains/d05_places/category.ts'), { loader: 'ts', format: 'esm' }).code;
+  const { categoryForKind } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+  assert.deepEqual(['cafe', 'museum', 'nightclub', 'gallery', 'park', 'public_building', 'kindergarten'].map(kind => categoryForKind(kind)),
+    ['Food', 'Culture', 'Night Owl', 'Art', 'Spots', 'Spots', 'Spots']);
+  assert.match(src, /category: categoryForKind\(details\.kind \|\| candidate\.kind/);
 });
-test('automatically suggests licensed Commons photos if selected OSM object has no linked image', () => {
-  assert.match(src, /if\s*\(!details\.photo\)\s*\{[\s\S]*?searchLicensedPlacePhotos\(/);
-  assert.match(src, /setPhotoOptions\(results\.photos\s*\|\|\s*\[\]\)/);
+test('suggests licensed photos only when the place has none linked', () => {
+  assert.match(src, /if \(!details\.photo\) void searchLicensedPlacePhotos\(/);
 });
-test('guards against stale detail responses after selecting another OSM candidate', () => {
-  assert.match(src, /selectedCandidateRef/);
-  assert.match(src, /if\s*\(selectedCandidateRef\.current\s*!==\s*token\)\s*return/);
+test('an older answer never replaces a newer one', () => {
+  assert.ok(src.match(/latest\.current [!=]== request/g).length >= 6);
 });

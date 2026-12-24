@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { transformSync } = createRequire(import.meta.url)('esbuild');
 const source = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const code = transformSync(source('src/domains/places/openingHours.ts'), { loader: 'ts', format: 'esm' }).code;
+const code = transformSync(source('src/domains/d05_places/openingHours.ts'), { loader: 'ts', format: 'esm' }).code;
 const { openStatus, statusNearby } = await import('data:text/javascript,' + encodeURIComponent(code));
 // 2026-12-21 is a Monday.
 const at = (day, hour, minute = 0) => new Date(2026, 11, 21 + day, hour, minute);
@@ -38,7 +38,7 @@ test('no status for a place too far away to share the viewer clock', () => {
 });
 test('the new database reads and writes happen only with the feature on', () => {
   assert.match(source('src/lib/features.ts'), /VITE_FEATURE_FRESHNESS === 'on'/);
-  assert.match(source('src/domains/d03_vibe_orbit/api.ts'), /FRESHNESS && placeIds\.length > 0 \? await fetchConfirmedDates/);
+  assert.match(source('src/domains/d05_places/api.ts'), /FRESHNESS && placeIds\.length > 0 \? await fetchConfirmedDates/);
   assert.match(source('src/components/PlaceDetailModal.tsx'), /FRESHNESS && <PlaceFreshness/);
-  assert.match(source('src/components/AddPlaceCard.tsx'), /FRESHNESS && openingHours\.trim\(\)/);
+  assert.match(source('src/components/AddPlaceCard.tsx'), /FRESHNESS && draft\.hours\.trim\(\)/);
 });

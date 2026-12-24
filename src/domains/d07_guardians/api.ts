@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { getCurrentUserProfile } from '../d01_auth';
-import type { VibeGuardian } from '../d07_trails';
+import type { VibeGuardian } from '../d06_trails';
 
 export interface GuardianRegistration {
   guardianType: 'pro' | 'local';

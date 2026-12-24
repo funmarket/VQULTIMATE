@@ -292,5 +292,63 @@
       "gone": "This place is no longer available.",
       "failed": "That did not work, and nothing was sent. Please try again."
     }
+  },
+  "addPlace": {
+    "title": "Add a place",
+    "hint": "Paste a link, or put a pin on the map",
+    "ways": {
+      "link": "Link or name",
+      "pin": "Pin on the map"
+    },
+    "linkLabel": "Paste a map link or type a name",
+    "find": "Find",
+    "name": "Name of the place",
+    "city": "City or area",
+    "matches": "Matching places",
+    "otherKind": "A different kind of place. Check before choosing.",
+    "state": {
+      "reading": "Reading the link…",
+      "needsName": "This link hides the name. Add the name and city.",
+      "fromLink": "Name and pin come from your link. Check them. Choose a match below, if there is one, for more details.",
+      "choose": "Choose the right place. Similar names can be different places.",
+      "chosen": "Check the details before you publish.",
+      "none": "Nothing found. Add the city, or put the pin yourself.",
+      "failed": "The search did not answer. Try again, or put the pin yourself.",
+      "pinOnly": "The pin is set from your link. Type the name of the place."
+    },
+    "photoPreview": "Preview only, not published:",
+    "photoIdeas": "Photos that may show this place",
+    "category": "Category",
+    "categories": {
+      "Food": "Food",
+      "Culture": "Culture",
+      "Art": "Art",
+      "Night Owl": "Night Owl",
+      "Spots": "Spots"
+    },
+    "pinSet": "The pin is set. Tap the map to move it.",
+    "pinMissing": "Tap the map to set the pin.",
+    "here": "I’m there now",
+    "coordinates": "Exact coordinates",
+    "lat": "Latitude",
+    "lng": "Longitude",
+    "address": "Address (optional)",
+    "phone": "Phone (optional)",
+    "note": "Why people go there (optional)",
+    "photo": "Photo of the place",
+    "photoAdd": "Add a photo (optional)",
+    "photoBusy": "Adding the photo…",
+    "photoRemove": "Remove photo",
+    "photoTooBig": "The photo must be under 5 MB.",
+    "photoFailed": "The photo could not be added. Use a JPG, PNG or WebP.",
+    "publish": "Publish",
+    "publishing": "Publishing…",
+    "published": "“{{name}}” is on the map.",
+    "errors": {
+      "name": "Add the name of the place.",
+      "pin": "Set the pin on the map first.",
+      "location": "Your location could not be read. Tap the map instead.",
+      "publish": "The place could not be published. Try again."
+    }
   }
 }
