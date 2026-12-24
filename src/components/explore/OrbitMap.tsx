@@ -11,7 +11,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { FeatureCollection, Point } from 'geojson';
 import type { MapBounds, VibePlace } from '../../domains/d03_vibe_orbit';
-import { clusterOrb, draftPin, placeOrb, userBeacon } from './orbitElements';
+import { clusterOrb, draftPin, placePin, setPinSelected, userBeacon } from './orbitElements';
 
 setWorkerUrl(workerUrl);
 
@@ -73,6 +73,7 @@ export default function OrbitMap(props: OrbitMapProps) {
   const latest = useRef(props);
   latest.current = props;
   const markers = useRef(new globalThis.Map<string, { marker: Marker; place?: VibePlace }>());
+  const selectedId = useRef<string | null>(null);
   const userMarker = useRef<Marker | null>(null);
   const draftMarker = useRef<Marker | null>(null);
   const appliedTheme = useRef(theme);
@@ -137,6 +138,16 @@ export default function OrbitMap(props: OrbitMapProps) {
     };
     watchStyle();
 
+    const showName = (marker: Marker, selected: boolean) =>
+      setPinSelected(marker.getElement(), selected, map.project(marker.getLngLat()).x, map.getContainer().clientWidth);
+    // One name is shown at a time.
+    const select = (placeId: string | null) => {
+      selectedId.current = placeId;
+      markers.current.forEach(entry => {
+        if (entry.place) showName(entry.marker, entry.place.id === placeId);
+      });
+    };
+
     const syncMarkers = () => {
       if (!map.getSource(SOURCE) || !map.isSourceLoaded(SOURCE)) return;
       const byId = new globalThis.Map(latest.current.places.map(place => [place.id, place]));
@@ -154,11 +165,13 @@ export default function OrbitMap(props: OrbitMapProps) {
         if (existing && existing.place === place) continue;
         existing?.marker.remove();
 
-        const node = place ? placeOrb(place) : clusterOrb(properties.point_count);
+        const node = place ? placePin(place) : clusterOrb(properties.point_count);
         node.addEventListener('click', event => {
           event.stopPropagation();
           if (place) {
-            latest.current.onSelectPlace(place);
+            // First tap shows the name; tapping the pin or its name again opens the place.
+            if (selectedId.current === place.id) latest.current.onSelectPlace(place);
+            else select(place.id);
             return;
           }
           void (map.getSource(SOURCE) as GeoJSONSource)
@@ -166,11 +179,12 @@ export default function OrbitMap(props: OrbitMapProps) {
             .then(zoom => map.easeTo({ center: coordinates, zoom }))
             .catch(() => undefined);
         });
-        const marker = new Marker({ element: node, anchor: place ? 'bottom' : 'center' }).setLngLat(coordinates).addTo(map);
+        const marker = new Marker({ element: node, anchor: 'center' }).setLngLat(coordinates).addTo(map);
         node.setAttribute('role', 'button');
         node.setAttribute('tabindex', '0');
         node.setAttribute('aria-label', place ? place.title : `${properties.point_count} places, zoom in`);
         node.addEventListener('keydown', event => { if (event.key === 'Enter') node.click(); });
+        if (place && selectedId.current === place.id) showName(marker, true);
         markers.current.set(key, { marker, place });
       }
       markers.current.forEach((entry, key) => {
@@ -183,7 +197,7 @@ export default function OrbitMap(props: OrbitMapProps) {
     map.on('style.load', () => {
       styleReady = true;
       window.clearTimeout(timer);
-      map.addSource(SOURCE, { type: 'geojson', data: toFeatures(latest.current.places), cluster: true, clusterRadius: 60, clusterMaxZoom: 15 });
+      map.addSource(SOURCE, { type: 'geojson', data: toFeatures(latest.current.places), cluster: true, clusterRadius: 44, clusterMaxZoom: 15 });
       // Invisible layer: MapLibre only tiles a source that a layer uses. Orbs are drawn as markers.
       map.addLayer({ id: SOURCE, type: 'circle', source: SOURCE, paint: { 'circle-opacity': 0, 'circle-radius': 1 } });
     });
@@ -200,6 +214,7 @@ export default function OrbitMap(props: OrbitMapProps) {
     });
     map.on('moveend', () => latest.current.onViewportChange(visibleBounds(map)));
     map.on('click', event => {
+      select(null);
       if (latest.current.draftActive) latest.current.onDraftChange({ lat: event.lngLat.lat, lng: event.lngLat.lng });
     });
 

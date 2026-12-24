@@ -119,3 +119,4 @@ Release order (each step needs the owner's approval): apply the migration, then 
 Checked in headless Chromium at 320 and 390px with stubbed data and tiles: placement, no sideways scroll, clustering, cluster zoom, new area request, no-tiles notice, light theme. Real OpenFreeMap dark and light tiles also load there. Not checked: a real phone, 2,000 points (a response carries at most 200), the Edge Function running on Supabase.
 
 Still open: `ALLOWED_ORIGINS` needs the production address; a Flash on Home for a place outside the nearest 200 will not find its card; the main bundle is still about 570 kB.
+- Owner request: map places are category icons instead of name pills, so the map is not crowded. A tap shows that place's name; a second tap on the pin or the name opens it. Groups still show a count.
