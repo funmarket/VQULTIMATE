@@ -349,6 +349,9 @@
       "pin": "Set the pin on the map first.",
       "location": "Your location could not be read. Tap the map instead.",
       "publish": "The place could not be published. Try again."
-    }
+    },
+    "photoUrl": "Or paste a photo link (https)",
+    "confirmKind": "Tap again to use this different kind of place.",
+    "inspect": "See it on OpenStreetMap"
   }
 }

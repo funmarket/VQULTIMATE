@@ -14,6 +14,8 @@ export function PlaceLookup({ lookup }: { lookup: ReturnType<typeof usePlaceLook
   const [area, setArea] = useState('');
   const { state, candidates, chosen, loading, photos, photo } = lookup;
   const reading = state === 'reading';
+  // A match of another kind needs a second tap, so it is never adopted by accident.
+  const [confirm, setConfirm] = useState<string | null>(null);
   const askForMore = state === 'needsName' || state === 'none' || state === 'choose';
 
   return (
@@ -55,12 +57,16 @@ export function PlaceLookup({ lookup }: { lookup: ReturnType<typeof usePlaceLook
             const key = candidateKey(candidate);
             return (
               <li key={key}>
-                <button type="button" aria-pressed={chosen === key} disabled={loading !== null} onClick={() => void lookup.choose(candidate)}
+                <button type="button" aria-pressed={chosen === key} disabled={loading !== null} onClick={() => {
+                  if (candidate.matchWarning && confirm !== key) { setConfirm(key); return; }
+                  setConfirm(null); void lookup.choose(candidate);
+                }}
                   className={`w-full min-h-11 py-2 ps-3 border-s-2 text-start cursor-pointer disabled:opacity-60 ${chosen === key ? 'border-[#0866FF] dark:border-blue-400' : 'border-transparent'}`}>
                   <span className="block text-sm font-bold text-[#050505] dark:text-white">{candidate.title}</span>
                   <span className="block text-xs text-[#65676B] dark:text-neutral-400">{candidate.kind.replace(/_/g, ' ')} · {candidate.address}</span>
-                  {candidate.matchWarning && <span className="block text-xs text-amber-700 dark:text-amber-300">{t('addPlace.otherKind')}</span>}
+                  {candidate.matchWarning && <span className="block text-xs text-amber-700 dark:text-amber-300">{t(confirm === key ? 'addPlace.confirmKind' : 'addPlace.otherKind')}</span>}
                 </button>
+                <a href={candidate.osmUrl} target="_blank" rel="noopener noreferrer" className={`${TEXT_ACTION} inline-flex items-center ps-3 text-xs underline`}>{t('addPlace.inspect')}</a>
               </li>
             );
           })}
@@ -77,9 +83,12 @@ export function PlaceLookup({ lookup }: { lookup: ReturnType<typeof usePlaceLook
           <summary className="min-h-11 flex items-center font-bold cursor-pointer">{t('addPlace.photoIdeas')}</summary>
           <div className="grid grid-cols-3 gap-2">
             {photos.map(item => (
-              <button key={item.pageUrl} type="button" onClick={() => lookup.setPhoto(item)} aria-label={item.title || item.credit} className="cursor-pointer">
-                <img src={item.url} alt="" className="w-full h-20 object-cover rounded-lg" loading="lazy" />
-              </button>
+              <div key={item.pageUrl}>
+                <button type="button" onClick={() => lookup.setPhoto(item)} aria-label={item.title || item.credit} className="w-full cursor-pointer">
+                  <img src={item.url} alt="" className="w-full h-20 object-cover rounded-lg" loading="lazy" />
+                </button>
+                <a href={item.pageUrl} target="_blank" rel="noopener noreferrer" className="block min-h-11 py-1 underline break-words">{item.credit} · {item.license}</a>
+              </div>
             ))}
           </div>
         </details>

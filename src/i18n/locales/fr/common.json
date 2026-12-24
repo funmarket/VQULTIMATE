@@ -349,6 +349,9 @@
       "pin": "Placez d’abord le repère sur la carte.",
       "location": "Votre position n’a pas pu être lue. Touchez la carte.",
       "publish": "Le lieu n’a pas pu être publié. Réessayez."
-    }
+    },
+    "photoUrl": "Ou collez le lien d’une photo (https)",
+    "confirmKind": "Touchez encore pour choisir ce lieu d’un autre type.",
+    "inspect": "Voir sur OpenStreetMap"
   }
 }

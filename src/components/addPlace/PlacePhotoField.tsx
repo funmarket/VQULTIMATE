@@ -3,7 +3,7 @@ import { Camera } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { uploadPlacePhoto } from '../../domains/d05_places';
 import { askForAccount } from '../../domains/d01_auth';
-import { TEXT_ACTION } from './placeDraft';
+import { FIELD, TEXT_ACTION } from './placeDraft';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -31,6 +31,8 @@ export function PlacePhotoField({ signedIn, value, onChange, onBusy }: { signedI
       <button type="button" disabled={busy} onClick={() => value ? onChange('') : signedIn ? input.current?.click() : askForAccount()} className={`${TEXT_ACTION} inline-flex items-center gap-2`}>
         <Camera aria-hidden className="w-4 h-4" />{t(busy ? 'addPlace.photoBusy' : value ? 'addPlace.photoRemove' : 'addPlace.photoAdd')}
       </button>
+      <input type="url" dir="ltr" pattern="https://.+" maxLength={2000} value={value} onChange={event => onChange(event.target.value.trim())}
+        aria-label={t('addPlace.photoUrl')} placeholder={t('addPlace.photoUrl')} className={FIELD} />
       {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );

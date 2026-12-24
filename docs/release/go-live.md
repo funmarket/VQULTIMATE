@@ -23,8 +23,9 @@ Free plan limits, December 2026. Check the current pages before the day.
 
 ## Before launch: turn the age check back on
 
-It is off while the app is only being tested. Set `VITE_FEATURE_AGE_GATE=on` in Vercel, redeploy, and run the
-`safety.guard_write()` definition from `20261224160000_trust_and_safety.sql` again (it undoes `supabase/rollback/age_check_off.sql`).
+It is off while the app is only being tested. Set `VITE_FEATURE_AGE_GATE=on` in Vercel and redeploy, then in the
+database apply `20261224210000_age_check_switch.sql` if it is not applied yet and run the "turn it on" command in its
+first lines.
 
 ## 1. Back up
 
