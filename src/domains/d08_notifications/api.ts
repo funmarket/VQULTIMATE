@@ -6,7 +6,9 @@ const LOCAL_NOTIFS_KEY = 'vq_notifications_local';
 export async function fetchNotifications(): Promise<AppNotification[]> {
   let remoteNotifs: AppNotification[] = [];
   try {
-    const { data, error } = await supabase
+    // Visitors have no notifications, and asking would only be refused.
+    const { data: auth } = await supabase.auth.getSession();
+    const { data, error } = !auth.session ? { data: null, error: null } : await supabase
       .from('notifications')
       .select('*')
       .order('created_at', { ascending: false })
