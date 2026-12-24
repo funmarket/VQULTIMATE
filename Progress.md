@@ -95,8 +95,9 @@ Product Owner constraints: free services only; repository stays public; no live 
 - One reaction per person per post, one pending Handshake per pair, one handle whatever the capitals. Upload size and type limits. Expired Drift data is swept by a scheduled job where `pg_cron` exists (not testable on the throwaway database).
 
 Still open, not covered by step 3:
-- Drift anonymity: signed-in users can read `sender_user_id` / `user_id` on Drift rows, so aliases can be traced to profiles.
+- Drift anonymity: signed-in users can read `sender_user_id` / `user_id` on Drift rows, so aliases can be traced to profiles. Closing it means hiding those columns on messages, private messages, presence, bottles and threads, addressing people by alias instead of account, a server function to start a private thread, and changes to the Drift API and its components. Owner to decide.
+- New Vibe Flashes are still saved at a fixed central Tunis location (the form does not ask for one).
 - `vibe-media` and `drift_media` stay public by link; `place_checkins` (who was where) and VibeFlash response locations are publicly readable.
-- App writes that do not match the live tables: VibeFlash uses `vibe_flashes` columns that do not exist, meetup creation uses wrong column names, search-signal columns do not exist, `place_photos` bucket does not exist.
-- Report, block, mute, account deletion, moderation queue and age gate do not exist yet.
+- App writes that do not match the live tables: search-signal columns do not exist, `place_photos` bucket does not exist. (Meetup and VibeFlash creation are fixed; VibeFlash now uses `vibe_flash_events`.)
+- Report, block, mute, account deletion, moderation queue and age gate do not exist yet. Planned first in step 6; required before the first outside user.
 - A double tap can still send VQ or fund a promotion twice; not checked on a real device.

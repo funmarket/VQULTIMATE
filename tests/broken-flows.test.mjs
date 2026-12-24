@@ -24,3 +24,15 @@ test('a balance that did not load is never replaced by an invented one', () => {
     assert.doesNotMatch(read(p), /available_balance: \d|\?\? 1000|(?:accountBalance|userBalance), \w+\] = useState[^(\n]*\((?!null)/, p);
   }
 });
+
+test('meetup and Vibe Flash writes only use columns the live tables have', () => {
+  const sql = read('supabase/baseline/schema.sql');
+  for (const [table, file] of [['place_meetups', 'd12_meetups/api'], ['vibe_flash_events', 'd13_vibe_flash/api']]) {
+    const columns = sql.match(new RegExp(`create table public\\.${table} \\(([\\s\\S]*?)\\n\\);`))[1]
+      .split('\n').map(line => line.trim().split(' ')[0]);
+    const source = read(`src/domains/${file}.ts`);
+    const payload = source.match(/const payload = \{\n([\s\S]*?)\n {4}\};/)[1];
+    for (const [, key] of payload.matchAll(/^ {6}(\w+)[:,]/gm)) assert.ok(columns.includes(key), `${table} has no ${key}`);
+    assert.match(source, new RegExp(`from\\('${table}'\\)\\s*\\.insert`), file);
+  }
+});

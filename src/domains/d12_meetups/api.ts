@@ -1,40 +1,35 @@
 import { supabase } from '../../lib/supabase';
+import { getAppIdMapper } from '../d01_auth';
 import { PlaceMeetup, CreateMeetupInput } from './types';
 
-function mapRowToMeetup(row: any): PlaceMeetup {
-  const startsAt = row.starts_at || row.scheduled_at || new Date().toISOString();
-  const photo = row.photo_url || row.photoUrl || undefined;
-  const placeName = row.place_name || row.place_title || 'Secret Spot';
-  const creatorId = row.creator_id || row.host_user_id || 'usr_anonymous';
-  const rawHandle = row.creator_handle || row.host_name || 'VibeExplorer';
-  const cleanName = String(rawHandle).replace(/^@/, '');
-  const cleanHandle = `@${cleanName}`;
-  const avatar = row.creator_avatar || row.host_avatar || undefined;
+function mapRowToMeetup(row: any, appId: (authId: string) => string): PlaceMeetup {
+  const creatorId = appId(row.host_user_id);
+  const cleanName = String(row.host_name || 'Explorer').replace(/^@/, '');
+  const photo = row.photo_url || undefined;
 
   return {
     id: row.id,
     place_id: row.place_id,
-    place_name: placeName,
-    place_title: placeName,
+    place_name: row.place_title,
+    place_title: row.place_title,
     place_address: row.place_address || '',
     place_category: row.place_category || 'Spots',
     creator_id: creatorId,
-    creator_handle: cleanHandle,
-    creator_avatar: avatar,
+    creator_handle: `@${cleanName}`,
+    creator_avatar: row.host_avatar || undefined,
     host_user_id: creatorId,
     host_name: cleanName,
-    host_avatar: avatar,
+    host_avatar: row.host_avatar || undefined,
     title: row.title,
     description: row.description || '',
-    starts_at: startsAt,
-    scheduled_at: startsAt,
-    max_attendees: Number(row.max_attendees || 8),
-    attendee_ids: Array.isArray(row.attendee_ids) ? row.attendee_ids : [],
-    attendee_handles: Array.isArray(row.attendee_handles) ? row.attendee_handles : [],
+    starts_at: row.starts_at,
+    scheduled_at: row.starts_at,
+    max_attendees: Number(row.max_capacity),
+    attendee_ids: (row.attendee_ids || []).map(appId),
+    attendee_handles: [],
     photo_url: photo,
     photoUrl: photo,
-    is_live_checkin: Boolean(row.is_live_checkin),
-    created_at: row.created_at || new Date().toISOString(),
+    created_at: row.created_at,
   };
 }
 
@@ -54,7 +49,8 @@ export async function fetchAllMeetups(): Promise<PlaceMeetup[]> {
       .order('starts_at', { ascending: true });
 
     if (error || !data) return [];
-    return data.map(mapRowToMeetup);
+    const appId = await getAppIdMapper();
+    return data.map(row => mapRowToMeetup(row, appId));
   } catch {
     return [];
   }
@@ -72,7 +68,8 @@ export async function fetchMeetupsByPlaceId(placeId: string): Promise<PlaceMeetu
       .order('starts_at', { ascending: true });
 
     if (error || !data) return [];
-    return data.map(mapRowToMeetup);
+    const appId = await getAppIdMapper();
+    return data.map(row => mapRowToMeetup(row, appId));
   } catch {
     return [];
   }
@@ -95,9 +92,10 @@ export async function createPlaceMeetup(
 ): Promise<{ success: boolean; meetup?: PlaceMeetup; error?: string }> {
   try {
     let resolvedPhotoUrl = input.photoUrl || input.photo_url;
-    const creatorId = input.creatorId || input.hostUserId || 'usr_anonymous';
-    const rawHandle = input.creatorHandle || input.hostName || 'VibeExplorer';
-    const cleanHandle = rawHandle.startsWith('@') ? rawHandle : `@${rawHandle}`;
+    const { data: auth } = await supabase.auth.getUser();
+    const creatorId = auth.user?.id;
+    if (!creatorId) return { success: false, error: 'Sign in to organize a meetup.' };
+    const hostName = (input.creatorHandle || input.hostName || 'Explorer').replace(/^@/, '');
     const placeName = input.placeName || input.placeTitle || 'Secret Spot';
 
     if (input.photoFile) {
@@ -132,16 +130,18 @@ export async function createPlaceMeetup(
 
     const payload = {
       place_id: input.placeId,
-      place_name: placeName,
-      creator_id: creatorId,
-      creator_handle: cleanHandle,
-      creator_avatar: input.creatorAvatar || input.hostAvatar || '✨',
+      place_title: placeName,
+      place_address: input.placeAddress || null,
+      place_category: input.placeCategory || null,
+      host_user_id: creatorId,
+      host_name: hostName,
+      host_avatar: input.creatorAvatar || input.hostAvatar || null,
       title: input.title.trim(),
       description: (input.description || '').trim(),
       starts_at: startsAtIso,
-      max_attendees: input.maxAttendees || 8,
+      expires_at: new Date(new Date(startsAtIso).getTime() + 2 * 3600 * 1000).toISOString(),
+      max_capacity: input.maxAttendees || 8,
       attendee_ids: [creatorId],
-      attendee_handles: [cleanHandle],
       photo_url: resolvedPhotoUrl || null,
     };
 
@@ -155,12 +155,7 @@ export async function createPlaceMeetup(
       return { success: false, error: error?.message || 'Failed to create meetup in Supabase' };
     }
 
-    const created = mapRowToMeetup({
-      ...data,
-      place_address: input.placeAddress,
-      place_category: input.placeCategory,
-      is_live_checkin: input.isLiveCheckin,
-    });
+    const created = mapRowToMeetup(data, await getAppIdMapper());
     emitMeetupsUpdated();
     return { success: true, meetup: created };
   } catch (err: any) {

@@ -1,45 +1,44 @@
 import { supabase } from '../../lib/supabase';
 import { VibeFlashEvent, CreateVibeFlashInput, VibeFlashCategory } from './types';
+import { getAppIdMapper } from '../d01_auth';
 import { fetchAllMeetups, toggleMeetupRsvp } from '../d12_meetups';
 
-function mapRowToVibeFlash(row: any): VibeFlashEvent {
-  const photo = row.photo_url || row.photoUrl || undefined;
-  const placeName = row.place_name || row.venue_name || 'Secret Spot';
-  const cat = (row.category || row.vibe_type || 'Secret Pop-up') as VibeFlashCategory;
-  const rawHandle = row.creator_handle || row.creator_name || 'VibeInsider';
-  const cleanName = String(rawHandle).replace(/^@/, '');
+function mapRowToVibeFlash(row: any, appId: (authId: string) => string): VibeFlashEvent {
+  const photo = row.photo_url || undefined;
+  const cat = (row.vibe_type || 'Secret Pop-up') as VibeFlashCategory;
+  const cleanName = String(row.creator_name || 'Explorer').replace(/^@/, '');
 
   return {
     id: row.id,
     source: 'flash',
     kind: 'vibe_flash',
     place_id: row.place_id || undefined,
-    place_name: placeName,
-    venue_name: placeName,
-    address: row.address || placeName,
+    place_name: row.venue_name,
+    venue_name: row.venue_name,
+    address: row.address || row.venue_name,
     title: row.title,
     description: row.description || '',
     category: cat,
     vibe_type: cat,
-    creator_id: row.creator_id,
+    creator_id: appId(row.creator_id),
     creator_handle: `@${cleanName}`,
     creator_name: cleanName,
     creator_avatar: row.creator_avatar || '⚡',
-    lat: Number(row.lat || 36.8065),
-    lng: Number(row.lng || 10.1815),
-    starts_at: row.starts_at || row.created_at || new Date().toISOString(),
-    expires_at: row.expires_at || new Date(Date.now() + 2 * 3600 * 1000).toISOString(),
-    vq_bounty: Number(row.vq_bounty || 25),
+    lat: Number(row.lat),
+    lng: Number(row.lng),
+    starts_at: row.starts_at,
+    expires_at: row.expires_at,
+    vq_bounty: 0,
     entry_type: row.entry_type || 'Free',
     entry_price_tnd: row.entry_price_tnd || undefined,
-    max_capacity: Number(row.max_capacity || 20),
-    interested_ids: Array.isArray(row.interested_ids) ? row.interested_ids : [],
-    going_ids: Array.isArray(row.going_ids) ? row.going_ids : [],
-    claimed_ids: Array.isArray(row.claimed_ids) ? row.claimed_ids : [],
+    max_capacity: Number(row.max_capacity),
+    interested_ids: (row.interested_ids || []).map(appId),
+    going_ids: (row.going_ids || []).map(appId),
+    claimed_ids: (row.claimed_reward_ids || []).map(appId),
     photo_url: photo,
     photoUrl: photo,
     photos: photo ? [photo] : [],
-    created_at: row.created_at || new Date().toISOString(),
+    created_at: row.created_at,
   };
 }
 
@@ -53,13 +52,14 @@ export async function fetchRawVibeFlashes(): Promise<VibeFlashEvent[]> {
   try {
     const nowIso = new Date().toISOString();
     const { data, error } = await supabase
-      .from('vibe_flashes')
+      .from('vibe_flash_events')
       .select('*')
       .gt('expires_at', nowIso)
       .order('starts_at', { ascending: true });
 
     if (error || !data) return [];
-    return data.map(mapRowToVibeFlash);
+    const appId = await getAppIdMapper();
+    return data.map(row => mapRowToVibeFlash(row, appId));
   } catch {
     return [];
   }
@@ -132,6 +132,9 @@ export async function createVibeFlash(
   input: CreateVibeFlashInput
 ): Promise<{ success: boolean; flash?: VibeFlashEvent; error?: string }> {
   try {
+    const { data: auth } = await supabase.auth.getUser();
+    const creatorId = auth.user?.id;
+    if (!creatorId) return { success: false, error: 'Sign in to publish a Vibe Flash.' };
     let resolvedPhotoUrl = input.photoUrl || input.photo_url || input.photos?.[0];
 
     if (input.photoFile) {
@@ -161,9 +164,9 @@ export async function createVibeFlash(
       }
     }
 
-    const rawHandle = input.creatorHandle || input.creatorName || 'VibeInsider';
-    const cleanHandle = rawHandle.startsWith('@') ? rawHandle : `@${rawHandle}`;
-    const placeName = (input.placeName || input.venueName || 'Secret Underground Loft').trim();
+    const creatorName = (input.creatorHandle || input.creatorName || 'Explorer').replace(/^@/, '');
+    const placeName = (input.placeName || input.venueName || '').trim();
+    if (!placeName) return { success: false, error: 'Add the venue name.' };
     const category = input.category || input.vibeType || 'Secret Pop-up';
     const startsAtIso = input.startsAt || new Date().toISOString();
     const durationMins = input.durationMinutes || 120;
@@ -173,26 +176,32 @@ export async function createVibeFlash(
 
     const payload = {
       place_id: input.placeId || null,
-      place_name: placeName,
+      venue_name: placeName,
+      address: input.address || null,
       title: input.title.trim(),
       description: input.description.trim(),
-      category,
-      creator_id: input.creatorId,
-      creator_handle: cleanHandle,
-      creator_avatar: input.creatorAvatar || '⚡',
+      vibe_type: category,
+      creator_id: creatorId,
+      creator_name: creatorName,
+      creator_avatar: input.creatorAvatar || null,
       lat: input.lat,
       lng: input.lng,
       starts_at: startsAtIso,
       expires_at: expiresAtIso,
-      vq_bounty: input.vqBounty || input.vqHuntPool || 25,
-      interested_ids: [],
-      going_ids: [input.creatorId],
-      claimed_ids: [],
+      entry_type: input.entryType || 'Free',
+      entry_price_tnd: input.entryPriceTnd || null,
+      entry_rules: input.entryRules || null,
+      parking_transport_notes: input.parkingTransportNotes || null,
+      max_capacity: input.maxCapacity || 20,
+      // No sponsor has paid anything in, so nothing is promised.
+      vq_hunt_pool: 0,
+      vq_reward_per_hunter: 0,
+      going_ids: [creatorId],
       photo_url: resolvedPhotoUrl || null,
     };
 
     const { data, error } = await supabase
-      .from('vibe_flashes')
+      .from('vibe_flash_events')
       .insert(payload)
       .select('*')
       .single();
@@ -201,13 +210,7 @@ export async function createVibeFlash(
       return { success: false, error: error?.message || 'Failed to publish Vibe Flash' };
     }
 
-    const created = mapRowToVibeFlash({
-      ...data,
-      address: input.address || placeName,
-      entry_type: input.entryType || 'Free',
-      entry_price_tnd: input.entryPriceTnd,
-      max_capacity: input.maxCapacity || 20,
-    });
+    const created = mapRowToVibeFlash(data, await getAppIdMapper());
     emitFlashesUpdated();
     return { success: true, flash: created };
   } catch (err: any) {
@@ -297,8 +300,8 @@ export function subscribeToVibeFlashes(callback: () => void): () => void {
   }
 
   const channel = supabase
-    .channel('public:vibe_flashes_realtime')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'vibe_flashes' }, () => {
+    .channel('public:vibe_flash_events_realtime')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'vibe_flash_events' }, () => {
       callback();
     })
     .subscribe();

@@ -210,7 +210,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
             <div className="space-y-2.5">
               {messages.map((msg) => {
                 const partner = msg.sender_id === userId ? msg.recipient_id : msg.sender_id;
-                const displayName = partner.startsWith('shibuya') ? '@SHIBUYA_VOYAGER' : `@${partner.toUpperCase()}`;
+                const displayName = `@${partner.toUpperCase()}`;
                 const initials = partner.slice(0, 2).toUpperCase();
 
                 return (

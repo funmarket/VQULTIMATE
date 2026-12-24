@@ -222,8 +222,18 @@ do $$ begin
   assert (select available_balance from public.vq_accounts where user_id='11111111-1111-1111-1111-111111111111')=95, 'retry paid twice';
 end $$;
 
+-- The columns the app sends for a new meetup and Vibe Flash are accepted
+set role authenticated; select pg_temp.login('1');
+select pg_temp.allowed($$insert into public.place_meetups(place_id,place_title,place_address,place_category,host_user_id,host_name,host_avatar,title,description,starts_at,expires_at,max_capacity,attendee_ids,photo_url)
+  values ('p','Cafe',null,null,'11111111-1111-1111-1111-111111111111','anna',null,'t','',now(),now()+interval '2 hours',8,array['11111111-1111-1111-1111-111111111111']::uuid[],null)$$);
+select pg_temp.allowed($$insert into public.vibe_flash_events(place_id,venue_name,address,title,description,vibe_type,creator_id,creator_name,creator_avatar,lat,lng,starts_at,expires_at,entry_type,entry_price_tnd,entry_rules,parking_transport_notes,max_capacity,vq_hunt_pool,vq_reward_per_hunter,going_ids,photo_url)
+  values (null,'Loft',null,'t','d','Secret Pop-up','11111111-1111-1111-1111-111111111111','anna',null,36.8,10.1,now(),now()+interval '1 hour','Free',null,null,null,20,0,0,array['11111111-1111-1111-1111-111111111111']::uuid[],null)$$);
+reset role;
+
 reset role; set role anon; select set_config('request.jwt.claim.sub','',false);
 select pg_temp.denied($$insert into storage.objects(bucket_id,name) values ('vibe-media','anon.jpg')$$);
+do $$ begin perform public.join_flash_event('00000000-0000-0000-0000-000000000000'); raise 'anon could call join';
+exception when insufficient_privilege then null; end $$;
 select pg_temp.denied($$select * from storage.objects$$);
 select pg_temp.denied($$select * from public.direct_messages$$);
 select pg_temp.denied($$select * from public.drift_messages$$);

@@ -129,6 +129,14 @@ export function subscribeAuthProfile(onChange: (profile: UserProfile | null) => 
 }
 
 
+/** Tables keyed by auth id are shown with the profile id the app uses (linked accounts keep theirs). */
+export async function getAppIdMapper(): Promise<(authId: string) => string> {
+  const me = await getCurrentUserProfile().catch(() => null);
+  const { data } = await supabase.auth.getSession();
+  const myAuthId = data.session?.user.id;
+  return (authId) => (me && authId === myAuthId ? me.id : `usr_${authId}`);
+}
+
 /** Same profile-provisioning contract and verification handoff as VQgemini. */
 export async function registerProfile(data: ProfileRegistration): Promise<RegistrationResult> {
   const handle = data.handle.trim().toLowerCase().replace(/^@/, '');
@@ -142,7 +150,7 @@ export async function registerProfile(data: ProfileRegistration): Promise<Regist
     throw new Error('Cozy Diary Mode requires a bio, broad city and at least one contact handle.');
   }
   const { data: existing, error: lookupError } = await supabase.from('profiles')
-    .select('id').ilike('handle', handle).maybeSingle();
+    .select('id').ilike('handle', handle.replace(/_/g, '\\_')).maybeSingle();
   if (lookupError) throw new Error('Could not verify username availability.');
   if (existing) throw new Error('Username is already taken.');
   const { data: signup, error: signupError } = await supabase.auth.signUp({
@@ -159,7 +167,12 @@ export async function registerProfile(data: ProfileRegistration): Promise<Regist
       },
     },
   });
-  if (signupError) throw new Error(signupError.message);
+  if (signupError) {
+    // Someone may have taken the name between the check and the sign-up.
+    const { data: taken } = await supabase.from('profiles')
+      .select('id').ilike('handle', handle.replace(/_/g, '\\_')).maybeSingle();
+    throw new Error(taken ? 'Username is already taken.' : signupError.message);
+  }
   if (!signup.user) throw new Error('Account creation failed.');
   if (!signup.session) {
     let avatarUploadNote: string | undefined;

@@ -416,6 +416,11 @@ alter function public.rpc_get_unified_vibe_flash_board() set search_path = publi
 alter function public.rpc_get_venue_mayor_and_badges(text,uuid) set search_path = public, pg_temp;
 alter function public.cleanup_expired_drift() set search_path = public, pg_temp;
 revoke execute on function public.cleanup_expired_drift() from public, anon, authenticated;
+-- Signed-out visitors have nothing to do with these.
+revoke execute on function public.join_flash_event(uuid), public.cancel_flash_event_rsvp(uuid),
+  public.rpc_get_unified_vibe_flash_board() from public, anon;
+grant execute on function public.join_flash_event(uuid), public.cancel_flash_event_rsvp(uuid),
+  public.rpc_get_unified_vibe_flash_board() to authenticated;
 do $$ begin
   if exists(select 1 from pg_available_extensions where name = 'pg_cron') then
     create extension if not exists pg_cron;
