@@ -235,5 +235,10 @@
       "administrator": "Un compte administrateur ne peut pas être supprimé ici.",
       "failed": "Cela n'a pas fonctionné. Réessayez."
     }
+  },
+  "errorScreen": {
+    "title": "Un problème est survenu",
+    "hint": "Le reste de l'application fonctionne toujours.",
+    "retry": "Réessayer"
   }
 }

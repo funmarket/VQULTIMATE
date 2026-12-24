@@ -8,6 +8,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useTheme } from './lib/theme';
 import { useProfileSettings } from './features/profile/hooks/useProfileSettings';
+import { ErrorScreen } from './components/ErrorScreen';
 import { AccountGate } from './components/safety/AccountGate';
 import { onHiddenPeopleChanged } from './domains/d21_safety';
 import { fetchNotifications } from './domains/d08_notifications';
@@ -99,43 +100,48 @@ export default function App() {
 
       {/* Main Content Container */}
       <main key={listsVersion} ref={mainScrollRef} className="max-w-md mx-auto px-4 pt-4 w-full box-border flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain pb-24">
-        {activeTab === 'home' && (
-          <HomeTab
-            user={user}
-            onNavigateTab={setActiveTab}
-            onSelectPlace={(place) => setSelectedPlace(place)}
-            onInspectUser={(profile) => setInspectedProfile(profile)}
-          />
-        )}
-        <Suspense fallback={<div role="status" className="py-16 text-center text-xs text-[#65676B] dark:text-neutral-400">Loading…</div>}>
-          {activeTab === 'explore' && (
-            <ExploreTab
+        <ErrorScreen key={activeTab} area={activeTab} kind="tab">
+          {activeTab === 'home' && (
+            <HomeTab
               user={user}
+              onNavigateTab={setActiveTab}
               onSelectPlace={(place) => setSelectedPlace(place)}
-              onRequireAuth={() => setIsProfileOpen(true)}
+              onInspectUser={(profile) => setInspectedProfile(profile)}
             />
           )}
-          {activeTab === 'share' && (
-            <ShareTab
-              user={user}
-              onPostSuccess={() => setActiveTab('vibe')}
-            />
-          )}
-          {activeTab === 'vibe' && <VibeTab user={user} onNavigateShare={() => setActiveTab('share')} />}
-          {activeTab === 'purse' && <PurseTab user={user} />}
-        </Suspense>
+          <Suspense fallback={<div role="status" className="py-16 text-center text-xs text-[#65676B] dark:text-neutral-400">Loading…</div>}>
+            {activeTab === 'explore' && (
+              <ExploreTab
+                user={user}
+                onSelectPlace={(place) => setSelectedPlace(place)}
+                onRequireAuth={() => setIsProfileOpen(true)}
+              />
+            )}
+            {activeTab === 'share' && (
+              <ShareTab
+                user={user}
+                onPostSuccess={() => setActiveTab('vibe')}
+              />
+            )}
+            {activeTab === 'vibe' && <VibeTab user={user} onNavigateShare={() => setActiveTab('share')} />}
+            {activeTab === 'purse' && <PurseTab user={user} />}
+          </Suspense>
+        </ErrorScreen>
       </main>
 
       {/* Bottom Five-Tab Navigation */}
       <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} scrollContainerRef={mainScrollRef} />
 
       {/* Modals: one boundary each, so loading one never hides another */}
+      <ErrorScreen area="notifications" kind="window" onClose={() => setIsNotificationsOpen(false)}>
       <Suspense fallback={null}>
         {isNotificationsOpen && (
           <NotificationModal onClose={() => setIsNotificationsOpen(false)} />
         )}
       </Suspense>
+      </ErrorScreen>
 
+      <ErrorScreen area="profile" kind="window" onClose={() => setIsProfileOpen(false)}>
       <Suspense fallback={null}>
         <AnimatePresence>
           {isProfileOpen && (
@@ -154,19 +160,25 @@ export default function App() {
           )}
         </AnimatePresence>
       </Suspense>
+      </ErrorScreen>
 
+      <ErrorScreen area="messages" kind="window" onClose={() => setIsMessagesOpen(false)}>
       <Suspense fallback={null}>
         {isMessagesOpen && (
           <PulseDmModal user={user} onClose={() => setIsMessagesOpen(false)} />
         )}
       </Suspense>
+      </ErrorScreen>
 
+      <ErrorScreen area="admin" kind="window" onClose={() => setIsAdminOpen(false)}>
       <Suspense fallback={null}>
         {isAdminOpen && (
           <AdminModal onClose={() => setIsAdminOpen(false)} />
         )}
       </Suspense>
+      </ErrorScreen>
 
+      <ErrorScreen area="place" kind="window" onClose={() => setSelectedPlace(null)}>
       <Suspense fallback={null}>
         {selectedPlace && (
           <PlaceDetailModal
@@ -180,7 +192,9 @@ export default function App() {
           />
         )}
       </Suspense>
+      </ErrorScreen>
 
+      <ErrorScreen area="person" kind="window" onClose={() => setInspectedProfile(null)}>
       <Suspense fallback={null}>
         {inspectedProfile && (
           <UserProfileCard
@@ -192,6 +206,7 @@ export default function App() {
           />
         )}
       </Suspense>
+      </ErrorScreen>
     </div>
   );
 }

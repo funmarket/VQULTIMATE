@@ -143,3 +143,23 @@ Defects found and fixed:
 Release order (each step needs the owner's approval): the three `20261224*` hardening migrations in order (130000, 140000, 150000), then `nearby-places`, then the app.
 
 Still open: a trail's saved list is read, changed and written back, so two people saving at once can lose one save; your own earlier likes are not marked after a reload; the place card says "Verified Google Places venue" for every place (fixed by the approved-reference test); new `places` rows get made-up default ratings and counts from the database; no load test against a running Supabase stack yet (release gate).
+
+## 2026-12-24 — Trust, safety and error handling
+
+Branch `hardening/step-6-safety`. Repository work only: nothing below is applied or deployed to the live project.
+
+- Unapplied migration `20261224160000_trust_and_safety.sql`: 18+ confirmation (the birth date is not stored), block, mute, reports with a copy of what was reported, moderation queue, suspension, decision log, and account deletion. Database triggers enforce block, age and suspension, so server functions are covered too. A blocked person cannot find out who blocked them.
+- Account deletion erases profile, posts, messages, trails, check-ins and files. VQ records stay without a name, and the remaining balance is closed with a record. New Edge Function `delete-account` (not deployed); every step can be repeated.
+- `domains/d21_safety` and `components/safety`: one shared sheet to report, mute and block, used on posts, comments, profiles, private messages, Drift, meetups, Vibe Flashes and trails. English, French and Arabic.
+- Unapplied migration `20261224170000_app_errors.sql` and `domains/ops`: each tab and window keeps its own failure. Only the area, error type and code position are counted; never the message, person or location.
+
+Defects found and fixed:
+- "Report" in Drift said "Moderators notified" but recorded nothing.
+- The administrator screen showed invented statuses such as "100% HEALTHY". It now shows waiting reports, suspended accounts and app errors.
+- Private messages claimed encryption that does not exist, showed account ids instead of names, and hid a failed send.
+
+Verified: typecheck, 109 tests, build, all database tests on a throwaway database, and the built app in headless Chromium with stubbed data at 320 px (dark, Arabic) and 390 px (light, English). Not verified: a real phone, `delete-account` on a running Supabase stack, and the report button on Drift, meetup, Vibe Flash, trail and message screens in a browser.
+
+Release order (each step needs the owner's approval): migrations 130000, 140000, 150000, 160000, 170000 in order, then the functions `nearby-places` and `delete-account`, then the app straight after. Between migration 160000 and the new app nobody can post, because only the new app can ask for the age confirmation.
+
+Still open: places cannot be reported yet; the birth date is what the person says it is; the administrator screen is English only.

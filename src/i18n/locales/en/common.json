@@ -235,5 +235,10 @@
       "administrator": "An administrator account cannot be deleted here.",
       "failed": "That did not work. Please try again."
     }
+  },
+  "errorScreen": {
+    "title": "Something went wrong",
+    "hint": "The rest of the app still works.",
+    "retry": "Try again"
   }
 }

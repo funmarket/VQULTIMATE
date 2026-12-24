@@ -15,3 +15,5 @@ run -f supabase/migrations/20261224150000_load_and_pulls.sql
 run -At -f tests/db/load_and_pulls.sql
 run -f supabase/migrations/20261224160000_trust_and_safety.sql
 run -At -f tests/db/trust_and_safety.sql
+run -f supabase/migrations/20261224170000_app_errors.sql
+run -At -f tests/db/app_errors.sql

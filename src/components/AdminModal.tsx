@@ -1,6 +1,31 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Shield } from 'lucide-react';
+import { AppErrorCount, fetchAppErrors } from '../domains/ops';
 import { ModerationQueue } from './safety/ModerationQueue';
+
+function AppErrors() {
+  const [errors, setErrors] = useState<AppErrorCount[] | null | undefined>(undefined);
+  useEffect(() => {
+    let active = true;
+    void fetchAppErrors().then(list => { if (active) setErrors(list); });
+    return () => { active = false; };
+  }, []);
+  return (
+    <section>
+      <h4 className="text-sm font-bold">App errors, last 30 days</h4>
+      {errors === null && <p role="alert" className="py-3 text-sm text-red-600 dark:text-red-400">Errors could not be loaded.</p>}
+      {errors?.length === 0 && <p className="py-3 text-sm text-[#65676B] dark:text-neutral-400">None recorded.</p>}
+      <ul className="divide-y divide-[#E4E6EB] dark:divide-neutral-800">
+        {errors?.map(item => (
+          <li key={`${item.day}${item.area}${item.name}${item.place}`} className="py-2 text-xs break-words">
+            <span className="font-bold">{item.area}: {item.name}</span> · {item.times}× on {item.day}
+            {item.place && <span className="block text-[#65676B] dark:text-neutral-400">{item.place}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 /** The database decides who may see or do anything here. */
 export const AdminModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
@@ -16,6 +41,7 @@ export const AdminModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
         </button>
       </div>
       <ModerationQueue />
+      <AppErrors />
     </div>
   </div>
 );
