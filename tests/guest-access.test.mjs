@@ -31,7 +31,7 @@ test('The Purse shows sent VQ as sent', () => {
 });
 
 test('a visitor does not ask for notifications, and links only the sender could open are not shown', () => {
-  assert.match(read('src/domains/d08_notifications/api.ts'), /!auth\.session \? \{ data: null, error: null \}/);
+  assert.match(read('src/domains/d23_notifications/api.ts'), /!auth\.session \? \{ data: null, error: null \}/);
   const vibe = read('src/domains/d12_social/api.ts');
   assert.match(vibe, /image_url: storedUrl\(/);
   assert.match(vibe, /selfie_url: storedUrl\(/);

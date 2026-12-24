@@ -9,7 +9,7 @@ import { useProfileSettings } from '../features/profile/hooks/useProfileSettings
 import { useLocalDeviceAiSettings } from '../features/profile/hooks/useLocalDeviceAiSettings';
 import { AppLocale } from '../features/profile/types/profileTypes';
 import { fetchVqAccount } from '../domains/d20_vq_ledger';
-import { fetchNotifications } from '../domains/d08_notifications';
+import { fetchNotifications } from '../domains/d23_notifications';
 const cn = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
 interface ProfileModalProps {

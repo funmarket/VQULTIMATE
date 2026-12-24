@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Bell, X, Inbox, MessageSquare } from 'lucide-react';
-import { fetchNotifications, markNotificationRead, markAllNotificationsRead, AppNotification } from '../domains/d08_notifications';
+import { fetchNotifications, markNotificationRead, markAllNotificationsRead, AppNotification } from '../domains/d23_notifications';
 
 interface NotificationModalProps {
   onClose: () => void;
