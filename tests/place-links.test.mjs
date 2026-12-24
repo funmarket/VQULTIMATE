@@ -77,3 +77,21 @@ test('a building outline is read with one request and pinned in its middle', asy
     assert.deepEqual([place.lat, place.lng, asked.length], [37, 11, 1]);
   });
 });
+
+test('a slow search does not hold up a link that already has its name and pin', async () => {
+  await withFetch(() => new Promise(done => setTimeout(done, 5000, json({ features: [] }))), async () => {
+    const started = Date.now();
+    const result = await resolvePlaceInput('https://www.google.com/maps/place/Slow+Search+Cafe/data=!3d36.7!4d10.1');
+    assert.equal(result.linkPlace.title, 'Slow Search Cafe');
+    assert.ok(Date.now() - started < 4000);
+  });
+});
+
+test('a large site gets its pin from the search', async () => {
+  await withFetch(async url => url.includes('photon')
+    ? json({ features: [{ geometry: { coordinates: [10.134, 36.809] }, properties: { name: 'Bardo Grounds', osm_type: 'R', osm_id: 77 } }] })
+    : json({ elements: [{ type: 'relation', id: 77, tags: { name: 'Bardo Grounds' } }] }), async () => {
+    const { directPlace } = await resolvePlaceInput('https://www.openstreetmap.org/relation/77');
+    assert.deepEqual([directPlace.lat, directPlace.lng], [36.809, 10.134]);
+  });
+});

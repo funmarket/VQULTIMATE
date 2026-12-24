@@ -221,7 +221,7 @@ The map now carries only a small "Vibe Orbit" label at its top left; the centred
 
 - Links: the lookup is now `server/places/` (links, shortLinks, search, details, resolve). A pasted link is read at once.
   The name and pin inside the link are used even when OpenStreetMap has no match. The four fallback page readers run
-  together (7 seconds at most, before up to 26 in turn). With a pin, matches more than 1 km away are not offered.
+  together (7 seconds at most, before up to 26 in turn). A link with its own name and pin waits 2.5 seconds at most for extra detail. With a pin, matches more than 1 km away are not offered.
   Accepted now: Google's country addresses, Apple Maps, `http://` or no `https://`, plain coordinates, Google's cookie page.
 - `AddPlaceCard.tsx` went from 696 to 128 lines; the rest is in `src/components/addPlace/`. English, French, Arabic.
   Removed: pasting an image address. The app no longer invents a description or address when the person left them empty.
@@ -233,5 +233,6 @@ The map now carries only a small "Vibe Orbit" label at its top left; the centred
 
 Lesson: hiding the age question only in the app would have stopped new people from posting, because the server also checks.
 
-Not tested: real Google, Apple or OpenStreetMap links (this environment cannot reach them; all answers were stubbed).
+Not tested: name search and short links from the new code against the real services. Full Google and Apple links were read correctly;
+the connection from this environment to the search service kept dropping, while the live site reached it in about a second.
 Still large: PlaceDetailModal (718 lines), GuardianDetailModal, HomeTab, ProfileModal, ProfileForm, CurateTrailModal, ExploreTab.

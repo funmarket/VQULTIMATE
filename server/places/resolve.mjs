@@ -5,6 +5,18 @@ import { readShortLink } from './shortLinks.mjs';
 import { searchPlaces } from './search.mjs';
 import { getPlaceDetails } from './details.mjs';
 
+/** A link that already has its name and pin waits only this long for extra detail. */
+const EXTRA_DETAIL_MS = 2500;
+
+/** Large sites (a museum with its grounds) have no position of their own; the search knows their middle. */
+async function detailsWithPin(ref) {
+  const details = await getPlaceDetails(ref);
+  if (Number.isFinite(details.lat) && Number.isFinite(details.lng)) return details;
+  const same = (await searchPlaces({ title: details.title }).catch(() => []))
+    .find(place => place.osmRef.type === ref.type && place.osmRef.id === String(ref.id));
+  return same ? getPlaceDetails(ref, same) : details;
+}
+
 export async function resolvePlaceInput(input, hint = '') {
   let place = parsePlaceInput(input);
   let resolvedUrl = place.sourceUrl;
@@ -19,7 +31,7 @@ export async function resolvePlaceInput(input, hint = '') {
   const answer = { sourceUrl: link, resolvedUrl, query: place.title, hint: area, candidates: [], needsName: false, linkPlace: null };
 
   if (place.osmRef) {
-    const details = await getPlaceDetails(place.osmRef);
+    const details = await detailsWithPin(place.osmRef);
     return { ...answer, query: details.title, directPlace: details, candidates: [details],
       notice: 'This link points at one exact place. Check its details before publishing.' };
   }
@@ -36,8 +48,9 @@ export async function resolvePlaceInput(input, hint = '') {
   const exact = link && place.coordinates && place.coordinates.source !== 'camera-only' ? place.coordinates : null;
   const linkPlace = exact ? { title, address: place.address, lat: exact.lat, lng: exact.lng } : null;
   let candidates = [];
-  try { candidates = await searchPlaces({ title, address: place.address, area, coordinates: place.coordinates }); }
-  catch (error) { if (!linkPlace) throw error; }
+  const search = searchPlaces({ title, address: place.address, area, coordinates: place.coordinates });
+  if (linkPlace) candidates = await Promise.race([search.catch(() => []), new Promise(done => setTimeout(done, EXTRA_DETAIL_MS, []))]);
+  else candidates = await search;
   return { ...answer, query: title, candidates, linkPlace,
     notice: linkPlace ? 'Name and pin come from your link. Check them before publishing.'
       : candidates.length ? 'Choose the right place. Similar names can be different places.'
