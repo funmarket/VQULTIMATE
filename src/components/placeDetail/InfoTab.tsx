@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { UserProfile } from '../../domains/d01_auth';
 import { FRESHNESS, KARMA } from '../../lib/features';
 import { PlaceFreshness } from '../freshness/PlaceFreshness';
@@ -8,13 +9,9 @@ import type { PlaceDetail } from './usePlaceDetail';
 
 export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidate }: PlaceActionHandlers & { detail: PlaceDetail; user: UserProfile | null }) {
   const { place, checkins: displayCheckins, confidence: vibeConfidence, confirmations: confirmationsCount } = detail;
+  const { t } = useTranslation();
   const rating = place.rating;
-  const distanceDisplay =
-    place.distance_km !== undefined
-      ? `${place.distance_km} km`
-      : place.distance_meters !== undefined
-      ? `${(place.distance_meters / 1000).toFixed(2)} km`
-      : 'Unknown distance';
+  const distanceKm = place.distance_km ?? (place.distance_meters !== undefined ? Number((place.distance_meters / 1000).toFixed(2)) : undefined);
 
   return (
     <div className="space-y-4 pt-1">
@@ -64,7 +61,7 @@ export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidat
           </span>
         </div>
         <p className="text-xs text-[#65676B] dark:text-neutral-400 leading-relaxed pl-6">
-          {distanceDisplay !== 'Unknown distance' ? `Located ${distanceDisplay} from your position.` : ''} Verified Google Places venue.
+          {distanceKm !== undefined && `${t('placeDetail.distance', { km: distanceKm })} `}{t('placeDetail.source')}
         </p>
       </div>
 

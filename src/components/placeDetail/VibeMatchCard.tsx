@@ -3,15 +3,7 @@ import { computeAiVibeMatch, type VibePlace } from '../../domains/d05_places';
 import type { UserProfile } from '../../domains/d01_auth';
 
 export function VibeMatchCard({ place, user }: { place: VibePlace; user: UserProfile | null }) {
-  // AI Vibe Match dynamic computation
-  const matchResult = computeAiVibeMatch(place, user);
-  const matchScore = place.ai_match_score ?? matchResult.score;
-  const breakdown = matchResult.breakdown.length > 0
-    ? matchResult.breakdown
-    : [
-        { label: 'Interest Alignment', delta: '+15%', points: 15 },
-        { label: 'Stable Base Signal', delta: '+3%', points: 3 }
-      ];
+  const { score: matchScore, breakdown } = computeAiVibeMatch(place, user);
 
   return (
     <div className="rounded-2xl bg-[#F0F2F5] dark:bg-[#111726]/90 border border-[#E4E6EB] dark:border-neutral-800/90 p-4 space-y-3 shadow-inner">
@@ -52,7 +44,7 @@ export function VibeMatchCard({ place, user }: { place: VibePlace; user: UserPro
 
       {/* Italic Engine Disclaimer */}
       <p className="text-xs text-[#65676B] dark:text-neutral-400 italic leading-snug pt-1">
-        Based on interests, active community circles, recent check-ins, and local lifestyle sync. Offline-resilient engine active.
+        Based on your interests, your searches on this device, distance and rating.
       </p>
     </div>
   );

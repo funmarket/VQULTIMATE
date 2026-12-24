@@ -34,17 +34,11 @@ test('PlaceDetailModal component satisfies reference visual and behavioral contr
   assert.match(modalContent, /#00e5a3|emerald-400|teal-400/, 'Vibe confidence must have bright cyan/teal styling');
   assert.doesNotMatch(modalContent, /OpenStreetMap/, 'Must not state location has been mapped on OpenStreetMap');
   assert.doesNotMatch(modalContent, /Verified by VibeQuest community nodes/, 'Must not include fake community nodes verification');
-  assert.match(modalContent, /Verified Google Places venue/, 'Must display verified Google Places venue status');
 
   // 6. AI Vibe Match Score card
   assert.match(modalContent, /AI VIBE MATCH SCORE/, 'Must display AI VIBE MATCH SCORE banner');
   assert.match(modalContent, /% Match/, 'Must display match percentage');
   assert.match(modalContent, /MATCH RELEVANCE BREAKDOWN:/, 'Must display MATCH RELEVANCE BREAKDOWN: header');
-  assert.match(modalContent, /Interest Alignment/, 'Must include Interest Alignment breakdown');
-  assert.match(modalContent, /\+15%/, 'Must show +15% interest alignment score');
-  assert.match(modalContent, /Stable Base Signal/, 'Must include Stable Base Signal breakdown');
-  assert.match(modalContent, /\+3%/, 'Must show +3% stable base signal score');
-  assert.match(modalContent, /Offline-resilient engine active/, 'Must display offline-resilient engine disclaimer');
 
   // 7. Four exact action buttons & live status
   assert.match(modalContent, /Check-in & Vibe Validate/, 'Must have Check-in & Vibe Validate action button');
@@ -52,6 +46,19 @@ test('PlaceDetailModal component satisfies reference visual and behavioral contr
   assert.match(modalContent, /View Map & Directions/, 'Must render View Map & Directions button');
   assert.match(modalContent, /Close Spot Details/, 'Must render Close Spot Details button');
   assert.equal(/Unlocked — Submit Live Status/.test(modalContent), false, 'Old Unlocked string must not exist');
+});
+
+test('the place screen shows nothing nobody measured', () => {
+  const parts = readdirSync(resolve('src/components/placeDetail')).map(name => readFileSync(resolve('src/components/placeDetail', name), 'utf8')).join('\n');
+  for (const invented of [/zen_stroller/, /\b380\b/, /: 14\b/, /Verified Google/, /Stable Base Signal/, /ai_match_score/]) assert.doesNotMatch(parts, invented);
+  assert.match(parts, /place\.is_legendary \? 'LEGENDARY SPOT'/);
+  const api = readFileSync(resolve('src/domains/d05_places/api.ts'), 'utf8');
+  assert.match(api, /ai_match_score: _sameForEveryone/);
+  assert.match(api, /rating: typeof p\.rating === 'number' && !sampleRating/);
+  assert.match(api, /return origin \? result :/);
+  const standing = readFileSync(resolve('src/domains/d05_places/gamification.ts'), 'utf8');
+  assert.match(standing, /data\.mayor\.points/);
+  assert.match(standing, /throw error/);
 });
 
 test('retiring paid venue API preserves leisure-classification and D03 contracts', () => {

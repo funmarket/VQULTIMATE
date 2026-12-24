@@ -1,4 +1,5 @@
 import { Camera, CheckCircle2, Lock, Navigation, Rocket, Shield } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { PlaceDetail } from './usePlaceDetail';
 
 export interface PlaceActionHandlers {
@@ -10,6 +11,7 @@ export interface PlaceActionHandlers {
 
 /** Promote or sponsored check-in, check-in, directions and close. */
 export function PlaceActions({ detail, onClose, onViewMap, onPromote, onValidate }: PlaceActionHandlers & { detail: PlaceDetail }) {
+  const { t } = useTranslation();
   const { place, isCheckedIn, isActivelyPromoted, rewardPerCheckin, remainingPool } = detail;
   return (
     <div className="space-y-2.5 pt-2">
@@ -84,7 +86,7 @@ export function PlaceActions({ detail, onClose, onViewMap, onPromote, onValidate
           className="w-full py-3 px-4 rounded-full border border-[#DBDBDB] dark:border-neutral-800 bg-[#EFEFEF] dark:bg-neutral-900/50 hover:bg-[#E4E6EB] dark:hover:bg-neutral-900 text-[#65676B] dark:text-neutral-400 font-semibold text-xs text-center transition flex items-center justify-center gap-2 cursor-pointer"
         >
           <Lock className="w-3.5 h-3.5 text-[#65676B] dark:text-neutral-400" />
-          <span>Check-in & Vibe Validate (Locked — {place.distance_meters ?? 380}m away, must be within 33m)</span>
+          <span>Check-in & Vibe Validate {place.distance_meters !== undefined ? `(Locked — ${place.distance_meters}m away, must be within 33m)` : `(${t('placeDetail.distanceUnknown')})`}</span>
         </button>
       )}
 

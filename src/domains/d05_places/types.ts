@@ -23,8 +23,6 @@ export interface VibePlace {
   is_legendary?: boolean;
   phone?: string;
   price_band?: string;
-  ai_match_score?: number;
-  ai_match_breakdown?: { label: string; delta: string; points: number }[];
   is_promoted?: boolean;
   promotion_pool?: number;
   vibe_validations_count?: number;

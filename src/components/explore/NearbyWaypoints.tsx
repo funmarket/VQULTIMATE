@@ -65,8 +65,7 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
                 const rating = place.rating !== undefined ? place.rating.toFixed(1) : undefined;
                 const googleReviewsCount = typeof place.reviews_count === 'number' ? place.reviews_count : undefined;
                 const appCheckinsCount = typeof place.checkins_count === 'number' && place.checkins_count > 0 ? place.checkins_count : undefined;
-                const dynamicMatch = computeAiVibeMatch(place, user);
-                const matchScore = place.ai_match_score ?? dynamicMatch.score;
+                const matchScore = computeAiVibeMatch(place, user).score;
                 const promo = activePromos.find(p => p.place_id === place.id && p.is_active && p.remaining_pool > 0);
                 const isPromoted = Boolean(place.is_promoted || (promo && promo.remaining_pool > 0));
                 const vqReward = promo ? promo.reward_per_checkin : place.vq_reward;
