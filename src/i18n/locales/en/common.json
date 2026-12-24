@@ -349,6 +349,14 @@
       "pin": "Set the pin on the map first.",
       "location": "Your location could not be read. Tap the map instead.",
       "publish": "The place could not be published. Try again."
-    }
+    },
+    "nameHint": "Name, if the link hides it",
+    "otherKindConfirm": "Tap again if this is really the place.",
+    "osmRecord": "{{name}} on OpenStreetMap",
+    "photoFind": "Find free photos",
+    "photoSearching": "Looking for photos…",
+    "photoNone": "No free photo found.",
+    "photoShow": "Preview {{name}}",
+    "photoLink": "Use an image address instead"
   }
 }

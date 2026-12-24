@@ -349,6 +349,14 @@
       "pin": "Placez d’abord le repère sur la carte.",
       "location": "Votre position n’a pas pu être lue. Touchez la carte.",
       "publish": "Le lieu n’a pas pu être publié. Réessayez."
-    }
+    },
+    "nameHint": "Nom, si le lien le cache",
+    "otherKindConfirm": "Touchez encore si c’est bien ce lieu.",
+    "osmRecord": "{{name}} sur OpenStreetMap",
+    "photoFind": "Chercher des photos libres",
+    "photoSearching": "Recherche de photos…",
+    "photoNone": "Aucune photo libre trouvée.",
+    "photoShow": "Aperçu de {{name}}",
+    "photoLink": "Utiliser plutôt l’adresse d’une image"
   }
 }
