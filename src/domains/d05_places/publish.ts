@@ -1,6 +1,6 @@
 /** D05 commands that create places. Nothing else in the app writes the places table. */
 import { supabase } from '@/lib/supabase';
-import type { VibePlace } from '../d03_vibe_orbit';
+import type { VibePlace } from './types';
 
 const PHOTO_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 

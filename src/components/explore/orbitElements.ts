@@ -1,4 +1,4 @@
-import type { VibePlace } from '../../domains/d03_vibe_orbit';
+import type { VibePlace } from '../../domains/d05_places';
 
 // Category colours follow the reference artwork (0DvcX_6bc6cde4.jpg). Icon shapes are from Lucide (ISC licence),
 // matching the icons used elsewhere in the app.

@@ -9,7 +9,7 @@ import { X, Zap, MapPin, Clock, Users, Sparkles, CheckCircle2, Shield, Camera } 
 import { VibeFlashItem } from '../domains/d18_challenges';
 import { toggleFlashInterested, toggleFlashGoing } from '../domains/d18_challenges';
 import { useUser } from '../contexts/UserContext';
-import { checkPlaceProximity, processLiveCheckReceiptVerification } from '../domains/d03_vibe_orbit';
+import { checkPlaceProximity, processLiveCheckReceiptVerification } from '../domains/d05_places';
 import { askForAccount } from '../domains/d01_auth';
 
 interface VibeFlashDetailModalProps {

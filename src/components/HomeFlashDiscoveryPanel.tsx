@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CalendarDays, Compass, Flame, MapPin, Sparkles, Users, Clock } from 'lucide-react';
 import { FlashEvent } from '../domains/d11_events';
 import { FlashEventDetailModal } from './FlashEventDetailModal';
-import { VibePlace } from '../domains/d03_vibe_orbit';
+import { VibePlace } from '../domains/d05_places';
 import { CityPulse, VibePulsesSummary } from '../domains/d04_geo_presence';
 
 interface HomeFlashDiscoveryPanelProps {

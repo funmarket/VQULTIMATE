@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Zap, Clock, Shield, AlertCircle } from 'lucide-react';
 import { createFlashEvent } from '../domains/d11_events';
 import { UserProfile } from '../domains/d01_auth';
-import { VibePlace } from '../domains/d03_vibe_orbit';
+import { VibePlace } from '../domains/d05_places';
 
 interface CreateFlashModalProps {
   user: UserProfile | null;

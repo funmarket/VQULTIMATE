@@ -4,7 +4,7 @@ import {
   Navigation, CheckCircle2, Coffee
 } from 'lucide-react';
 import { CityPulse, VibePulsesSummary } from '../domains/d04_geo_presence';
-import { VibePlace } from '../domains/d03_vibe_orbit';
+import { VibePlace } from '../domains/d05_places';
 
 interface VibePulsesCarouselProps {
   summary: VibePulsesSummary;

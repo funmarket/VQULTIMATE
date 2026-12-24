@@ -24,3 +24,7 @@ export type {
   UserExplorationStatus,
 } from './presenceVerifier';
 export * from './karma';
+export * from './resolver';
+export * from './publish';
+export * from './openingHours';
+export * from './freshness';

@@ -4,7 +4,7 @@ import {
   Sparkles, MapPin, Shield, Compass, ChevronRight, ChevronLeft, Flame, Award,
   Users, Zap, Clock, Route, GitFork, CheckCircle2, Send, X, CalendarCheck
 } from 'lucide-react';
-import { fetchNearbyPlaces, VibePlace, getDeviceLocation } from '../domains/d03_vibe_orbit';
+import { fetchNearbyPlaces, VibePlace, getDeviceLocation } from '../domains/d05_places';
 import { fetchCulturalTrails, fetchVibeGuardians, CulturalTrail, VibeGuardian, TrailWaypoint } from '../domains/d06_trails';
 import { fetchActiveFlashEvent, fetchFlashEvents, submitVibeSuggestion, FlashEvent, SuggestionCategory } from '../domains/d11_events';
 import { fetchCommentsForPost, addCommentToPost, VibeComment } from '../domains/d12_social';

@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { X, Sparkles, Coins, ArrowUpRight, CheckCircle2, AlertCircle, ShoppingCart } from 'lucide-react';
-import { VibePlace } from '../domains/d03_vibe_orbit';
+import { VibePlace } from '../domains/d05_places';
 import { UserProfile } from '../domains/d01_auth';
 import { fetchVqAccount } from '../domains/d20_vq_ledger';
-import { createOrFundPromotion, PlacePromotion } from '../domains/d03_vibe_orbit';
+import { createOrFundPromotion, PlacePromotion } from '../domains/d05_places';
 import { askForAccount } from '../domains/d01_auth';
 
 interface PromoteBusinessModalProps {

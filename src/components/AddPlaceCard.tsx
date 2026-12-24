@@ -1,9 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Plus, MapPin, Camera, Link as LinkIcon, Compass, Search, Sparkles, Check, AlertCircle } from 'lucide-react';
-import { VibeCategory, VibePlace, UserCoordinates } from '../domains/d03_vibe_orbit';
+import { VibeCategory, VibePlace, UserCoordinates } from '../domains/d05_places';
 import { UserProfile } from '../domains/d01_auth';
-import { resolvePlaceLink, readOsmPlaceDetails, searchLicensedPlacePhotos, publishPlace, uploadPlacePhoto } from '../domains/places';
-import type { OSMCandidate, OsmRef, LicensedPhoto } from '../domains/places';
+import { resolvePlaceLink, readOsmPlaceDetails, searchLicensedPlacePhotos, publishPlace, uploadPlacePhoto } from '../domains/d05_places';
+import type { OSMCandidate, OsmRef, LicensedPhoto } from '../domains/d05_places';
 import { askForAccount } from '../domains/d01_auth';
 import { useTranslation } from 'react-i18next';
 import { FRESHNESS } from '../lib/features';

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fetchPlaceKarma } from '../../domains/d03_vibe_orbit';
+import { fetchPlaceKarma } from '../../domains/d05_places';
 import { askForAccount } from '../../domains/d01_auth';
 import { useUser } from '../../contexts/UserContext';
 import { SendKarma } from './SendKarma';

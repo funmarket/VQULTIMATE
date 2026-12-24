@@ -84,13 +84,13 @@ test('retiring paid venue API preserves leisure-classification and D03 contracts
   assert.match(edgeContent, /status: 400/);
   assert.match(edgeContent, /status: 405/);
 
-  const d03Content = readFileSync(resolve('src/domains/d03_vibe_orbit/api.ts'), 'utf8');
+  const d03Content = readFileSync(resolve('src/domains/d05_places/api.ts'), 'utf8');
   assert.match(d03Content, /fetchNearbyPlaces/);
   assert.ok(d03Content.includes("supabase.functions.invoke('nearby-places'"), 'Preserve D03 function invocation');
   assert.doesNotMatch(d03Content, /CANONICAL_PO_PLACES/);
   assert.match(d03Content, /calculateDistanceMeters/);
 
-  const d03IndexContent = readFileSync(resolve('src/domains/d03_vibe_orbit/index.ts'), 'utf8');
+  const d03IndexContent = readFileSync(resolve('src/domains/d05_places/index.ts'), 'utf8');
   assert.ok(d03IndexContent.includes("export * from './api'"), 'Preserve public domain export');
 });
 
@@ -134,7 +134,7 @@ test('MapLibre in ExploreTab centers once and prevents unwanted recentering duri
   // 3. Explicit manual recenter action
   assert.match(exploreContent, /handleRecenterUser|My Location/, 'Must provide explicit My Location recenter action');
 
-  // 4. Uses fetchNearbyPlaces from d03_vibe_orbit
+  // 4. Uses fetchNearbyPlaces from d05_places
   assert.match(exploreContent, /fetchNearbyPlaces\(locationState\.coords/, 'ExploreTab must query places via fetchNearbyPlaces');
 });
 

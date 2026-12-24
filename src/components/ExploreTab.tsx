@@ -9,7 +9,7 @@ import {
   VibePlace,
   VibeCategory,
   recordCategoryClick
-} from '../domains/d03_vibe_orbit';
+} from '../domains/d05_places';
 import {
   fetchCulturalTrails,
   fetchVibeGuardians,

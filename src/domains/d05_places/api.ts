@@ -1,5 +1,5 @@
 import { FRESHNESS } from '../../lib/features';
-import { fetchConfirmedDates } from '../places';
+import { fetchConfirmedDates } from './freshness';
 import { supabase } from '@/lib/supabase';
 import {
   VibePlace,

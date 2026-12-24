@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const root=new URL('../',import.meta.url);
 const frontend=readFileSync(new URL('src/components/AddPlaceCard.tsx',root),'utf8');
-const client=readFileSync(new URL('src/domains/places/resolver.ts',root),'utf8');
+const client=readFileSync(new URL('src/domains/d05_places/resolver.ts',root),'utf8');
 const backend=readFileSync(new URL('server/placeService.mjs',root),'utf8');
 const api=readFileSync(new URL('server/vercelPlaceApi.mjs',root),'utf8');
 test('AddPlaceCard uses only the original resolver, never direct Nominatim single-result geocoding',()=>{

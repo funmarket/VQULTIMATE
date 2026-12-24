@@ -1,7 +1,7 @@
 import React from 'react';
 import { CalendarClock, Clock, MapPin, X } from 'lucide-react';
 import { FlashEvent } from '../domains/d11_events';
-import { VibePlace } from '../domains/d03_vibe_orbit';
+import { VibePlace } from '../domains/d05_places';
 
 interface FlashEventDetailModalProps {
   event: FlashEvent;

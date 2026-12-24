@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fetchMyKarma } from '../../domains/d03_vibe_orbit';
+import { fetchMyKarma } from '../../domains/d05_places';
 
 /** Your own score in the Purse. Nobody else sees it. Shown before the balance loads, so returns are included. */
 export function KarmaScore({ onLoaded }: { onLoaded?: () => void }) {

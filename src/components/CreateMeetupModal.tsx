@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { X, Users, Calendar, MapPin, Radio, CheckCircle2, Camera } from 'lucide-react';
-import { VibePlace } from '../domains/d03_vibe_orbit';
+import { VibePlace } from '../domains/d05_places';
 import { createPlaceMeetup } from '../domains/d10_activities';
 import { PlaceMeetup } from '../domains/d10_activities';
 import { useUser } from '../contexts/UserContext';

@@ -3,14 +3,14 @@ import {
   X, CheckCircle2, AlertTriangle, XCircle, Shield,
   Flame, MapPin, Sparkles, Send, Check
 } from 'lucide-react';
-import { VibePlace } from '../domains/d03_vibe_orbit';
+import { VibePlace } from '../domains/d05_places';
 import {
   submitProximityValidation,
   fetchPlaceValidations,
   getUserValidationStreak,
   calculateValidationRewards,
   ValidationResponse
-} from '../domains/d03_vibe_orbit';
+} from '../domains/d05_places';
 import { useUser } from '../contexts/UserContext';
 import { askForAccount } from '../domains/d01_auth';
 import { PassItOn, passOnAllowed } from './karma/PassItOn';

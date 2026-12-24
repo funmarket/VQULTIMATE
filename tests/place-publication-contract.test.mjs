@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const source = readFileSync(new URL('../src/components/AddPlaceCard.tsx', import.meta.url), 'utf8');
-const command = readFileSync(new URL('../src/domains/places/publish.ts', import.meta.url), 'utf8');
+const command = readFileSync(new URL('../src/domains/d05_places/publish.ts', import.meta.url), 'utf8');
 test('D05 publication sends public.places.name and database-generated UUID', () => {
   const payload = source.split('const placePayload = {')[1]?.split('};')[0] ?? '';
   assert.match(payload, /name:\s*placeName\.trim\(\)/);

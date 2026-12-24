@@ -3,7 +3,7 @@ import { Navbar } from './components/Navbar';
 import { BottomNav, TabType } from './components/BottomNav';
 import { HomeTab } from './components/HomeTab';
 import { onAccountNeeded, subscribeAuthProfile, UserProfile } from './domains/d01_auth';
-import { VibePlace } from './domains/d03_vibe_orbit';
+import { VibePlace } from './domains/d05_places';
 import { CheckCircle2 } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useTheme } from './lib/theme';

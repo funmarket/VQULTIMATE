@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { calculateDistanceMeters, fetchNearbyPlaces, VibePlace } from '../d03_vibe_orbit';
+import { calculateDistanceMeters, fetchNearbyPlaces, VibePlace } from '../d05_places';
 import { CityPulse, VibePulsesSummary } from './types';
 
 /**
