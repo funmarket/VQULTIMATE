@@ -69,4 +69,5 @@ This is an **approved desired experience**, not a claim that a server-side resol
 - `esbuild` raised to `^0.28.0` to match Vite's peer range; `bun.lock` refreshed. Bun remains the package manager.
 - Added `test` and `typecheck` scripts and a CI workflow (install, typecheck, test, build).
 - Four contract tests updated to match changes already on `main` (light theme classes, nav reset dependency, community place catalog replacing the fixed 23 km scope). Local result: 89/89.
-- Not done: database structure snapshot; no live database change; nothing merged or deployed.
+- Live database structure saved in `supabase/baseline/schema.sql` (checksum-verified, replayed locally: 58 tables, 111 policies). No live database change; nothing merged or deployed.
+- Product Owner direction: use only free services.
