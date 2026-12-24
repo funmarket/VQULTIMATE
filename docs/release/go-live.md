@@ -20,6 +20,11 @@ Free plan limits, December 2026. Check the current pages before the day.
 | Supabase: no automatic backups, paused after a week without use | Make the backups in step 1 yourself, regularly. |
 | Vercel Hobby: personal, non-commercial use only | A business needs a paid plan or another host. Hobby is paused when a limit is passed. |
 
+## Before launch: turn the age check back on
+
+It is off while the app is only being tested. Set `VITE_FEATURE_AGE_GATE=on` in Vercel, redeploy, and run the
+`safety.guard_write()` definition from `20261224160000_trust_and_safety.sql` again (it undoes `supabase/rollback/age_check_off.sql`).
+
 ## 1. Back up
 
 Use the session connection string from Supabase, Project Settings, Database. It holds a password: do not paste it anywhere.
