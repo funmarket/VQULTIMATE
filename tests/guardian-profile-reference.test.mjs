@@ -14,7 +14,7 @@ test('GuardianDetailModal matches funmarket/VQgemini reference screenshots', () 
 
   // 2. Identity block matching Screenshot 3
   assert.match(modalContent, /APP SELFIE/, 'Selfie avatar must include APP SELFIE camera tag');
-  assert.match(modalContent, /Verified Identity|fill-blue-500|text-blue-400/, 'Guardian name must show blue verified shield icon');
+  assert.doesNotMatch(modalContent, /Verified Identity/, 'Nothing checks identity, so no verified badge');
   assert.match(modalContent, /Rate:\s*(?:\{[^}]+\}|[^\n]+)/, 'Identity section must include rate pill');
   assert.match(modalContent, /HANDSHAKE/, 'Identity section must include HANDSHAKE button');
   assert.match(modalContent, /In-App Selfie Fresh/, 'Identity section must include In-App Selfie Fresh pill');
@@ -38,6 +38,12 @@ test('GuardianDetailModal matches funmarket/VQgemini reference screenshots', () 
   // 7. Isolation from ordinary user ECHO / PULL actions
   assert.doesNotMatch(modalContent, /button[^>]*>\s*ECHO\s*<\/button>/i, 'GuardianDetailModal must never render ordinary user ECHO button');
   assert.doesNotMatch(modalContent, /button[^>]*>\s*PULL\s*<\/button>/i, 'GuardianDetailModal must never render ordinary user PULL button');
+});
+
+test('Guardian screen fills nothing in for a guardian', () => {
+  const content = readdirSync(resolve('src/components/guardianDetail')).map(name => readFileSync(resolve('src/components/guardianDetail', name), 'utf8')).join('\n');
+  assert.doesNotMatch(content, /yrs old|Carthage|Byrsa|\|\| 50|unsplash/, 'no sample age, place, price, tour or picture');
+  assert.match(content, /tour\.isTour \? \(/, 'only tours can be booked');
 });
 
 test('D22 Handshake domain enforces mutual acceptance workflow', () => {

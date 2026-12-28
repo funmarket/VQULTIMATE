@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Calendar, Clock, MapPin } from 'lucide-react';
 import type { VibeGuardian, CulturalTrail, CommunityTrail } from '../../domains/d06_trails';
 import { askForAccount, type UserProfile } from '../../domains/d01_auth';
@@ -11,6 +12,7 @@ export function GuardianTours({ guardian, currentUser, trails, onToast, onReserv
   onToast?: (message: string) => void;
   onReserveTour?: (tour: CommunityTrail) => void;
 }) {
+  const { t } = useTranslation();
   // In-modal quick reservation state
   const [bookingTour, setBookingTour] = useState<CommunityTrail | null>(null);
   const [bookingDate, setBookingDate] = useState('');
@@ -19,47 +21,12 @@ export function GuardianTours({ guardian, currentUser, trails, onToast, onReserv
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(false);
 
-  // Tours resolution
+  // Only this guardian's own tours and the trails they linked. No sample is shown when there are none.
   const guardianTours = trails.filter(
-    t => (t.isTour || (t.guardian_name || '').toLowerCase() === guardian.name.toLowerCase() ||
-         (t.guardian_handle && t.guardian_handle.toLowerCase() === guardian.handle.toLowerCase()) ||
-         guardian.curated_trail_ids?.includes(t.id) ||
-         t.id === guardian.offeredTrailId)
+    trail => (trail.isTour && (trail.authorId === guardian.id || trail.guardian_handle?.toLowerCase() === guardian.handle.toLowerCase())) ||
+      guardian.curated_trail_ids?.includes(trail.id) ||
+      trail.id === guardian.offeredTrailId
   );
-
-  // If no explicitly filtered tours exist, construct canonical display representation
-  const displayTours: CommunityTrail[] = guardianTours.length > 0 ? guardianTours : [
-    {
-      id: guardian.offeredTrailId || `tour_${guardian.id}_default`,
-      title: guardian.offeredTrailTitle || 'Epic Carthage Fortress & Byrsa Hill Heritage Expedition',
-      story: guardian.bio || 'Private in-depth historical expedition exploring ancient Punic ruins, Roman baths, and legendary fortress ramparts.',
-      description: guardian.bio || 'Private in-depth historical expedition exploring ancient Punic ruins, Roman baths, and legendary fortress ramparts.',
-      city: guardian.city || 'Tunis / Carthage',
-      category: 'Heritage Tour',
-      vibeTags: ['History', 'Culture'],
-      imageUrl: guardian.avatarUrl || guardian.avatar_url || 'https://images.unsplash.com/photo-1548013146-72479768bada?q=80&w=600&auto=format&fit=crop',
-      durationHours: 3.0,
-      stopsCount: 4,
-      flowSequence: ['Morning', 'Afternoon'],
-      authorName: guardian.name,
-      authorHandle: guardian.handle,
-      authorAvatarUrl: guardian.avatarUrl || guardian.avatar_url || '',
-      isTour: true,
-      pricePerPerson: guardian.hourlyRate || 50,
-      currency: guardian.currency || 'USD',
-      createdAt: new Date().toISOString(),
-      stops: [
-        {
-          id: 'stop_start',
-          name: 'Byrsa Hill Acropolium Gates',
-          address: 'Byrsa Hill Acropolium Gates, Carthage',
-          vibeNote: 'Initial meeting point and fortress summit view.',
-          timeOfDay: 'Morning',
-          durationMinutes: 60
-        }
-      ]
-    }
-  ];
 
   const handleBookSlot = (tour: CommunityTrail) => {
     if (onReserveTour) {
@@ -115,7 +82,10 @@ export function GuardianTours({ guardian, currentUser, trails, onToast, onReserv
 
       {/* Tour Cards */}
       <div className="space-y-3">
-        {displayTours.map((tour) => (
+        {guardianTours.length === 0 && (
+          <p className="text-xs text-[#65676B] dark:text-zinc-400">{t('guardianDetail.noTours')}</p>
+        )}
+        {guardianTours.map((tour) => (
           <div
             key={tour.id}
             className="rounded-2xl bg-[#FAFAFA] dark:bg-zinc-900/50 border border-[#E4E6EB] dark:border-zinc-800/80 p-4 space-y-3 transition hover:border-[#DBDBDB] dark:hover:border-zinc-700"
@@ -124,34 +94,45 @@ export function GuardianTours({ guardian, currentUser, trails, onToast, onReserv
               <h3 className="text-sm sm:text-base font-bold text-[#050505] dark:text-white leading-snug">
                 {tour.title}
               </h3>
-              <span className="px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold shrink-0">
-                ${tour.pricePerPerson || 50} / hour
-              </span>
+              {Boolean(tour.pricePerPerson) && (
+                <span className="px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold shrink-0">
+                  {!tour.currency || tour.currency === 'USD' ? `$${tour.pricePerPerson}` : `${tour.pricePerPerson} ${tour.currency}`} {t('guardianDetail.perPerson')}
+                </span>
+              )}
             </div>
 
-            <p className="text-xs text-[#65676B] dark:text-zinc-400 leading-relaxed">
-              {tour.story || tour.description || 'Private in-depth historical expedition exploring ancient Punic ruins, Roman baths, and legendary fortress ramparts.'}
-            </p>
+            {(tour.story || tour.description) && (
+              <p className="text-xs text-[#65676B] dark:text-zinc-400 leading-relaxed">{tour.story || tour.description}</p>
+            )}
 
             <div className="flex items-center gap-4 text-xs pt-1 flex-wrap">
-              <div className="flex items-center gap-1.5 text-purple-700 dark:text-purple-300 font-medium">
-                <Clock className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                <span>{tour.durationHours || 3.0} hours</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-medium">
-                <MapPin className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                <span className="truncate max-w-[200px]">{tour.stops?.[0]?.address || tour.city || 'Byrsa Hill Acropolium Gates, Carthage'}</span>
-              </div>
+              {tour.durationHours > 0 && (
+                <div className="flex items-center gap-1.5 text-purple-700 dark:text-purple-300 font-medium">
+                  <Clock className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                  <span>{Math.round(tour.durationHours * 10) / 10} hours</span>
+                </div>
+              )}
+              {(tour.stops?.[0]?.address || tour.city) && (
+                <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-medium">
+                  <MapPin className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                  <span className="truncate max-w-[200px]">{tour.stops?.[0]?.address || tour.city}</span>
+                </div>
+              )}
             </div>
 
             {/* Direct Book Button */}
-            <button
-              onClick={() => handleBookSlot(tour)}
-              className="w-full py-3 rounded-xl bg-[#f5a623] hover:bg-[#e0961b] text-neutral-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 active:scale-98 transition cursor-pointer"
-            >
-              <Calendar className="w-4 h-4 text-neutral-950" />
-              <span>BOOK TOUR SLOT</span>
-            </button>
+            {/* The database only takes reservations for tours */}
+            {tour.isTour ? (
+              <button
+                onClick={() => handleBookSlot(tour)}
+                className="w-full py-3 rounded-xl bg-[#f5a623] hover:bg-[#e0961b] text-neutral-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 active:scale-98 transition cursor-pointer"
+              >
+                <Calendar className="w-4 h-4 text-neutral-950" />
+                <span>BOOK TOUR SLOT</span>
+              </button>
+            ) : (
+              <p className="text-xs text-[#65676B] dark:text-zinc-400">{t('guardianDetail.notBookable')}</p>
+            )}
           </div>
         ))}
       </div>

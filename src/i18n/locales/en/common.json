@@ -395,5 +395,13 @@
     "saved": "Saved. Thank you.",
     "failed": "Not saved. Try again.",
     "google": "Photos and reviews on Google Maps"
+  },
+  "guardianDetail": {
+    "flat": "flat",
+    "rateNotSet": "Not set",
+    "noBio": "No biography yet.",
+    "noTours": "No tours yet.",
+    "notBookable": "A trail, not yet offered as a bookable tour.",
+    "perPerson": "/ person"
   }
 }

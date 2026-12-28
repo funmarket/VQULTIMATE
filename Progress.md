@@ -279,4 +279,9 @@ Lesson: a column default that looks like data becomes fake data on screen. Defau
 (`useGuardianHandshake`, `GuardianIdentity`, `GuardianAbout`, `GuardianTours`, `GuardianReviews`). No text, style or behaviour changed.
 Old and new compared in a browser: 10 cases (pro and local, each handshake state, visitor), 87 snapshots, same page and same requests apart from random ids.
 
-Still made up on this screen: a sample Carthage tour when a guardian has none, age 32, $50 rate, a default biography and city, and a "Verified Identity" shield for everyone.
+The screen now shows only what a guardian registered: no sample tour, age, rate, biography or city, and no "Verified Identity" badge (nothing checks identity).
+Only the guardian's own tours and linked trails are listed, not every tour. Only tours have a booking button, because the database refuses reservations for other trails.
+
+Open: the "APP SELFIE" tag sits on the public profile photo, which is not the selfie (the selfie is private).
+A guardian review shows as posted even when the database refuses it, and is then kept only on that device (`d19_reviews`).
+The hire window labels a flat-rate guardian "Free Hangout".

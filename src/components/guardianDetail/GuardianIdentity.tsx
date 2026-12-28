@@ -1,4 +1,5 @@
-import { Camera, Check, Handshake, MapPin, Shield } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Camera, Check, Handshake, MapPin } from 'lucide-react';
 import { Avatar } from '../Avatar';
 import type { VibeGuardian } from '../../domains/d06_trails';
 import type { useGuardianHandshake } from './useGuardianHandshake';
@@ -6,6 +7,15 @@ import type { useGuardianHandshake } from './useGuardianHandshake';
 /** Photo, name, rate, Handshake button and selfie freshness. */
 export function GuardianIdentity({ guardian, handshake }: { guardian: VibeGuardian; handshake: ReturnType<typeof useGuardianHandshake> }) {
   const { handshakeStatus, handshakeLoading, handleHandshakeAction, handleAcceptHandshake, handleDeclineHandshake } = handshake;
+
+  const { t } = useTranslation();
+  const money = (n: number) => (!guardian.currency || guardian.currency === 'USD' ? `$${n}` : `${n} ${guardian.currency}`);
+  // Only what the guardian registered. Nothing is filled in when a value is missing.
+  const rate = guardian.type === 'local' ? 'Free'
+    : guardian.hourlyRate ? `${money(guardian.hourlyRate)} / hr`
+    : guardian.flatRate ? `${money(guardian.flatRate)} ${t('guardianDetail.flat')}`
+    : t('guardianDetail.rateNotSet');
+  const place = guardian.city || guardian.district;
 
   // Calculate Selfie Freshness (7-day window)
   const selfieAgeMs = Date.now() - new Date(guardian.selfieCapturedAt || Date.now()).getTime();
@@ -35,27 +45,24 @@ export function GuardianIdentity({ guardian, handshake }: { guardian: VibeGuardi
             <h2 className="text-xl sm:text-2xl font-black text-[#050505] dark:text-white tracking-tight truncate">
               {guardian.name}
             </h2>
-            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#E7F3FF] dark:bg-blue-500/20 text-[#075CE5] dark:text-blue-400 text-xs shrink-0" title="Verified Identity">
-              <Shield className="w-3.5 h-3.5 fill-[#0866FF] dark:fill-blue-500 text-[#075CE5] dark:text-blue-500" />
-            </span>
           </div>
 
           <p className="text-xs text-[#65676B] dark:text-zinc-400 font-mono tracking-wide">
             {guardian.handle}
           </p>
 
-          <p className="text-xs text-[#65676B] dark:text-zinc-400 flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5 text-[#65676B] dark:text-zinc-400 shrink-0" />
-            <span className="truncate">{guardian.city || guardian.district || 'Tunis / Carthage, Tunisia'}</span>
-            <span className="text-[#65676B] dark:text-zinc-400">•</span>
-            <span className="shrink-0">{guardian.age ? `${guardian.age} yrs old` : '32 yrs old'}</span>
-          </p>
+          {place && (
+            <p className="text-xs text-[#65676B] dark:text-zinc-400 flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-[#65676B] dark:text-zinc-400 shrink-0" />
+              <span className="truncate">{place}</span>
+            </p>
+          )}
 
           {/* Rate and Handshake Action Row */}
           <div className="flex items-center gap-2 pt-1 flex-wrap">
             <span className="px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center gap-1">
               <span>💰</span>
-              <span>Rate: {guardian.type === 'local' ? 'Free' : `$${guardian.hourlyRate || 50} / hr`}</span>
+              <span>Rate: {rate}</span>
             </span>
 
             {/* Mutual Acceptance Handshake Button */}

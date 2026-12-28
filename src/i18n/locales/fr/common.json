@@ -396,5 +396,13 @@
     "saved": "Enregistré. Merci.",
     "failed": "Non enregistré. Réessayez.",
     "google": "Photos et avis sur Google Maps"
+  },
+  "guardianDetail": {
+    "flat": "forfait",
+    "rateNotSet": "Non renseigné",
+    "noBio": "Pas encore de biographie.",
+    "noTours": "Pas encore de circuits.",
+    "notBookable": "Un parcours, pas encore proposé comme visite à réserver.",
+    "perPerson": "/ personne"
   }
 }
