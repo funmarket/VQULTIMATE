@@ -1,6 +1,22 @@
+import { useEffect, useState } from 'react';
 import { CalendarCheck, Flame, MapPin } from 'lucide-react';
+import { fetchMyLastCheckin, fetchRecentCheckins, type RecentCheckin } from '../../domains/d05_places';
+import { RecentCheckins } from './RecentCheckins';
 
-export function HomeCheckIns({ currentVibe, lastCheckin }: { currentVibe: string | null; lastCheckin: string | null }) {
+export function HomeCheckIns({ currentVibe, userId }: { currentVibe: string | null; userId?: string }) {
+  const [lastCheckin, setLastCheckin] = useState<string | null>(null);
+  const [recent, setRecent] = useState<RecentCheckin[] | 'loading' | 'failed'>('loading');
+
+  useEffect(() => {
+    let active = true;
+    setLastCheckin(null);
+    setRecent('loading');
+    if (!userId) return;
+    fetchMyLastCheckin().then(name => { if (active) setLastCheckin(name); }, () => {});
+    fetchRecentCheckins().then(list => { if (active) setRecent(list); }, () => { if (active) setRecent('failed'); });
+    return () => { active = false; };
+  }, [userId]);
+
   return (
     <div className="space-y-3">
       <div className="flex items-center space-x-2">
@@ -37,6 +53,8 @@ export function HomeCheckIns({ currentVibe, lastCheckin }: { currentVibe: string
           </div>
         </div>
       </div>
+
+      <RecentCheckins signedIn={Boolean(userId)} list={recent} />
     </div>
   );
 }

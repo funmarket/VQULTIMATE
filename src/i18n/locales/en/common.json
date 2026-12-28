@@ -403,5 +403,15 @@
     "noTours": "No tours yet.",
     "notBookable": "A trail, not yet offered as a bookable tour.",
     "perPerson": "/ person"
+  },
+  "checkins": {
+    "recent": "Recent check-ins",
+    "none": "No check-ins in the last 30 days.",
+    "failed": "Could not load check-ins. Try again later.",
+    "you": "You",
+    "signIn": "Sign in to see who checked in",
+    "hide": "Hide my check-ins",
+    "hideHint": "Others will not see where you checked in, or your name as mayor.",
+    "shared": "Signed-in people can see your check-in. You can hide it in Safety settings."
   }
 }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { HiddenPerson, SafetyError, fetchHiddenPeople, setPersonHidden } from '../../domains/d21_safety';
 import { DeleteAccount } from './DeleteAccount';
+import { HideCheckins } from './HideCheckins';
 
 export function SafetySettings({ onClose, onDeleted }: { onClose: () => void; onDeleted: () => void }) {
   const { t } = useTranslation();
@@ -44,6 +45,7 @@ export function SafetySettings({ onClose, onDeleted }: { onClose: () => void; on
         </ul>
         {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{t(`safety.errors.${error}`)}</p>}
       </section>
+      <HideCheckins />
       <section className="border-t border-[#E4E6EB] dark:border-neutral-800 pt-3"><DeleteAccount onDeleted={onDeleted} /></section>
     </div>
   );

@@ -404,5 +404,15 @@
     "noTours": "Pas encore de circuits.",
     "notBookable": "Un parcours, pas encore proposé comme visite à réserver.",
     "perPerson": "/ personne"
+  },
+  "checkins": {
+    "recent": "Check-ins récents",
+    "none": "Aucun check-in ces 30 derniers jours.",
+    "failed": "Impossible de charger les check-ins. Réessayez plus tard.",
+    "you": "Vous",
+    "signIn": "Connectez-vous pour voir qui a fait un check-in",
+    "hide": "Masquer mes check-ins",
+    "hideHint": "Les autres ne verront ni vos lieux ni votre nom comme maire.",
+    "shared": "Les personnes connectées voient votre check-in. Vous pouvez le masquer dans les réglages de sécurité."
   }
 }

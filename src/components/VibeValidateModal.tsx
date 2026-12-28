@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   X, CheckCircle2, AlertTriangle, XCircle, Shield,
   Flame, MapPin, Sparkles, Send, Check
@@ -45,6 +46,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
   place,
   onValidated
 }) => {
+  const { t } = useTranslation();
   const { user } = useUser();
   const [selectedResponse, setSelectedResponse] = useState<ValidationResponse | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -303,6 +305,8 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                     {place.rating ? 'Baseline from rating' : 'Starting confidence'}: {baselineConfidence}%
                   </span>
                 </div>
+
+                <p className="text-xs text-[#65676B] dark:text-neutral-400">{t('checkins.shared')}</p>
 
                 {/* 3 Response Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">

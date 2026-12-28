@@ -285,3 +285,9 @@ Only the guardian's own tours and linked trails are listed, not every tour. Only
 Open: the "APP SELFIE" tag sits on the public profile photo, which is not the selfie (the selfie is private).
 A guardian review shows as posted even when the database refuses it, and is then kept only on that device (`d19_reviews`).
 The hire window labels a flat-rate guardian "Free Hangout".
+
+## Recent check-ins
+
+Home now lists who checked in where in the last 30 days, for signed-in people, and "Last Check-in" shows your own (it was always empty).
+Safety settings has "Hide my check-ins". Blocked and muted people do not show. Migration `20261228190000_recent_checkins.sql`; release it with the app.
+The mayor function now answers badge counts only about the person asking.

@@ -54,7 +54,6 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
   const [homeToast, setHomeToast] = useState<string | null>(null);
 
   const currentVibe = user?.interests?.[0] || null;
-  const lastCheckin: string | null = null;
 
   // Social feed comments modal state
   const [activePostId, setActivePostId] = useState<string | null>(null);
@@ -165,7 +164,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
         </div>
       </div>
 
-      <HomeCheckIns currentVibe={currentVibe} lastCheckin={lastCheckin} />
+      <HomeCheckIns currentVibe={currentVibe} userId={user?.id} />
 
             {/* Canonical Home Flash & Suggestions Discovery Panel */}
       <HomeFlashDiscoveryPanel
