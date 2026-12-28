@@ -415,5 +415,12 @@
     "hide": "Hide my check-ins",
     "hideHint": "Others will not see where you checked in, or your name as mayor.",
     "shared": "Signed-in people can see your check-in. You can hide it in Safety settings."
+  },
+  "handshake": {
+    "requests": "Handshake requests",
+    "accept": "Accept",
+    "decline": "Decline",
+    "failed": "Not saved. Try again.",
+    "loadFailed": "Handshake requests could not be loaded."
   }
 }

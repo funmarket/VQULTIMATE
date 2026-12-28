@@ -1,13 +1,15 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Bell, X, Inbox, MessageSquare } from 'lucide-react';
+import { HandshakeRequests } from './HandshakeRequests';
 import { fetchNotifications, markNotificationRead, markAllNotificationsRead, AppNotification } from '../domains/d23_notifications';
 
 interface NotificationModalProps {
+  userId?: string;
   onClose: () => void;
   onOpenChat?: (targetUser: any) => void;
 }
 
-export const NotificationModal: React.FC<NotificationModalProps> = ({ onClose, onOpenChat }) => {
+export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, onClose, onOpenChat }) => {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [activeFilter, setActiveFilter] = useState<'all' | 'unread' | 'matches' | 'alerts' | 'dms'>('all');
 
@@ -62,6 +64,8 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ onClose, o
             {counts.unread > 0 && <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
           </button>
         </div>
+
+        {userId && <HandshakeRequests userId={userId} />}
 
         {/* Filter Pills Bar */}
         <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">

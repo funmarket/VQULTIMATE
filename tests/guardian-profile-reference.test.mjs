@@ -68,3 +68,11 @@ test('D19 Reviews domain enforces 111-character limit and Handshake gating', () 
   assert.doesNotMatch(reviewsApi, /localStorage/, 'a review exists only when the database has it');
   assert.match(reviewsApi, /if \(error \|\| !data\) \{[^}]*success: false/, 'a refused review is not reported as posted');
 });
+
+test('A Handshake can be answered by the person who received it', () => {
+  const read = path => readFileSync(resolve(path), 'utf8');
+  assert.match(read('src/domains/d22_handshake/requests.ts'), /\.eq\('guardian_id', userId\)/, 'lists requests sent to me');
+  assert.match(read('src/components/HandshakeRequests.tsx'), /decide\(id, userId\)/, 'answers as me');
+  assert.match(read('src/components/NotificationModal.tsx'), /<HandshakeRequests userId=\{userId\}/, 'listed in notifications');
+  assert.doesNotMatch(read('src/components/guardianDetail/useGuardianHandshake.ts'), /(accept|decline)Handshake\(activeHandshakeId, guardian\.id\)/);
+});

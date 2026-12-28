@@ -297,3 +297,12 @@ Lesson: a local copy made before the server answers turns every failure into a f
 Home now lists who checked in where in the last 30 days, for signed-in people, and "Last Check-in" shows your own (it was always empty).
 Safety settings has "Hide my check-ins". Blocked and muted people do not show. Migration `20261228190000_recent_checkins.sql`; release it with the app.
 The mayor function now answers badge counts only about the person asking.
+
+## Handshake requests can be answered
+
+Nobody could accept a request in the app: the only buttons were on the sender's profile and they searched by the sender's id.
+The notifications window now lists requests sent to you, with Accept and Decline, and the profile buttons answer as you.
+
+Open: a new request does not add to the bell's unread count. The database still allows a review without an accepted Handshake.
+
+Lesson: test a two-person flow from the second person's side.

@@ -140,7 +140,7 @@ export default function App() {
       <ErrorScreen area="notifications" kind="window" onClose={() => setIsNotificationsOpen(false)}>
       <Suspense fallback={null}>
         {isNotificationsOpen && (
-          <NotificationModal onClose={() => setIsNotificationsOpen(false)} />
+          <NotificationModal userId={user?.id} onClose={() => setIsNotificationsOpen(false)} />
         )}
       </Suspense>
       </ErrorScreen>

@@ -416,5 +416,12 @@
     "hide": "Masquer mes check-ins",
     "hideHint": "Les autres ne verront ni vos lieux ni votre nom comme maire.",
     "shared": "Les personnes connectées voient votre check-in. Vous pouvez le masquer dans les réglages de sécurité."
+  },
+  "handshake": {
+    "requests": "Demandes de poignée de main",
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "failed": "Non enregistré. Réessayez.",
+    "loadFailed": "Impossible de charger les demandes."
   }
 }

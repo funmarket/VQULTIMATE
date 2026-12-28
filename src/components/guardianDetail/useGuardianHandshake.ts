@@ -65,10 +65,10 @@ export function useGuardianHandshake(guardian: VibeGuardian, currentUser: UserPr
   };
 
   const handleAcceptHandshake = async () => {
-    if (!activeHandshakeId) return;
+    if (!activeHandshakeId || !currentUser) return;
     setHandshakeLoading(true);
     try {
-      const res = await acceptHandshake(activeHandshakeId, guardian.id);
+      const res = await acceptHandshake(activeHandshakeId, currentUser.id);
       if (res.success) {
         setHandshakeStatus('accepted');
         onToast?.('🤝 Handshake accepted and verified!');
@@ -81,10 +81,10 @@ export function useGuardianHandshake(guardian: VibeGuardian, currentUser: UserPr
   };
 
   const handleDeclineHandshake = async () => {
-    if (!activeHandshakeId) return;
+    if (!activeHandshakeId || !currentUser) return;
     setHandshakeLoading(true);
     try {
-      const res = await declineHandshake(activeHandshakeId, guardian.id);
+      const res = await declineHandshake(activeHandshakeId, currentUser.id);
       if (res.success) {
         setHandshakeStatus('declined');
         onToast?.('Handshake request declined.');
