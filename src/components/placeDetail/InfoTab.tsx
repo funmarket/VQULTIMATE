@@ -1,16 +1,22 @@
+import { useState } from 'react';
+import { ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { PlaceRating } from '../../domains/d05_places';
 import type { UserProfile } from '../../domains/d01_auth';
 import { FRESHNESS, KARMA } from '../../lib/features';
 import { PlaceFreshness } from '../freshness/PlaceFreshness';
 import { PlaceKarma } from '../karma/PlaceKarma';
+import { RatePlace } from './RatePlace';
 import { PlaceActions, type PlaceActionHandlers } from './PlaceActions';
 import { VibeMatchCard } from './VibeMatchCard';
 import type { PlaceDetail } from './usePlaceDetail';
 
 export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidate }: PlaceActionHandlers & { detail: PlaceDetail; user: UserProfile | null }) {
-  const { place, checkins: displayCheckins, confidence: vibeConfidence, confirmations: confirmationsCount } = detail;
   const { t } = useTranslation();
-  const rating = place.rating;
+  const { place, checkins: displayCheckins, confidence: vibeConfidence, confirmations: confirmationsCount } = detail;
+  const [rated, setRated] = useState<PlaceRating | null>(null);
+  const rating = rated ? rated.rating : place.rating;
+  const reviews = rated ? rated.reviews_count : place.reviews_count;
   const distanceKm = place.distance_km ?? (place.distance_meters !== undefined ? Number((place.distance_meters / 1000).toFixed(2)) : undefined);
 
   return (
@@ -22,7 +28,7 @@ export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidat
           {typeof rating === 'number' ? `${rating.toFixed(1)} Out of 5.0` : 'Not rated yet'}
         </span>
         <span className="text-[#65676B] dark:text-neutral-400 text-xs font-medium ml-1">
-          ({place.reviews_count !== undefined ? `${place.reviews_count} reviews` : `${displayCheckins} check-ins`})
+          ({reviews ? `${reviews} review${reviews === 1 ? '' : 's'}` : `${displayCheckins} check-ins`})
         </span>
         {typeof place.open_now === 'boolean' && (
           <span
@@ -36,6 +42,8 @@ export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidat
           </span>
         )}
       </div>
+
+      <RatePlace placeId={place.id} userId={user?.id} onRated={setRated} />
 
       {/* Vibe Confidence row: 🛡️ Vibe Confidence: Unrated (0 confirmations) or X% (Y confirmations) */}
       <div className="flex items-center gap-2 text-xs sm:text-sm">
@@ -63,6 +71,16 @@ export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidat
         <p className="text-xs text-[#65676B] dark:text-neutral-400 leading-relaxed pl-6">
           {distanceKm !== undefined && `${t('placeDetail.distance', { km: distanceKm })} `}{t('placeDetail.source')}
         </p>
+        {/* Google's own ratings and photos may only be shown by Google, so this opens its page. */}
+        <a
+          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([place.title, place.address].filter(Boolean).join(', '))}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ml-6 min-h-11 inline-flex items-center gap-1.5 text-xs font-bold text-[#075CE5] dark:text-blue-400 hover:underline"
+        >
+          <ExternalLink className="w-3.5 h-3.5" />
+          {t('placeRating.google')}
+        </a>
       </div>
 
       <VibeMatchCard place={place} user={user} />

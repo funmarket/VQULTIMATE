@@ -29,7 +29,7 @@ export interface NewPlace {
   opening_hours?: string;
 }
 
-// Not every column: the table fills ratings and counts with sample numbers nobody gave.
+// Not every column: the table fills some counts with sample numbers nobody gave.
 const SHOWN = 'id, name, category, description, address, phone, lat, lng, image_url, created_by';
 
 /** Saves the place, then reads it back so success is only reported for a row everyone can see. */

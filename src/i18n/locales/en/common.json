@@ -386,5 +386,14 @@
       "culture_vulture": "Art, culture or spot check-ins: {{target}}",
       "vibe_vanguard": "Different places: {{target}}"
     }
+  },
+  "placeRating": {
+    "rate": "Rate this place",
+    "yours": "Your rating",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars",
+    "saved": "Saved. Thank you.",
+    "failed": "Not saved. Try again.",
+    "google": "Photos and reviews on Google Maps"
   }
 }

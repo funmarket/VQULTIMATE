@@ -34,6 +34,8 @@ test('PlaceDetailModal component satisfies reference visual and behavioral contr
   assert.match(modalContent, /#00e5a3|emerald-400|teal-400/, 'Vibe confidence must have bright cyan/teal styling');
   assert.doesNotMatch(modalContent, /OpenStreetMap/, 'Must not state location has been mapped on OpenStreetMap');
   assert.doesNotMatch(modalContent, /Verified by VibeQuest community nodes/, 'Must not include fake community nodes verification');
+  assert.doesNotMatch(modalContent, /Verified Google Places venue/, 'Places come from people, not from Google');
+  assert.match(modalContent, /google\.com\/maps\/search\/\?api=1/, 'Must link to the place on Google Maps');
 
   // 6. AI Vibe Match Score card
   assert.match(modalContent, /AI VIBE MATCH SCORE/, 'Must display AI VIBE MATCH SCORE banner');
@@ -54,7 +56,7 @@ test('the place screen shows nothing nobody measured', () => {
   assert.match(parts, /place\.is_legendary \? 'LEGENDARY SPOT'/);
   const api = readFileSync(resolve('src/domains/d05_places/api.ts'), 'utf8');
   assert.match(api, /ai_match_score: _sameForEveryone/);
-  assert.match(api, /rating: typeof p\.rating === 'number' && !sampleRating/);
+  assert.doesNotMatch(api, /sampleRating/, 'The migration clears sample ratings; a real 4.5 from 25 people must show');
   assert.match(api, /return origin \? result :/);
   const standing = readFileSync(resolve('src/domains/d05_places/gamification.ts'), 'utf8');
   assert.match(standing, /data\.mayor\.points/);

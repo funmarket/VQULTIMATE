@@ -251,6 +251,15 @@ with and without a promotion and meetups, 231 snapshots, same page and same requ
 
 Lesson: compare a refactor with the old version, not with expectations, and wait until the page settles before each snapshot.
 
+## Real place ratings
+
+Every place showed a sample rating nobody gave. Now people rate a place with 1 to 5 stars, one rating each, and the database keeps the average
+(`20261224220000_real_place_ratings.sql`; undo with `supabase/rollback/real_place_ratings.sql`). Publish the app before the migration.
+The Home cards show real check-ins instead of a sample "vibe rating", and the false "Verified Google Places venue" line is gone.
+Google's terms forbid copying its ratings and photos, and showing Places data with a map that is not Google's. The place page links to Google Maps instead.
+The one allowed way to show them inside the app is Google's own Places UI Kit card, which needs a Google key.
+Still sample numbers in the live table: `ai_match_score`, shown as "Vibe Match".
+
 ## Place details show only measured things
 
 - Mayor and badges come from `rpc_get_venue_mayor_and_badges` (`fetchPlaceStanding`). The old reader expected field names the function never sent. No mayor, loading and failure each say so.

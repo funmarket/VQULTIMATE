@@ -102,15 +102,13 @@ async function loadPlaces(
         : calculateDistanceMeters(targetCoords!.lat, targetCoords!.lng, p.lat, p.lng);
 
     const activity = stats.get(String(p.id));
-    // The table fills these two in when nobody rated the place.
-    const sampleRating = Number(p.rating) === 4.5 && Number(p.reviews_count) === 25;
 
     return {
       ...p,
       distance_meters: dist,
       distance_km: Number((dist / 1000).toFixed(2)),
-      rating: typeof p.rating === 'number' && !sampleRating ? p.rating : undefined,
-      reviews_count: typeof p.reviews_count === 'number' && !sampleRating ? p.reviews_count : undefined,
+      rating: typeof p.rating === 'number' ? p.rating : undefined,
+      reviews_count: typeof p.reviews_count === 'number' ? p.reviews_count : undefined,
       is_promoted: activity?.reward != null,
       vq_reward: activity?.reward ?? undefined,
       promotion_pool: activity?.pool ?? undefined,

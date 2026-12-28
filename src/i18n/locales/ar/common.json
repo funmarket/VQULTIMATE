@@ -390,5 +390,18 @@
       "culture_vulture": "تسجيلات حضور الفن والثقافة والأماكن: {{target}}",
       "vibe_vanguard": "أماكن مختلفة: {{target}}"
     }
+  },
+  "placeRating": {
+    "rate": "قيّم هذا المكان",
+    "yours": "تقييمك",
+    "stars_zero": "{{count}} نجوم",
+    "stars_one": "نجمة واحدة",
+    "stars_two": "نجمتان",
+    "stars_few": "{{count}} نجوم",
+    "stars_many": "{{count}} نجمة",
+    "stars_other": "{{count}} نجمة",
+    "saved": "تم الحفظ. شكرًا.",
+    "failed": "لم يتم الحفظ. حاول مرة أخرى.",
+    "google": "الصور والتقييمات على خرائط Google"
   }
 }

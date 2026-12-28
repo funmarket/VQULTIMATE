@@ -300,7 +300,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                     ARE YOU HERE RIGHT NOW?
                   </h4>
                   <span className="text-xs text-[#65676B] dark:text-neutral-400">
-                    Baseline from rating: {baselineConfidence}%
+                    {place.rating ? 'Baseline from rating' : 'Starting confidence'}: {baselineConfidence}%
                   </span>
                 </div>
 
