@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Award, Send, Sparkles, Star } from 'lucide-react';
 import type { VibeGuardian } from '../../domains/d06_trails';
 import { askForAccount, type UserProfile } from '../../domains/d01_auth';
@@ -11,6 +12,8 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
   handshakeStatus: HandshakeStatus;
   onToast?: (message: string) => void;
 }) {
+  const { t } = useTranslation();
+  const [loadFailed, setLoadFailed] = useState(false);
   const [reviews, setReviews] = useState<GuardianReview[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewRating, setReviewRating] = useState(5);
@@ -22,12 +25,12 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
   useEffect(() => {
     let active = true;
     setReviewsLoading(true);
-    void fetchGuardianReviews(guardian.id).then(items => {
-      if (active) {
-        setReviews(items);
-        setReviewsLoading(false);
-      }
-    });
+    setLoadFailed(false);
+    setReviews([]);
+    void fetchGuardianReviews(guardian.id)
+      .then(items => { if (active) setReviews(items); })
+      .catch(() => { if (active) setLoadFailed(true); })
+      .finally(() => { if (active) setReviewsLoading(false); });
     return () => { active = false; };
   }, [guardian.id]);
 
@@ -55,7 +58,7 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
         setReviewComment('');
         onToast?.('⭐ Verified review posted successfully!');
       } else {
-        setReviewError(res.error || 'Could not submit review.');
+        setReviewError(res.notSaved ? t('guardianDetail.reviewNotSaved') : res.error || 'Could not submit review.');
       }
     } catch (err) {
       setReviewError(err instanceof Error ? err.message : 'Review submission failed.');
@@ -70,7 +73,7 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
         <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
           <Award className="w-4 h-4 text-amber-700 dark:text-amber-400" />
           <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-            HANDSHAKE-GATED REVIEWS ({reviews.length})
+            HANDSHAKE-GATED REVIEWS{reviewsLoading || loadFailed ? '' : ` (${reviews.length})`}
           </span>
         </div>
         <span className="text-xs font-mono text-[#65676B] dark:text-zinc-400">
@@ -83,6 +86,8 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
         <div className="p-4 text-center text-xs text-[#65676B] dark:text-zinc-400 font-mono">
           Loading verified reviews...
         </div>
+      ) : loadFailed && reviews.length === 0 ? (
+        <p role="alert" className="p-4 text-center text-xs text-red-600 dark:text-red-400">{t('guardianDetail.reviewsFailed')}</p>
       ) : reviews.length === 0 ? (
         <div className="rounded-2xl bg-[#FAFAFA] dark:bg-zinc-900/40 border border-[#E4E6EB] dark:border-zinc-800/80 p-5 text-center text-xs text-[#65676B] dark:text-zinc-400">
           No reviews yet. Complete a Handshake to share the first review!
@@ -157,7 +162,7 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
               <span>{submittingReview ? 'Posting...' : 'Post Review'}</span>
             </button>
           </div>
-          {reviewError && <p className="text-red-600 dark:text-red-400 text-xs">{reviewError}</p>}
+          {reviewError && <p role="alert" className="text-red-600 dark:text-red-400 text-xs">{reviewError}</p>}
         </form>
       ) : (
         <div className="p-3 rounded-xl bg-[#FAFAFA] dark:bg-zinc-900/40 border border-[#E4E6EB] dark:border-zinc-800/80 text-center text-xs text-[#65676B] dark:text-zinc-400 flex items-center justify-center gap-2">

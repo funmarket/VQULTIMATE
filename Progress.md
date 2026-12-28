@@ -283,5 +283,11 @@ The screen now shows only what a guardian registered: no sample tour, age, rate,
 Only the guardian's own tours and linked trails are listed, not every tour. Only tours have a booking button, because the database refuses reservations for other trails.
 
 Open: the "APP SELFIE" tag sits on the public profile photo, which is not the selfie (the selfie is private).
-A guardian review shows as posted even when the database refuses it, and is then kept only on that device (`d19_reviews`).
+Guardian reviews: the handshake requirement is checked only in the app, not by the database (needs a migration).
 The hire window labels a flat-rate guardian "Free Hangout".
+
+## Guardian reviews are saved or refused
+
+A review the database refused showed as posted and was kept only on that device. Now it shows "not saved", the text stays in the box, and nothing is kept on the device. A failed load says so instead of "No reviews yet".
+
+Lesson: a local copy made before the server answers turns every failure into a false success.

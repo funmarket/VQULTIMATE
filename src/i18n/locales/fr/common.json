@@ -398,6 +398,8 @@
     "google": "Photos et avis sur Google Maps"
   },
   "guardianDetail": {
+    "reviewNotSaved": "Votre avis n'a pas été enregistré. Réessayez.",
+    "reviewsFailed": "Impossible de charger les avis.",
     "flat": "forfait",
     "rateNotSet": "Non renseigné",
     "noBio": "Pas encore de biographie.",

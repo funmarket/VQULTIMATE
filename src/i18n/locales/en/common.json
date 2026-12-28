@@ -397,6 +397,8 @@
     "google": "Photos and reviews on Google Maps"
   },
   "guardianDetail": {
+    "reviewNotSaved": "Your review was not saved. Try again.",
+    "reviewsFailed": "Reviews could not be loaded.",
     "flat": "flat",
     "rateNotSet": "Not set",
     "noBio": "No biography yet.",

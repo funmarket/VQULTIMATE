@@ -405,6 +405,8 @@
     "google": "الصور والتقييمات على خرائط Google"
   },
   "guardianDetail": {
+    "reviewNotSaved": "لم يتم حفظ تقييمك. حاول مرة أخرى.",
+    "reviewsFailed": "تعذر تحميل التقييمات.",
     "flat": "سعر ثابت",
     "rateNotSet": "غير محدد",
     "noBio": "لا توجد نبذة بعد.",

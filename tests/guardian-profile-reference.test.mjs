@@ -65,4 +65,6 @@ test('D19 Reviews domain enforces 111-character limit and Handshake gating', () 
   assert.match(reviewsApi, /hasCompletedHandshake/, 'D19 must check for completed handshake before submission');
   assert.match(reviewsApi, /submitGuardianReview/, 'D19 must export submitGuardianReview');
   assert.match(reviewsApi, /fetchGuardianReviews/, 'D19 must export fetchGuardianReviews');
+  assert.doesNotMatch(reviewsApi, /localStorage/, 'a review exists only when the database has it');
+  assert.match(reviewsApi, /if \(error \|\| !data\) \{[^}]*success: false/, 'a refused review is not reported as posted');
 });
