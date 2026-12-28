@@ -291,3 +291,9 @@ The hire window labels a flat-rate guardian "Free Hangout".
 A review the database refused showed as posted and was kept only on that device. Now it shows "not saved", the text stays in the box, and nothing is kept on the device. A failed load says so instead of "No reviews yet".
 
 Lesson: a local copy made before the server answers turns every failure into a false success.
+
+## Recent check-ins
+
+Home now lists who checked in where in the last 30 days, for signed-in people, and "Last Check-in" shows your own (it was always empty).
+Safety settings has "Hide my check-ins". Blocked and muted people do not show. Migration `20261228190000_recent_checkins.sql`; release it with the app.
+The mayor function now answers badge counts only about the person asking.

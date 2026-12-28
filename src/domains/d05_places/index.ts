@@ -28,3 +28,4 @@ export * from './openingHours';
 export * from './freshness';
 export * from './category';
 export * from './ratings';
+export * from './checkins';

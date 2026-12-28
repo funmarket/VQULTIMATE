@@ -25,4 +25,6 @@ run -f supabase/migrations/20261224200000_vibe_karma.sql
 run -At -f tests/db/vibe_karma.sql
 run -f supabase/migrations/20261224220000_real_place_ratings.sql
 run -At -f tests/db/real_place_ratings.sql
+run -f supabase/migrations/20261228190000_recent_checkins.sql
+run -At -f tests/db/recent_checkins.sql
 bash tests/db/release_gate.sh
