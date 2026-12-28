@@ -303,6 +303,8 @@ The mayor function now answers badge counts only about the person asking.
 Nobody could accept a request in the app: the only buttons were on the sender's profile and they searched by the sender's id.
 The notifications window now lists requests sent to you, with Accept and Decline, and the profile buttons answer as you.
 
-Open: a new request does not add to the bell's unread count. The database still allows a review without an accepted Handshake.
+Waiting requests are counted on the bell, recounted at sign-in, when notifications close and when the app is shown again.
+
+Open: the database still allows a review without an accepted Handshake.
 
 Lesson: test a two-person flow from the second person's side.

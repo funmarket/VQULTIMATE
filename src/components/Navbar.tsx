@@ -41,6 +41,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClick={onOpenNotifications}
           className="relative p-2.5 rounded-xl bg-[#EFEFEF] hover:bg-[#E4E6EB] border border-[#DBDBDB] text-[#050505] dark:bg-neutral-900 dark:border-neutral-800 dark:hover:bg-neutral-800 transition dark:text-neutral-300 dark:hover:text-white"
           title="Notifications"
+          aria-label={unreadCount > 0 ? `Notifications (${unreadCount})` : 'Notifications'}
         >
           <Bell className="w-4 h-4 text-[#075CE5] dark:text-orange-400" />
           {unreadCount > 0 && (

@@ -76,3 +76,9 @@ test('A Handshake can be answered by the person who received it', () => {
   assert.match(read('src/components/NotificationModal.tsx'), /<HandshakeRequests userId=\{userId\}/, 'listed in notifications');
   assert.doesNotMatch(read('src/components/guardianDetail/useGuardianHandshake.ts'), /(accept|decline)Handshake\(activeHandshakeId, guardian\.id\)/);
 });
+
+test('Waiting Handshake requests count on the bell', () => {
+  const read = path => readFileSync(resolve(path), 'utf8');
+  assert.match(read('src/components/useBellCount.ts'), /countIncomingRequests\(userId\)/, 'requests are counted');
+  assert.match(read('src/App.tsx'), /useBellCount\(user\?\.id, isNotificationsOpen\)/, 'recounted when the window closes');
+});

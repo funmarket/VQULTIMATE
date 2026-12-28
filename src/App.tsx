@@ -12,7 +12,7 @@ import { ErrorScreen } from './components/ErrorScreen';
 import { AccountPrompt } from './components/AccountPrompt';
 import { AccountGate } from './components/safety/AccountGate';
 import { onHiddenPeopleChanged } from './domains/d21_safety';
-import { fetchNotifications } from './domains/d23_notifications';
+import { useBellCount } from './components/useBellCount';
 
 // Only Home ships in the first load; other tabs and dialogs are fetched when first opened.
 const ExploreTab = lazy(() => import('./components/ExploreTab').then(m => ({ default: m.ExploreTab })));
@@ -33,7 +33,6 @@ export default function App() {
   const { locale: lang, t } = useProfileSettings();
   const { theme, toggleTheme } = useTheme();
   const themeMode = theme === 'light' ? 'cream' : 'midnight';
-  const [unreadCount, setUnreadCount] = useState(0);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [accountPanel, setAccountPanel] = useState<'login' | 'register' | null>(null);
@@ -46,13 +45,7 @@ export default function App() {
 
   useEffect(() => subscribeAuthProfile(setUser), []);
   useEffect(() => onAccountNeeded(() => setIsAccountPromptOpen(true)), []);
-  useEffect(() => {
-    let active = true;
-    void fetchNotifications().then(items => {
-      if (active) setUnreadCount(items.filter(item => !item.read).length);
-    });
-    return () => { active = false; };
-  }, [user?.id]);
+  const unreadCount = useBellCount(user?.id, isNotificationsOpen);
 
   const showToast = (msg: string) => {
     setAppToast(msg);
