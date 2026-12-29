@@ -13,7 +13,15 @@ export interface DmAuthorizationResult {
   authorized: boolean;
   reason?: string;
   state?: DmPairState | null;
+  requestId?: string | null;
   loadError?: boolean;
+}
+
+export interface DmPairStateResult {
+  state: DmPairState | null;
+  requestId: string | null;
+  direction: 'incoming' | 'outgoing' | null;
+  error?: string;
 }
 
 export interface SendMessageResult {

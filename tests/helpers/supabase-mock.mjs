@@ -2,8 +2,10 @@ export const mockState = {
   me: 'usr_me',
   other: 'usr_other',
   pairState: 'open',
+  requestId: null,
   requests: [],
   messages: [],
+  notifications: [],
   follows: [],
   followError: null,
   sendError: null,
@@ -15,8 +17,10 @@ export function resetMockState() {
   mockState.me = 'usr_me';
   mockState.other = 'usr_other';
   mockState.pairState = 'open';
+  mockState.requestId = null;
   mockState.requests = [];
   mockState.messages = [];
+  mockState.notifications = [];
   mockState.follows = [];
   mockState.followError = null;
   mockState.sendError = null;
@@ -71,6 +75,8 @@ function query(table) {
 function tableRows(table) {
   if (table === 'dm_requests') return mockState.requests;
   if (table === 'direct_messages') return mockState.messages;
+  if (table === 'notifications') return mockState.notifications;
+  if (table === 'handshakes') return [];
   if (table === 'profiles') {
     return [{ id: 'usr_other', handle: 'other', display_name: 'Other', photo_url: '' }];
   }
@@ -82,7 +88,23 @@ export const supabase = {
   rpc: async (name, args = {}) => {
     if (name === 'rpc_dm_pair_state') {
       if (mockState.stateError) return { data: null, error: { message: mockState.stateError } };
-      return { data: mockState.pairState, error: null };
+      const incoming = mockState.pairState === 'request_received';
+      const requestId = mockState.requestId || (incoming ? mockState.requests[0]?.id || null : null);
+      return {
+        data: {
+          state: mockState.pairState,
+          request_id: requestId,
+          direction: incoming ? 'incoming' : mockState.pairState === 'request_sent' || mockState.pairState === 'declined_sent' ? 'outgoing' : null
+        },
+        error: null
+      };
+    }
+    if (name === 'rpc_incoming_dm_requests') {
+      if (mockState.stateError) return { data: null, error: { message: mockState.stateError } };
+      return { data: mockState.requests.filter(row => row.status === 'pending'), error: null };
+    }
+    if (name === 'rpc_count_incoming_dm_requests') {
+      return { data: mockState.requests.filter(row => row.status === 'pending').length, error: null };
     }
     if (name === 'rpc_respond_dm_request') {
       if (mockState.answerError) return { data: null, error: { message: mockState.answerError } };
@@ -93,5 +115,5 @@ export const supabase = {
     return { data: null, error: { message: `unexpected rpc ${name}` } };
   },
   channel() { return { on() { return this; }, subscribe() { return this; } }; },
-  auth: { getSession: async () => ({ data: { session: null } }) }
+  auth: { getSession: async () => ({ data: { session: { user: { id: mockState.me } } } }) }
 };

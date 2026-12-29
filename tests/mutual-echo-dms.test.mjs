@@ -7,6 +7,9 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 test('DM authorization allows signed-in senders and history stays readable', () => {
   const messaging = read('src/domains/d14_messaging/api.ts');
   assert.match(messaging, /rpc_dm_pair_state/);
+  assert.match(messaging, /rpc_incoming_dm_requests/);
+  assert.doesNotMatch(messaging, /requester_id === userId/);
+  assert.match(read('src/components/useBellCount.ts'), /type !== 'dm_request'/);
   assert.doesNotMatch(messaging, /follow\.state === 'mutual'/);
   const fetchFn = messaging.slice(messaging.indexOf('export async function fetchDirectMessages'));
   assert.doesNotMatch(fetchFn.slice(0, fetchFn.indexOf('export async function fetchAllUserDirectMessages')), /checkDmAuthorization/);

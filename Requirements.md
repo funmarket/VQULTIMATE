@@ -602,7 +602,7 @@ These provisions are part of this Requirements document, not a deferred implemen
 
 **PAR-VIBE-001** Preserve 12 Drift wavelength categories as actual selectable discovery contexts, category back navigation, candidate views, follow toggles, send Pull/challenge, Accept/Pass, reasons for matching, confirmed **Vibes**, **Orbit** and **Echo**. Match acceptance and following are separate D17/D03 records. Empty genuine candidates show an empty state, not seeded identities.
 
-**PAR-VIBE-002** Polar Romance remains opt-in 18+, quarterly candidate proposals with distinct reason/Accept/Pass states; Social & Activity matching remains a separate approximately monthly similarity/proximity proposal. Neither an algorithmic suggestion nor a unilateral request unlocks DM before the applicable mutual-acceptance rule.
+**PAR-VIBE-002** Polar Romance remains opt-in 18+, quarterly candidate proposals with distinct reason/Accept/Pass states; Social & Activity matching remains a separate approximately monthly similarity/proximity proposal. An algorithmic suggestion or a unilateral Pull does not by itself skip a message request. Ordinary DMs follow the 2026-12-29 rule: anyone signed in may start a DM; mutual ECHO or a confirmed Vibe skips the request; otherwise the first message is a pending request until the recipient accepts or replies.
 
 **PAR-MSG-001** Ordinary 1:1 DM supports genuine allowed recipients, send/receive, read state where supported, voice-note record/play, photo lightbox, private settings, block/report, pagination and recovery from failed sends. UI privacy controls must translate to effective backend enforcement, not local-only filtering; misleading synthetic compatibility numbers are not a permissible privacy gate.
 

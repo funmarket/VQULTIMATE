@@ -20,7 +20,8 @@ export function useBellCount(userId: string | undefined, windowOpen: boolean): n
         userId ? countIncomingRequests(userId) : 0,
         userId ? countIncomingDmRequests(userId) : 0
       ]);
-      if (active && run === latest) setCount(items.filter(item => !item.read).length + requests + dmRequests);
+      const unread = items.filter(item => !item.read && item.type !== 'dm_request').length;
+      if (active && run === latest) setCount(unread + requests + dmRequests);
     };
     const onShow = () => { if (document.visibilityState === 'visible') void recount(); };
 

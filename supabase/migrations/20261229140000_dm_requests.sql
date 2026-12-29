@@ -59,30 +59,78 @@ language sql stable security definer set search_path = '' as $$
   limit 1
 $$;
 
--- Pair state for the caller and one other person. Never returns ids.
-create function public.rpc_dm_pair_state(p_other text) returns text
+-- Pair state for the caller and one other person. request_id is the request row, never a linked account id.
+create function public.rpc_dm_pair_state(p_other text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare r public.dm_requests;
+declare
+  r public.dm_requests;
+  v_state text;
+  v_direction text;
 begin
   if auth.uid() is null then raise exception 'Sign in first.' using errcode = '42501'; end if;
-  if p_other is null or p_other = any(public.vq_my_ids()) then return 'open'; end if;
-  if public.vq_dm_skips_request(p_other) then return 'open'; end if;
+  if p_other is null or p_other = any(public.vq_my_ids()) then
+    return jsonb_build_object('state', 'open', 'request_id', null, 'direction', null);
+  end if;
+  if public.vq_dm_skips_request(p_other) then
+    return jsonb_build_object('state', 'open', 'request_id', null, 'direction', null);
+  end if;
   r := public.vq_dm_request_for(p_other);
-  if r.id is null then return 'open'; end if;
-  if r.status = 'accepted' then return 'open'; end if;
-  if r.status = 'pending' and r.recipient_id = any(public.vq_ids_of(p_other)) is not true
-     and r.requester_id = any(public.vq_my_ids()) then
-    return 'request_sent';
+  if r.id is null then
+    -- A legacy one-way thread with no request row still counts as the original sender's one message.
+    if exists (
+      select 1 from public.direct_messages m
+      where m.sender_id = any(public.vq_my_ids()) and m.recipient_id = any(public.vq_ids_of(p_other))
+    ) and not exists (
+      select 1 from public.direct_messages m
+      where m.sender_id = any(public.vq_ids_of(p_other)) and m.recipient_id = any(public.vq_my_ids())
+    ) then
+      return jsonb_build_object('state', 'request_sent', 'request_id', null, 'direction', 'outgoing');
+    end if;
+    if exists (
+      select 1 from public.direct_messages m
+      where m.sender_id = any(public.vq_ids_of(p_other)) and m.recipient_id = any(public.vq_my_ids())
+    ) and not exists (
+      select 1 from public.direct_messages m
+      where m.sender_id = any(public.vq_my_ids()) and m.recipient_id = any(public.vq_ids_of(p_other))
+    ) then
+      return jsonb_build_object('state', 'request_received', 'request_id', null, 'direction', 'incoming');
+    end if;
+    return jsonb_build_object('state', 'open', 'request_id', null, 'direction', null);
+  end if;
+  if r.status = 'accepted' then
+    return jsonb_build_object('state', 'open', 'request_id', r.id, 'direction', null);
   end if;
   if r.status = 'pending' and r.recipient_id = any(public.vq_my_ids()) then
-    return 'request_received';
+    v_state := 'request_received'; v_direction := 'incoming';
+  elsif r.status = 'pending' then
+    v_state := 'request_sent'; v_direction := 'outgoing';
+  elsif r.status = 'declined' and r.requester_id = any(public.vq_my_ids()) then
+    v_state := 'declined_sent'; v_direction := 'outgoing';
+  else
+    v_state := 'declined_received'; v_direction := 'incoming';
   end if;
-  if r.status = 'pending' then return 'request_sent'; end if;
-  if r.status = 'declined' and r.requester_id = any(public.vq_my_ids()) then
-    return 'declined_sent';
-  end if;
-  return 'declined_received';
+  return jsonb_build_object('state', v_state, 'request_id', r.id, 'direction', v_direction);
 end $$;
+
+create function public.rpc_incoming_dm_requests()
+returns table(id text, requester_id text, created_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select r.id, r.requester_id, r.created_at
+  from public.dm_requests r
+  where auth.uid() is not null
+    and r.status = 'pending'
+    and r.recipient_id = any(public.vq_my_ids())
+  order by r.created_at desc
+  limit 50
+$$;
+
+create function public.rpc_count_incoming_dm_requests() returns integer
+language sql stable security definer set search_path = '' as $$
+  select count(*)::int from public.dm_requests r
+  where auth.uid() is not null
+    and r.status = 'pending'
+    and r.recipient_id = any(public.vq_my_ids())
+$$;
 
 create function public.rpc_respond_dm_request(p_request_id text, p_accept boolean) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -106,14 +154,16 @@ begin
   update public.dm_requests
     set status = case when p_accept then 'accepted' else 'declined' end, updated_at = now()
     where id = r.id;
-  insert into public.notifications(id, title, message, type, user_id)
+  insert into public.notifications(id, title, message, type, user_id, action_label, action_url)
   values (
     'dmreq_' || r.id || '_' || case when p_accept then 'accepted' else 'declined' end,
     case when p_accept then 'Message request accepted' else 'Message request declined' end,
     case when p_accept then 'Your message request was accepted. You can keep messaging.'
          else 'Your message request was declined.' end,
     'dm_request',
-    r.requester_id
+    r.requester_id,
+    'Open messages',
+    'requests'
   );
 end $$;
 
@@ -131,11 +181,14 @@ begin
   if new.recipient_id = any(sender_ids) then
     raise exception 'Cannot message yourself.' using errcode = '42501';
   end if;
+
+  select * into keys from public.vq_dm_pair_keys(new.sender_id, new.recipient_id);
+  perform pg_advisory_xact_lock(hashtextextended(keys.pair_lo || '|' || keys.pair_hi, 0));
+
   if public.vq_dm_skips_request(new.recipient_id) then
     return new;
   end if;
 
-  select * into keys from public.vq_dm_pair_keys(new.sender_id, new.recipient_id);
   select * into r from public.dm_requests
     where pair_lo = keys.pair_lo and pair_hi = keys.pair_hi
     for update;
@@ -146,6 +199,13 @@ begin
       select 1 from public.direct_messages m
       where m.sender_id = any(sender_ids) and m.recipient_id = any(recipient_ids)
     ) and exists (
+      select 1 from public.direct_messages m
+      where m.sender_id = any(recipient_ids) and m.recipient_id = any(sender_ids)
+    ) then
+      return new;
+    end if;
+    -- The other person already wrote: this message is the reply that accepts.
+    if exists (
       select 1 from public.direct_messages m
       where m.sender_id = any(recipient_ids) and m.recipient_id = any(sender_ids)
     ) then
@@ -187,44 +247,89 @@ declare
   r public.dm_requests;
   keys record;
 begin
+  select * into keys from public.vq_dm_pair_keys(new.sender_id, new.recipient_id);
+  perform pg_advisory_xact_lock(hashtextextended(keys.pair_lo || '|' || keys.pair_hi, 0));
+
   if public.vq_dm_skips_request(new.recipient_id) then
     return new;
   end if;
-  select * into keys from public.vq_dm_pair_keys(new.sender_id, new.recipient_id);
   select * into r from public.dm_requests where pair_lo = keys.pair_lo and pair_hi = keys.pair_hi for update;
 
   if not found then
+    -- Two-way history stays open and is recorded as accepted.
+    if exists (
+      select 1 from public.direct_messages m
+      where m.sender_id = any(public.vq_ids_of(new.recipient_id))
+        and m.recipient_id = any(public.vq_ids_of(new.sender_id))
+    ) then
+      insert into public.dm_requests(requester_id, recipient_id, pair_lo, pair_hi, status)
+      values (new.recipient_id, new.sender_id, keys.pair_lo, keys.pair_hi, 'accepted');
+      return new;
+    end if;
     insert into public.dm_requests(requester_id, recipient_id, pair_lo, pair_hi, status)
     values (new.sender_id, new.recipient_id, keys.pair_lo, keys.pair_hi, 'pending');
-    insert into public.notifications(id, title, message, type, user_id)
+    insert into public.notifications(id, title, message, type, user_id, action_label, action_url)
     values (
       'dmreq_' || new.id,
       'Message request',
       'Someone sent you a message request.',
       'dm_request',
-      new.recipient_id
+      new.recipient_id,
+      'View request',
+      'requests'
     );
     return new;
   end if;
 
   if r.status in ('pending', 'declined') and new.sender_id = any(public.vq_ids_of(r.recipient_id)) then
     update public.dm_requests set status = 'accepted', updated_at = now() where id = r.id;
-    insert into public.notifications(id, title, message, type, user_id)
+    insert into public.notifications(id, title, message, type, user_id, action_label, action_url)
     values (
       'dmreq_' || r.id || '_accepted',
       'Message request accepted',
       'Your message request was accepted. You can keep messaging.',
       'dm_request',
-      r.requester_id
+      r.requester_id,
+      'Open messages',
+      'requests'
     );
   end if;
   return new;
 end $$;
 
-create trigger dm_request_guard before insert on public.direct_messages
+-- Name sorts after safety_guard so a block, suspension or 18+ refusal is reported first.
+create trigger safety_guard_dm_request before insert on public.direct_messages
   for each row execute function public.vq_dm_request_guard();
-create trigger dm_request_after after insert on public.direct_messages
+create trigger safety_guard_dm_request_after after insert on public.direct_messages
   for each row execute function public.vq_dm_request_after();
+
+-- Existing threads: two-way history becomes accepted; one-way history becomes the original pending request.
+insert into public.dm_requests(requester_id, recipient_id, pair_lo, pair_hi, status)
+select distinct on (least(safety.key(m.sender_id), safety.key(m.recipient_id)), greatest(safety.key(m.sender_id), safety.key(m.recipient_id)))
+  m.sender_id,
+  m.recipient_id,
+  least(safety.key(m.sender_id), safety.key(m.recipient_id)),
+  greatest(safety.key(m.sender_id), safety.key(m.recipient_id)),
+  case when exists (
+    select 1 from public.direct_messages back
+    where safety.key(back.sender_id) = safety.key(m.recipient_id)
+      and safety.key(back.recipient_id) = safety.key(m.sender_id)
+  ) then 'accepted' else 'pending' end
+from public.direct_messages m
+where not exists (
+  select 1 from public.follows a
+  join public.follows b on safety.key(a.follower_id) = safety.key(b.following_id)
+    and safety.key(a.following_id) = safety.key(b.follower_id)
+  where safety.key(a.follower_id) = safety.key(m.sender_id)
+    and safety.key(a.following_id) = safety.key(m.recipient_id)
+)
+and not exists (
+  select 1 from public.confirmed_vibes v
+  where (safety.key(v.user_1_id) = safety.key(m.sender_id) and safety.key(v.user_2_id) = safety.key(m.recipient_id))
+     or (safety.key(v.user_2_id) = safety.key(m.sender_id) and safety.key(v.user_1_id) = safety.key(m.recipient_id))
+)
+order by least(safety.key(m.sender_id), safety.key(m.recipient_id)), greatest(safety.key(m.sender_id), safety.key(m.recipient_id)), m.created_at, m.id
+on conflict (pair_lo, pair_hi) do nothing;
 
 revoke all on function public.vq_dm_pair_keys(text, text) from public, anon, authenticated;
 revoke all on function public.vq_has_confirmed_vibe(text) from public, anon, authenticated;
@@ -233,8 +338,12 @@ revoke all on function public.vq_dm_request_for(text) from public, anon, authent
 revoke all on function public.vq_dm_request_guard() from public, anon, authenticated;
 revoke all on function public.vq_dm_request_after() from public, anon, authenticated;
 revoke all on function public.rpc_dm_pair_state(text) from public, anon;
+revoke all on function public.rpc_incoming_dm_requests() from public, anon;
+revoke all on function public.rpc_count_incoming_dm_requests() from public, anon;
 revoke all on function public.rpc_respond_dm_request(text, boolean) from public, anon;
 grant execute on function public.rpc_dm_pair_state(text) to authenticated;
+grant execute on function public.rpc_incoming_dm_requests() to authenticated;
+grant execute on function public.rpc_count_incoming_dm_requests() to authenticated;
 grant execute on function public.rpc_respond_dm_request(text, boolean) to authenticated;
 grant execute on function public.vq_is_mutual_echo(text) to authenticated;
 

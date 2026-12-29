@@ -19,6 +19,7 @@ await import('../src/i18n/index.ts');
 const { SecureChatModal } = await import('../src/components/vibe/SecureChatModal.tsx');
 const { PulseDmModal } = await import('../src/components/PulseDmModal.tsx');
 const { UserProfileCard } = await import('../src/components/UserProfileCard.tsx');
+const { useBellCount } = await import('../src/components/useBellCount.ts');
 const { mockState, resetMockState } = await import('./helpers/supabase-mock.mjs');
 
 const user = {
@@ -124,6 +125,37 @@ test('PulseDmModal lists incoming requests and sender pending state', async () =
   await waitFor(() => document.body.textContent.includes('Message request sent'), 'pulse pending');
   assert.equal(document.querySelector('input[placeholder="Write a message"]'), null);
   pending.unmount();
+});
+
+test('PulseDmModal shows the declined sender state', async () => {
+  mockState.pairState = 'declined_sent';
+  mockState.messages = [{ id: 'p3', sender_id: 'usr_me', recipient_id: 'usr_other', content: 'hello', created_at: '2026-01-01T00:00:00.000Z', read: false }];
+  const view = mount(React.createElement(PulseDmModal, { user, onClose: () => {}, initialRecipient: 'usr_other' }));
+  await waitFor(() => document.body.textContent.includes('Your message request was declined.'), 'pulse declined');
+  assert.equal(document.querySelector('input[placeholder="Write a message"]'), null);
+  assert.equal(document.querySelector('[role="alert"]'), null);
+  view.unmount();
+});
+
+test('in-thread Accept stays enabled when the stored recipient id is a linked legacy id', async () => {
+  mockState.pairState = 'request_received';
+  mockState.requestId = 'req-legacy';
+  mockState.requests = [{ id: 'req-legacy', requester_id: 'usr_other', recipient_id: 'old_me', status: 'pending' }];
+  const view = mount(React.createElement(SecureChatModal, chatProps()));
+  await waitFor(() => [...document.querySelectorAll('button')].some(button => button.textContent === 'Accept' && !button.disabled), 'legacy accept');
+  view.unmount();
+});
+
+test('bell count includes a pending request once', async () => {
+  mockState.notifications = [{ id: 'n1', title: 'Message request', message: 'Someone sent you a message request.', type: 'dm_request', read: false, created_at: '2026-01-01T00:00:00.000Z' }];
+  mockState.requests = [{ id: 'req1', requester_id: 'usr_other', recipient_id: 'usr_me', status: 'pending' }];
+  function Bell() {
+    const count = useBellCount('usr_me', false);
+    return React.createElement('span', null, String(count));
+  }
+  const view = mount(React.createElement(Bell));
+  await waitFor(() => document.body.textContent === '1', 'single bell count');
+  view.unmount();
 });
 
 test('UserProfileCard shows Message for any signed-in viewer', async () => {

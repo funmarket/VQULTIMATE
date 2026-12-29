@@ -31,7 +31,7 @@ export function DmRequestsPanel({ userId, onOpen }: { userId: string; onOpen: (r
   if (loadFailed) {
     return (
       <div className="space-y-2">
-        <p role="alert" className="text-xs text-red-600 dark:text-red-400">Could not load message requests.</p>
+        <p className="text-xs text-[#262626] dark:text-neutral-300">Couldn't check</p>
         <button type="button" onClick={load} className="px-3 py-1.5 rounded-xl bg-[#0866FF] text-white text-xs font-bold cursor-pointer">Retry</button>
       </div>
     );

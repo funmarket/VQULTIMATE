@@ -4,7 +4,7 @@ import { SafetyMenu } from '../safety/SafetySheet';
 import { Send, X } from 'lucide-react';
 import { UserProfile } from '../../domains/d02_profiles';
 import {
-  sendDirectMessage, checkDmAuthorization, findPendingDmRequest, respondToDmRequest,
+  sendDirectMessage, checkDmAuthorization, respondToDmRequest,
   DirectMessage, DmPairState, DM_REQUEST_DECLINED, DM_REQUEST_SENT
 } from '../../domains/d14_messaging';
 import { DmRequestActions } from '../DmRequestActions';
@@ -42,13 +42,10 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
     setPairState(authCheck.state ?? null);
     setLoadError(Boolean(authCheck.loadError));
     setComposerOpen(authCheck.authorized);
-    if (authCheck.state === 'request_received') {
-      setRequestId(await findPendingDmRequest(user.id, activeChatUser.id));
-    } else {
-      setRequestId(null);
+    setRequestId(authCheck.state === 'request_received' ? authCheck.requestId || null : null);
+    if (authCheck.authorized || authCheck.loadError || authCheck.state === 'request_sent' || authCheck.state === 'declined_sent') {
+      setDmAuthError(null);
     }
-    if (authCheck.authorized) setDmAuthError(null);
-    else if (authCheck.loadError) setDmAuthError(authCheck.reason || dmAuthError);
     setAuthReady(true);
     setChecking(false);
   };
@@ -80,7 +77,9 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
       await refreshAuthorization();
     } else {
       await refreshAuthorization();
-      setDmAuthError(res.error || 'Failed to send message');
+      if (res.error !== DM_REQUEST_SENT && res.error !== DM_REQUEST_DECLINED) {
+        setDmAuthError(res.error || 'Failed to send message');
+      }
     }
   };
 
@@ -147,7 +146,7 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
               ) : null}
             </div>
 
-            {dmAuthError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{dmAuthError}</p>}
+            {dmAuthError && pairState !== 'request_received' && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{dmAuthError}</p>}
 
             {!authReady ? null : pairState === 'request_received' ? (
               <DmRequestActions

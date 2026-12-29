@@ -2,7 +2,7 @@ export interface AppNotification {
   id: string;
   title: string;
   message: string;
-  type: 'alert' | 'reward' | 'trail' | 'system' | 'match' | 'dm';
+  type: 'alert' | 'reward' | 'trail' | 'system' | 'match' | 'dm' | 'dm_request';
   created_at: string;
   read: boolean;
   action_label?: string;

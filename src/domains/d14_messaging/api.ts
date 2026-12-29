@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { fetchProfilesByIds } from '../d02_profiles';
-import { DirectMessage, DmAuthorizationResult, DmPairState, DmRequest, SendMessageResult } from './types';
+import { DirectMessage, DmAuthorizationResult, DmPairState, DmPairStateResult, DmRequest, SendMessageResult } from './types';
 
 export const DM_LOAD_ERROR = "Couldn't check";
 export const DM_REQUEST_SENT = 'Message request sent';
@@ -15,13 +15,26 @@ function canSendInState(state: DmPairState | null | undefined): boolean {
   return state === 'open' || state === 'request_received' || state === 'declined_received';
 }
 
-export async function fetchDmPairState(otherId: string): Promise<{ state: DmPairState | null; error?: string }> {
+function readPairState(data: unknown): { state: DmPairState; requestId: string | null; direction: 'incoming' | 'outgoing' | null } {
+  if (data && typeof data === 'object' && 'state' in data) {
+    const row = data as { state?: DmPairState; request_id?: string | null; direction?: 'incoming' | 'outgoing' | null };
+    return {
+      state: row.state || 'open',
+      requestId: row.request_id || null,
+      direction: row.direction || null
+    };
+  }
+  return { state: (data as DmPairState) || 'open', requestId: null, direction: null };
+}
+
+export async function fetchDmPairState(otherId: string): Promise<DmPairStateResult> {
   try {
     const { data, error } = await supabase.rpc('rpc_dm_pair_state', { p_other: otherId });
-    if (error) return { state: null, error: error.message };
-    return { state: (data as DmPairState) || 'open' };
+    if (error) return { state: null, requestId: null, direction: null, error: error.message };
+    const pair = readPairState(data);
+    return pair;
   } catch (err: any) {
-    return { state: null, error: err?.message || DM_LOAD_ERROR };
+    return { state: null, requestId: null, direction: null, error: err?.message || DM_LOAD_ERROR };
   }
 }
 
@@ -38,11 +51,12 @@ export async function checkDmAuthorization(senderId: string, recipientId: string
     return { authorized: false, reason: DM_LOAD_ERROR, state: null, loadError: true };
   }
   if (canSendInState(pair.state)) {
-    return { authorized: true, state: pair.state };
+    return { authorized: true, state: pair.state, requestId: pair.requestId };
   }
   return {
     authorized: false,
     state: pair.state,
+    requestId: pair.requestId,
     reason: pair.state === 'declined_sent' ? DM_REQUEST_DECLINED : DM_REQUEST_SENT
   };
 }
@@ -127,15 +141,11 @@ export async function fetchAllUserDirectMessages(userId: string): Promise<Direct
   return remoteMessages;
 }
 
+/** Incoming pending requests for the caller. The RPC returns at most 50 rows. */
 export async function fetchIncomingDmRequests(userId: string): Promise<DmRequest[]> {
-  const { data, error } = await supabase
-    .from('dm_requests')
-    .select('id,requester_id,recipient_id,status')
-    .eq('status', 'pending')
-    .order('created_at', { ascending: false })
-    .limit(50);
+  const { data, error } = await supabase.rpc('rpc_incoming_dm_requests');
   if (error || !data) throw new Error('Could not load message requests: ' + (error?.message || 'No result'));
-  const incoming = data.filter(row => row.requester_id !== userId);
+  const incoming = data as { id: string; requester_id: string; created_at: string }[];
   if (!incoming.length) return [];
 
   const profiles = await fetchProfilesByIds(incoming.map(row => row.requester_id));
@@ -151,8 +161,8 @@ export async function fetchIncomingDmRequests(userId: string): Promise<DmRequest
     return {
       id: row.id,
       requesterId: row.requester_id,
-      recipientId: row.recipient_id,
-      status: row.status,
+      recipientId: userId,
+      status: 'pending',
       preview: previews[index],
       name: profile?.full_name || handle || 'Explorer',
       handle: handle ? '@' + handle : '',
@@ -161,19 +171,13 @@ export async function fetchIncomingDmRequests(userId: string): Promise<DmRequest
   });
 }
 
-export async function countIncomingDmRequests(userId: string): Promise<number> {
-  const { count, error } = await supabase
-    .from('dm_requests')
-    .select('id', { count: 'exact', head: true })
-    .eq('status', 'pending');
-  if (error) console.warn('Unable to count message requests:', error.message);
-  const { data } = await supabase
-    .from('dm_requests')
-    .select('id,requester_id')
-    .eq('status', 'pending')
-    .limit(50);
-  if (!data) return count ?? 0;
-  return data.filter(row => row.requester_id !== userId).length;
+export async function countIncomingDmRequests(_userId: string): Promise<number> {
+  const { data, error } = await supabase.rpc('rpc_count_incoming_dm_requests');
+  if (error) {
+    console.warn('Unable to count message requests:', error.message);
+    return 0;
+  }
+  return typeof data === 'number' ? data : 0;
 }
 
 export async function respondToDmRequest(requestId: string, accept: boolean): Promise<{ success: boolean; error?: string }> {
@@ -182,16 +186,8 @@ export async function respondToDmRequest(requestId: string, accept: boolean): Pr
   return { success: true };
 }
 
-export async function findPendingDmRequest(userId: string, otherId: string): Promise<string | null> {
-  const { data, error } = await supabase
-    .from('dm_requests')
-    .select('id,requester_id,recipient_id,status')
-    .eq('status', 'pending')
-    .limit(50);
-  if (error || !data) return null;
-  const row = data.find(item =>
-    (item.recipient_id === userId && item.requester_id === otherId) ||
-    (item.recipient_id === otherId && item.requester_id === userId)
-  );
-  return row?.id ?? null;
+export async function findPendingDmRequest(_userId: string, otherId: string): Promise<string | null> {
+  const pair = await fetchDmPairState(otherId);
+  if (pair.state !== 'request_received') return null;
+  return pair.requestId;
 }

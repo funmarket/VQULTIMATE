@@ -39,6 +39,7 @@ export default function App() {
   const [isAccountPromptOpen, setIsAccountPromptOpen] = useState(false);
   const [isMessagesOpen, setIsMessagesOpen] = useState(false);
   const [messageRecipient, setMessageRecipient] = useState<string | null>(null);
+  const [messageTab, setMessageTab] = useState<'feed' | 'requests'>('feed');
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [selectedPlace, setSelectedPlace] = useState<VibePlace | null>(null);
   const [inspectedProfile, setInspectedProfile] = useState<UserProfile | null>(null);
@@ -135,15 +136,24 @@ export default function App() {
       <ErrorScreen area="notifications" kind="window" onClose={() => setIsNotificationsOpen(false)}>
       <Suspense fallback={null}>
         {isNotificationsOpen && (
-          <NotificationModal userId={user?.id} onClose={() => setIsNotificationsOpen(false)} />
+          <NotificationModal
+            userId={user?.id}
+            onClose={() => setIsNotificationsOpen(false)}
+            onOpenRequests={() => {
+              setIsNotificationsOpen(false);
+              setMessageRecipient(null);
+              setMessageTab('requests');
+              setIsMessagesOpen(true);
+            }}
+          />
         )}
       </Suspense>
       </ErrorScreen>
 
-      <ErrorScreen area="messages" kind="window" onClose={() => { setIsMessagesOpen(false); setMessageRecipient(null); }}>
+      <ErrorScreen area="messages" kind="window" onClose={() => { setIsMessagesOpen(false); setMessageRecipient(null); setMessageTab('feed'); }}>
       <Suspense fallback={null}>
         {isMessagesOpen && (
-          <PulseDmModal user={user} initialRecipient={messageRecipient} onClose={() => { setIsMessagesOpen(false); setMessageRecipient(null); }} />
+          <PulseDmModal user={user} initialRecipient={messageRecipient} initialTab={messageTab} onClose={() => { setIsMessagesOpen(false); setMessageRecipient(null); setMessageTab('feed'); }} />
         )}
       </Suspense>
       </ErrorScreen>

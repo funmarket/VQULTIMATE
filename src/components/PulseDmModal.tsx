@@ -5,7 +5,7 @@ import { X, MessageSquare, Settings, ShieldCheck, Send, ArrowLeft } from 'lucide
 import { UserProfile } from '../domains/d01_auth';
 import { fetchProfilesByIds } from '../domains/d02_profiles';
 import {
-  fetchAllUserDirectMessages, sendDirectMessage, checkDmAuthorization, findPendingDmRequest,
+  fetchAllUserDirectMessages, sendDirectMessage, checkDmAuthorization,
   respondToDmRequest, DirectMessage, DmPairState, DM_REQUEST_DECLINED, DM_REQUEST_SENT
 } from '../domains/d14_messaging';
 import { DmRequestActions } from './DmRequestActions';
@@ -15,10 +15,11 @@ interface PulseDmModalProps {
   user: UserProfile | null;
   onClose: () => void;
   initialRecipient?: string | null;
+  initialTab?: 'feed' | 'requests' | 'privacy';
 }
 
-export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initialRecipient = null }) => {
-  const [activeTab, setActiveTab] = useState<'feed' | 'requests' | 'privacy'>('feed');
+export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initialRecipient = null, initialTab = 'feed' }) => {
+  const [activeTab, setActiveTab] = useState<'feed' | 'requests' | 'privacy'>(initialTab);
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRecipient, setSelectedRecipient] = useState<string | null>(initialRecipient);
@@ -65,8 +66,8 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
     setPairState(authCheck.state ?? null);
     setLoadError(Boolean(authCheck.loadError));
     setComposerOpen(authCheck.authorized);
-    setRequestId(authCheck.state === 'request_received' ? await findPendingDmRequest(user.id, recipientId) : null);
-    if (authCheck.authorized) setSendError(null);
+    setRequestId(authCheck.state === 'request_received' ? authCheck.requestId || null : null);
+    if (authCheck.authorized || authCheck.loadError || authCheck.state === 'request_sent' || authCheck.state === 'declined_sent') setSendError(null);
     setAuthReady(true);
     setChecking(false);
   };
@@ -108,7 +109,9 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
         await refreshAuthorization(selectedRecipient);
       } else {
         await refreshAuthorization(selectedRecipient);
-        setSendError(res.error || 'Your message was not sent. Please try again.');
+        if (res.error !== DM_REQUEST_SENT && res.error !== DM_REQUEST_DECLINED) {
+          setSendError(res.error || 'Your message was not sent. Please try again.');
+        }
       }
       await loadMessages();
     } catch (err) {
@@ -282,7 +285,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
                   })}
               </div>
 
-              {sendError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{sendError}</p>}
+              {sendError && pairState !== 'request_received' && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{sendError}</p>}
               {!authReady ? null : pairState === 'request_received' ? (
                 <DmRequestActions
                   requestId={requestId}
