@@ -168,8 +168,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         mapInstance.current.flyTo({
           center: [locationState.coords.lng, locationState.coords.lat],
           zoom: 13.5,
-          pitch: 45,
-          bearing: -17,
+          pitch: 0,
+          bearing: 0,
           essential: true
         });
       } catch (err) {
@@ -208,8 +208,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         mapInstance.current.flyTo({
           center: [locationState.coords.lng, locationState.coords.lat],
           zoom: 14,
-          pitch: 45,
-          bearing: -17,
+          pitch: 0,
+          bearing: 0,
           essential: true
         });
         showToast('Map centered on your current location.');
@@ -231,8 +231,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             mapInstance.current.flyTo({
               center: [res.coords.lng, res.coords.lat],
               zoom: 14,
-              pitch: 45,
-              bearing: -17,
+              pitch: 0,
+              bearing: 0,
               essential: true
             });
           } catch (err) {
@@ -255,7 +255,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         mapInstance.current.flyTo({
           center: [g.lng, g.lat],
           zoom: 15.5,
-          pitch: 50,
+          pitch: 0,
+          bearing: 0,
           essential: true
         });
       } catch (err) {
@@ -395,6 +396,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           map.flyTo({
             center: [lng, lat],
             zoom: 14,
+            pitch: 0,
+            bearing: 0,
             essential: true
           });
         }}

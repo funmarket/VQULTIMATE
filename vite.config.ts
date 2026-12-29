@@ -24,5 +24,41 @@ export default defineConfig(() => {
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          // Split stable vendors; leave the official MapLibre distribution lazy-loaded.
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react-dom',
+                test: /node_modules[\\/](react-dom|scheduler)[\\/]/,
+                priority: 40,
+              },
+              {
+                name: 'react',
+                test: /node_modules[\\/]react[\\/]/,
+                priority: 35,
+              },
+              {
+                name: 'motion',
+                test: /node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/,
+                priority: 30,
+              },
+              {
+                name: 'supabase',
+                test: /node_modules[\\/](@supabase|iceberg-js|phoenix)[\\/]/,
+                priority: 30,
+              },
+              {
+                name: 'i18n',
+                test: /node_modules[\\/](i18next|react-i18next|use-sync-external-store)[\\/]/,
+                priority: 25,
+              },
+            ],
+          },
+        },
+      },
+    },
   };
 });

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { MapBounds, VibePlace } from '../../domains/d05_places';
 import type { DeviceLocationState } from '../../domains/d04_geo_presence';
-import { useTheme } from '../../lib/theme';
 
 // The map library is large, so it is only fetched once Explore is on screen.
 const OrbitMap = lazy(() => import('./OrbitMap'));
@@ -24,7 +23,6 @@ interface ExploreMapPanelProps {
 }
 
 export function ExploreMapPanel({ isFullScreen, mapPlaces, locationState, draftCoords, isDraftModeActive, mapInstance, hasInitiallyCenteredRef, setMapReady, setViewport, onSelectPlace, setDraftCoords, mapTruncated }: ExploreMapPanelProps) {
-  const { theme } = useTheme();
   const { t } = useTranslation();
 
   return (
@@ -33,7 +31,6 @@ export function ExploreMapPanel({ isFullScreen, mapPlaces, locationState, draftC
       <div className={`relative rounded-3xl overflow-hidden border border-[#DBDBDB] dark:border-neutral-800 bg-[#EFEFEF] dark:bg-neutral-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-2xl ${isFullScreen ? 'h-[70vh]' : 'h-[380px]'}`}>
         <Suspense fallback={<div role="status" className="absolute inset-0 flex items-center justify-center text-xs text-[#65676B] dark:text-neutral-400">Loading map…</div>}>
           <OrbitMap
-            theme={theme === 'light' ? 'light' : 'dark'}
             pageScrolls={!isFullScreen}
             places={mapPlaces}
             userCoords={locationState.coords}
