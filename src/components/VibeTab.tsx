@@ -415,6 +415,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
       />
 
       <SecureChatModal
+        key={(user?.id || "guest") + ":" + (activeChatUser?.id || "")}
         activeChatUser={activeChatUser}
         user={user}
         setChatMessages={setChatMessages}

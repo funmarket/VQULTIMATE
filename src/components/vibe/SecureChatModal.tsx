@@ -1,13 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Avatar } from '../Avatar';
+import { useTranslation } from 'react-i18next';
 import { SafetyMenu } from '../safety/SafetySheet';
-import { Send, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { UserProfile } from '../../domains/d02_profiles';
 import {
   sendDirectMessage, checkDmAuthorization, respondToDmRequest,
-  DirectMessage, DmPairState, DM_REQUEST_DECLINED, DM_REQUEST_SENT
+  DirectMessage, DmPairState, DM_REQUEST_DECLINED, DM_REQUEST_SENT, orderDirectMessages, mergeDirectMessages, fetchDmThreadPage, subscribeToDirectMessageChanges, refreshDirectMessagePage, DM_PAGE_SIZE
 } from '../../domains/d14_messaging';
 import { DmRequestActions } from '../DmRequestActions';
+import { useDmTimelineScroll } from '../useDmTimelineScroll';
+import { DmComposer } from '../DmComposer';
+import { DmAttachmentViewer } from '../DmAttachmentViewer';
+import { useOlderDmPage } from '../useOlderDmPage';
 
 interface SecureChatModalProps {
   activeChatUser: { id: string; name: string; handle: string; avatar: string } | null;
@@ -20,14 +25,23 @@ interface SecureChatModalProps {
 }
 
 export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMessages, setDmAuthError, setActiveChatUser, dmAuthError }: SecureChatModalProps) {
-  const [newChatMessage, setNewChatMessage] = useState('');
+  const {t}=useTranslation();
   const [pairState, setPairState] = useState<DmPairState | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [checking, setChecking] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [requestId, setRequestId] = useState<string | null>(null);
-  const lastReceived = chatMessages.filter(message => message.sender_id === activeChatUser?.id).at(-1);
+  const alive = useRef(true);
+  const readRevision = useRef(0);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; readRevision.current++; }; }, []);
+  const ordered = orderDirectMessages(chatMessages);
+  const lastReceived = ordered.filter(message => !(message.is_mine ?? (message.sender_id === user?.id))).at(-1);
+  const scroll = useDmTimelineScroll((user?.id || "") + ":" + (activeChatUser?.id || ""), ordered.at(-1)?.id, ordered[0]?.id);
+  const older = useOlderDmPage((user?.id || "") + ":" + (activeChatUser?.id || ""), activeChatUser?.id || null, user?.id || "", ordered, items => {
+    scroll.preparePrepend();
+    setChatMessages(previous => mergeDirectMessages(previous, items));
+  });
 
   const refreshAuthorization = async () => {
     if (!activeChatUser || !user) {
@@ -39,6 +53,7 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
     }
     setChecking(true);
     const authCheck = await checkDmAuthorization(user.id, activeChatUser.id);
+    if (!alive.current) return;
     setPairState(authCheck.state ?? null);
     setLoadError(Boolean(authCheck.loadError));
     setComposerOpen(authCheck.authorized);
@@ -57,36 +72,42 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
 
   useEffect(() => {
     if (!activeChatUser || !user) return;
-    const refresh = () => { void refreshAuthorization(); };
-    window.addEventListener('focus', refresh);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      window.removeEventListener('focus', refresh);
-      document.removeEventListener('visibilitychange', refresh);
-    };
+    let active = true;
+    const unsubscribe = subscribeToDirectMessageChanges(() => {
+      const revision = ++readRevision.current;
+      void fetchDmThreadPage(activeChatUser.id,undefined,user.id).then(items => {
+        if (active && revision === readRevision.current) setChatMessages(previous => refreshDirectMessagePage(previous, items, DM_PAGE_SIZE));
+      }).catch(() => { if (active) setDmAuthError("Could not refresh messages. Try again."); });
+      if (active) void refreshAuthorization();
+    });
+    return () => { active = false; unsubscribe(); };
   }, [activeChatUser?.id, user?.id]);
 
-  const handleSendChatMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeChatUser || !newChatMessage.trim() || !user || !composerOpen) return;
-    const res = await sendDirectMessage(user.id, activeChatUser.id, newChatMessage);
+  const handleSendChatMessage = async (content: string, file: File | null, messageId: string, retry: boolean): Promise<boolean> => {
+    if (!activeChatUser || (!content.trim() && !file) || !user || !composerOpen) return false;
+    const res = await sendDirectMessage(user.id, activeChatUser.id, content, file, messageId, retry);
+    if (!alive.current) return res.success;
     if (res.success && res.message) {
-      setChatMessages([...chatMessages, res.message]);
-      setNewChatMessage('');
+      readRevision.current++;
+      const message = res.message;
+      setChatMessages(items => mergeDirectMessages(items, [message]));
+      scroll.jumpToLatest();
       setDmAuthError(null);
       await refreshAuthorization();
-    } else {
-      await refreshAuthorization();
-      if (res.error !== DM_REQUEST_SENT && res.error !== DM_REQUEST_DECLINED) {
-        setDmAuthError(res.error || 'Failed to send message');
-      }
+      return true;
     }
+    await refreshAuthorization();
+    if (res.error !== DM_REQUEST_SENT && res.error !== DM_REQUEST_DECLINED) {
+      setDmAuthError(res.error || 'Failed to send message');
+    }
+    return false;
   };
 
   const answer = async (accept: boolean) => {
     if (!requestId) return;
     setChecking(true);
     const res = await respondToDmRequest(requestId, accept);
+    if (!alive.current) return;
     if (!res.success) {
       setDmAuthError(res.error || 'Your answer could not be saved. Please try again.');
       setChecking(false);
@@ -123,17 +144,21 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-3 min-h-[220px]">
-              {chatMessages.length > 0 ? (
-                chatMessages.map((msg) => (
-                  <div key={msg.id} className={`flex ${msg.sender_id === user?.id ? 'justify-end' : 'justify-start'}`}>
+            <div ref={scroll.ref} onScroll={scroll.onScroll} role="log" aria-label={t('messages.history')} className="flex-1 overflow-y-auto space-y-3 min-h-[120px]">
+              {older.canLoad && <button type="button" disabled={older.busy} onClick={() => { void older.load(); }} className="w-full min-h-10 text-xs font-semibold text-[#075CE5] dark:text-teal-400">{older.busy ? t('messages.loading') : t('messages.loadOlder')}</button>}
+              {older.error && <p role="alert" className="text-xs">{t('messages.olderFailed')}</p>}
+              {ordered.length > 0 ? (
+                ordered.map((msg) => (
+                  <div key={msg.id} className={`flex ${(msg.is_mine ?? (msg.sender_id === user?.id)) ? 'justify-end' : 'justify-start'}`}>
                     <div className={`max-w-[75%] p-3 rounded-2xl text-xs space-y-1 ${
-                      msg.sender_id === user?.id
+                      (msg.is_mine ?? (msg.sender_id === user?.id))
                         ? 'bg-[#0866FF] dark:bg-gradient-to-r dark:from-orange-500 dark:to-amber-600 text-white rounded-br-sm'
                         : 'bg-[#EFEFEF] border-[#DBDBDB] text-[#050505] dark:bg-neutral-950 border dark:border-neutral-800 dark:text-neutral-200 rounded-bl-sm'
                     }`}>
                       <p>{msg.content}</p>
-                      <p className={`text-xs text-right ${msg.sender_id === user?.id ? 'text-white/75' : 'text-[#65676B] dark:text-white/60'}`}>
+                       {msg.attachment && <DmAttachmentViewer key={msg.attachment.path} attachment={msg.attachment} />}
+                       {!(msg.is_mine ?? (msg.sender_id === user?.id)) && msg.attachment && <SafetyMenu subject={{type: 'direct_message', id: msg.id}} person={{id: activeChatUser.id, label: activeChatUser.handle}} />}
+                      <p className={`text-xs text-right ${(msg.is_mine ?? (msg.sender_id === user?.id)) ? 'text-white/75' : 'text-[#65676B] dark:text-white/60'}`}>
                         {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </p>
                     </div>
@@ -146,6 +171,7 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
               ) : null}
             </div>
 
+            {scroll.away && <button type="button" onClick={scroll.jumpToLatest} className="self-center text-xs font-semibold text-[#075CE5] dark:text-teal-400">{t('messages.jumpLatest')}</button>}
             {dmAuthError && pairState !== 'request_received' && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{dmAuthError}</p>}
 
             {!authReady ? null : pairState === 'request_received' && requestId ? (
@@ -158,18 +184,7 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
                 onDecline={() => { void answer(false); }}
               />
             ) : composerOpen ? (
-              <form onSubmit={handleSendChatMessage} className="flex items-center space-x-2 pt-2 border-t border-[#E4E6EB] dark:border-neutral-800">
-                <input
-                  type="text"
-                  value={newChatMessage}
-                  onChange={(e) => setNewChatMessage(e.target.value)}
-                  placeholder="Send a private vibe message..."
-                  className="min-w-0 flex-1 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
-                />
-                <button aria-label="Send" type="submit" className="p-2.5 rounded-xl bg-[#0866FF] dark:bg-gradient-to-r dark:from-orange-500 dark:to-teal-500 text-white hover:opacity-90 transition cursor-pointer">
-                  <Send className="w-4 h-4" />
-                </button>
-              </form>
+              <DmComposer key={(user?.id || '') + ':' + activeChatUser.id} placeholder="Send a private vibe message..." accentClass="bg-[#0866FF] dark:bg-gradient-to-r dark:from-orange-500 dark:to-teal-500" onSend={handleSendChatMessage} />
             ) : (
               <div className="pt-2 border-t border-[#E4E6EB] dark:border-neutral-800 text-center space-y-2">
                 {loadError ? (

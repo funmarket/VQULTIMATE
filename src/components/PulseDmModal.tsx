@@ -1,15 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SafetyMenu } from './safety/SafetySheet';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, MessageSquare, Settings, ShieldCheck, Send, ArrowLeft } from 'lucide-react';
+import { X, MessageSquare, Settings, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { UserProfile } from '../domains/d01_auth';
 import { fetchProfilesByIds } from '../domains/d02_profiles';
 import {
-  fetchAllUserDirectMessages, sendDirectMessage, checkDmAuthorization,
+  fetchAllUserDirectMessages, fetchDirectMessages, sendDirectMessage, checkDmAuthorization,
+  directMessagePartner, latestDirectConversations, orderDirectMessages, subscribeToDirectMessageChanges, directMessagePreview, mergeDirectMessages, DM_PAGE_SIZE, fetchDmThreadPage, refreshDirectMessagePage,
   respondToDmRequest, DirectMessage, DmPairState, DM_REQUEST_DECLINED, DM_REQUEST_SENT
 } from '../domains/d14_messaging';
 import { DmRequestActions } from './DmRequestActions';
 import { DmRequestsPanel } from './DmRequestsPanel';
+import { useDmTimelineScroll } from './useDmTimelineScroll';
+import { DmComposer } from './DmComposer';
+import { DmAttachmentViewer } from './DmAttachmentViewer';
+import { useOlderDmPage } from './useOlderDmPage';
 
 interface PulseDmModalProps {
   user: UserProfile | null;
@@ -19,12 +25,15 @@ interface PulseDmModalProps {
 }
 
 export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initialRecipient = null, initialTab = 'feed' }) => {
+  const {t}=useTranslation();
   const [activeTab, setActiveTab] = useState<'feed' | 'requests' | 'privacy'>(initialTab);
   const [messages, setMessages] = useState<DirectMessage[]>([]);
+  const [thread, setThread] = useState<{ recipient: string; items: DirectMessage[] } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [inboxError, setInboxError] = useState(false);
+  const [inboxMore, setInboxMore] = useState(false);
+  const [threadLoadError, setThreadLoadError] = useState(false);
   const [selectedRecipient, setSelectedRecipient] = useState<string | null>(initialRecipient);
-  const [replyContent, setReplyContent] = useState('');
-  const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   const [pairState, setPairState] = useState<DmPairState | null>(null);
@@ -35,24 +44,35 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
   const [checking, setChecking] = useState(false);
 
   const userId = user?.id || 'guest';
+  const selectedRef = useRef(selectedRecipient);
+  selectedRef.current = selectedRecipient;
+  const inboxBusy = useRef(false);
+  const authRevision = useRef(0);
+  const threadRevision = useRef(0);
 
-  const loadMessages = async () => {
-    setLoading(true);
+  const loadMessages = async (before?: DirectMessage) => {
+    if (inboxBusy.current) return;
+    inboxBusy.current = true;
+    setInboxError(false);
     try {
-      const items = await fetchAllUserDirectMessages(userId);
-      setMessages(items);
-      const partners = [...new Set(items.map(item => item.sender_id === userId ? item.recipient_id : item.sender_id))];
+      const items = await fetchAllUserDirectMessages(userId, before);
+      setMessages(previous => latestDirectConversations(before || previous.length > DM_PAGE_SIZE ? [...previous, ...items] : items, userId));
+      setInboxMore(items.length === DM_PAGE_SIZE);
+      const partners = [...new Set(items.map(item => directMessagePartner(item, userId)).filter((id): id is string => id !== null))];
       if (initialRecipient && !partners.includes(initialRecipient)) partners.push(initialRecipient);
       const profiles = await fetchProfilesByIds(partners);
-      setNames(Object.fromEntries(profiles.map(profile => [profile.id, profile.username])));
+      setNames(previous => ({ ...previous, ...Object.fromEntries(profiles.map(profile => [profile.id, profile.username])) }));
     } catch (e) {
+      setInboxError(true);
       console.warn('Failed to load DMs:', e);
     } finally {
+      inboxBusy.current = false;
       setLoading(false);
     }
   };
 
   const refreshAuthorization = async (recipientId: string | null) => {
+    const revision = ++authRevision.current;
     if (!recipientId || !user?.id) {
       setComposerOpen(false);
       setPairState(null);
@@ -63,6 +83,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
     }
     setChecking(true);
     const authCheck = await checkDmAuthorization(user.id, recipientId);
+    if (revision !== authRevision.current || selectedRef.current !== recipientId) return;
     setPairState(authCheck.state ?? null);
     setLoadError(Boolean(authCheck.loadError));
     setComposerOpen(authCheck.authorized);
@@ -81,43 +102,68 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
   }, [initialRecipient]);
 
   useEffect(() => {
+    setThread(null);
+    setThreadLoadError(false);
+    if (!selectedRecipient || !user?.id) return;
+    let active = true;
+    const revision = ++threadRevision.current;
+    void fetchDmThreadPage(selectedRecipient,undefined,userId).then(items => {
+      if (active && revision === threadRevision.current) setThread({ recipient: selectedRecipient, items });
+    }).catch(() => { if (active && revision === threadRevision.current) setThreadLoadError(true); });
+    return () => { active = false; };
+  }, [selectedRecipient, user?.id]);
+
+  useEffect(() => {
     setAuthReady(false);
+    setComposerOpen(false);
     setSendError(null);
     void refreshAuthorization(selectedRecipient);
   }, [selectedRecipient, user?.id]);
 
   useEffect(() => {
-    if (!selectedRecipient || !user?.id) return;
-    const refresh = () => { void refreshAuthorization(selectedRecipient); };
-    window.addEventListener('focus', refresh);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      window.removeEventListener('focus', refresh);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [selectedRecipient, user?.id]);
-
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!replyContent.trim() || !selectedRecipient || !composerOpen) return;
-    setSending(true);
-    try {
-      const res = await sendDirectMessage(userId, selectedRecipient, replyContent.trim());
-      if (res.success) {
-        setReplyContent('');
-        setSendError(null);
-        await refreshAuthorization(selectedRecipient);
-      } else {
-        await refreshAuthorization(selectedRecipient);
-        if (res.error !== DM_REQUEST_SENT && res.error !== DM_REQUEST_DECLINED) {
-          setSendError(res.error || 'Your message was not sent. Please try again.');
-        }
+    if (!user?.id || activeTab !== "feed") return;
+    let active = true;
+    const unsubscribe = subscribeToDirectMessageChanges(() => {
+      if (!active) return;
+      if (!selectedRecipient) {
+        void loadMessages();
+        return;
       }
-      await loadMessages();
-    } catch (err) {
-      console.warn('Failed to send DM:', err);
-    } finally {
-      setSending(false);
+      const revision=++threadRevision.current;
+      void fetchDmThreadPage(selectedRecipient,undefined,userId).then(items => {
+        if (active && revision === threadRevision.current) {
+          setThread(previous => ({ recipient: selectedRecipient, items: refreshDirectMessagePage(previous?.recipient === selectedRecipient ? previous.items : [], items, DM_PAGE_SIZE) }));
+          setThreadLoadError(false);
+        }
+      }).catch(() => { if (active && revision === threadRevision.current) setThreadLoadError(true); });
+      void refreshAuthorization(selectedRecipient);
+    });
+    return () => { active = false; unsubscribe(); };
+  }, [selectedRecipient, user?.id, activeTab]);
+
+  const handleSend = async (content: string, file: File | null, messageId: string, retry: boolean): Promise<boolean> => {
+    if ((!content.trim() && !file) || !selectedRecipient || !composerOpen) return false;
+    try {
+      const res = await sendDirectMessage(userId, selectedRecipient, content.trim(), file, messageId, retry);
+      if (selectedRef.current !== selectedRecipient) return res.success;
+      if (res.success && res.message) {
+        setSendError(null);
+        threadRevision.current++;
+        const saved = res.message;
+        setThread(previous => ({ recipient: selectedRecipient, items: mergeDirectMessages(previous?.recipient === selectedRecipient ? previous.items : [], [saved]) }));
+        scroll.jumpToLatest();
+        await refreshAuthorization(selectedRecipient);
+        void loadMessages();
+        return true;
+      }
+      await refreshAuthorization(selectedRecipient);
+      if (res.error !== DM_REQUEST_SENT && res.error !== DM_REQUEST_DECLINED) {
+        setSendError(res.error || 'Your message was not sent. Please try again.');
+      }
+      return false;
+    } catch {
+      setSendError('Your message was not sent. Please try again.');
+      return false;
     }
   };
 
@@ -125,6 +171,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
     if (!requestId || !selectedRecipient) return;
     setChecking(true);
     const res = await respondToDmRequest(requestId, accept);
+    if (selectedRef.current !== selectedRecipient) return;
     if (!res.success) {
       setSendError(res.error || 'Your answer could not be saved. Please try again.');
       setChecking(false);
@@ -132,13 +179,23 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
     }
     setSendError(null);
     await refreshAuthorization(selectedRecipient);
+    const items = await fetchDirectMessages(userId, selectedRecipient);
+    if (selectedRef.current === selectedRecipient) setThread(previous => ({ recipient: selectedRecipient, items: refreshDirectMessagePage(previous?.items || [], items, DM_PAGE_SIZE) }));
     await loadMessages();
   };
 
   const nameOf = (id: string) => names[id] ? `@${names[id]}` : 'Deleted or hidden account';
   // A report from here is about the newest message received.
-  const lastReceived = messages.filter(m => m.sender_id === selectedRecipient)
-    .reduce<DirectMessage | null>((newest, m) => !newest || m.created_at > newest.created_at ? m : newest, null);
+  const threadMessages = selectedRecipient && thread?.recipient === selectedRecipient
+    ? orderDirectMessages(thread.items.filter(m => directMessagePartner(m, userId) === selectedRecipient))
+    : [];
+  const lastReceived = threadMessages.filter(m => !(m.is_mine ?? (m.sender_id === userId))).at(-1);
+  const conversations = latestDirectConversations(messages, userId);
+  const scroll = useDmTimelineScroll(userId + ":" + (selectedRecipient || ""), threadMessages.at(-1)?.id, threadMessages[0]?.id);
+  const older = useOlderDmPage(userId + ":" + (selectedRecipient || ""), selectedRecipient, userId, threadMessages, items => {
+    scroll.preparePrepend();
+    setThread(previous => ({ recipient: selectedRecipient!, items: mergeDirectMessages(previous?.items || [], items) }));
+  });
 
   const formatTime = (isoString: string) => {
     try {
@@ -149,9 +206,6 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
     }
   };
 
-  const threadMessages = selectedRecipient
-    ? messages.filter(m => m.sender_id === selectedRecipient || m.recipient_id === selectedRecipient)
-    : [];
 
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/50 dark:bg-black/80 backdrop-blur-sm select-none font-sans">
@@ -189,7 +243,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
         <div className="px-6 py-3.5 border-b border-[#E4E6EB] dark:border-zinc-900 bg-[#FAFAFA] dark:bg-zinc-950/80">
           <div className="grid grid-cols-3 gap-2 p-1 bg-[#EFEFEF] dark:bg-zinc-900/90 rounded-2xl border border-[#DBDBDB] dark:border-white/5">
             <button
-              onClick={() => { setActiveTab('feed'); setSelectedRecipient(null); }}
+              onClick={() => { setActiveTab('feed'); setSelectedRecipient(null); void loadMessages(); }}
               className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'feed'
                   ? 'bg-[#0866FF] dark:bg-gradient-to-r dark:from-purple-600 dark:to-indigo-600 text-white shadow-sm dark:shadow-lg'
@@ -249,7 +303,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
             <div className="flex flex-col h-full space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-[#E4E6EB] dark:border-zinc-900">
                 <button
-                  onClick={() => setSelectedRecipient(null)}
+                  onClick={() => { setSelectedRecipient(null); void loadMessages(); }}
                   className="flex items-center gap-1.5 text-xs text-[#075CE5] dark:text-purple-400 hover:text-[#075CE5] dark:hover:text-purple-300 font-bold cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -260,9 +314,12 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
                   person={{ id: selectedRecipient, label: nameOf(selectedRecipient) }} />
               </div>
 
-              <div className="flex-1 space-y-2 overflow-y-auto max-h-[220px] pr-1">
-                {threadMessages.map(m => {
-                    const isMe = m.sender_id === userId;
+              <div ref={scroll.ref} onScroll={scroll.onScroll} role="log" aria-label={t('messages.history')} className="flex-1 space-y-2 overflow-y-auto max-h-[45dvh] min-h-0 pr-1">
+                {older.canLoad && <button type="button" disabled={older.busy} onClick={() => { void older.load(); }} className="w-full min-h-10 text-xs font-semibold text-[#075CE5] dark:text-purple-400">{older.busy ? t('messages.loading') : t('messages.loadOlder')}</button>}
+                 {older.error && <p role="alert" className="text-xs">{t('messages.olderFailed')}</p>}
+                 {threadLoadError && <button type="button" onClick={() => { if (selectedRecipient) void fetchDmThreadPage(selectedRecipient,undefined,userId).then(items => { setThread({ recipient: selectedRecipient, items }); setThreadLoadError(false); }).catch(() => setThreadLoadError(true)); }} className="text-xs text-red-600">Could not load messages. Retry</button>}
+                 {threadMessages.map(m => {
+                    const isMe = m.is_mine ?? (m.sender_id === userId);
                     return (
                       <div
                         key={m.id}
@@ -276,6 +333,8 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
                           }`}
                         >
                           {m.content}
+                          {m.attachment && <DmAttachmentViewer key={m.attachment.path} attachment={m.attachment} />}
+                          {!isMe && m.attachment && <SafetyMenu subject={{type: 'direct_message', id: m.id}} person={{id: selectedRecipient, label: nameOf(selectedRecipient)}} />}
                         </div>
                         <span className="text-xs text-[#65676B] dark:text-zinc-400 font-mono mt-1 px-1">
                           {formatTime(m.created_at)}
@@ -285,6 +344,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
                   })}
               </div>
 
+              {scroll.away && <button type="button" onClick={scroll.jumpToLatest} className="self-center text-xs font-semibold text-[#075CE5] dark:text-purple-400">{t('messages.jumpLatest')}</button>}
               {sendError && pairState !== 'request_received' && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{sendError}</p>}
               {!authReady ? null : pairState === 'request_received' && requestId ? (
                 <DmRequestActions
@@ -296,22 +356,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
                   onDecline={() => { void answerRequest(false); }}
                 />
               ) : composerOpen ? (
-              <form onSubmit={handleSend} className="flex gap-2 pt-2 border-t border-[#E4E6EB] dark:border-zinc-900">
-                <input
-                  type="text"
-                  placeholder="Write a message"
-                  value={replyContent}
-                  onChange={(e) => setReplyContent(e.target.value)}
-                  className="min-w-0 flex-1 bg-[#F0F2F5] dark:bg-zinc-900 border border-[#DBDBDB] dark:border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-zinc-500 outline-none focus:border-[#0866FF] dark:focus:border-purple-500"
-                />
-                <button aria-label="Send"
-                  type="submit"
-                  disabled={sending || !replyContent.trim()}
-                  className="bg-[#0866FF] hover:bg-[#075CE5] dark:bg-purple-600 dark:hover:bg-purple-500 disabled:opacity-50 text-white px-4 rounded-xl text-xs font-bold flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                </button>
-              </form>
+              <DmComposer key={userId + ':' + selectedRecipient} placeholder="Write a message" accentClass="bg-[#0866FF] dark:bg-purple-600" onSend={handleSend} />
               ) : (
                 <div className="pt-2 border-t border-[#E4E6EB] dark:border-zinc-900 text-center space-y-2">
                   {loadError ? (
@@ -331,6 +376,8 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
             <div className="py-12 text-center text-xs font-mono text-[#65676B] dark:text-zinc-400 animate-pulse">
               Loading messages...
             </div>
+          ) : inboxError && messages.length === 0 ? (
+            <button type="button" onClick={() => { void loadMessages(); }} className="text-xs text-red-600">Could not load conversations. Retry</button>
           ) : messages.length === 0 ? (
             <div className="py-12 text-center space-y-2">
               <MessageSquare className="w-8 h-8 text-[#65676B] dark:text-zinc-400 mx-auto" />
@@ -339,14 +386,15 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
             </div>
           ) : (
             <div className="space-y-2.5">
-              {messages.map((msg) => {
-                const partner = msg.sender_id === userId ? msg.recipient_id : msg.sender_id;
+              {inboxError && <button type="button" onClick={() => { void loadMessages(); }} className="text-xs text-red-600">Could not refresh. Retry</button>}
+              {conversations.map((msg) => {
+                const partner = directMessagePartner(msg,userId)!;
                 const displayName = nameOf(partner);
                 const initials = (names[partner] ?? '?').slice(0, 2).toUpperCase();
 
                 return (
                   <div
-                    key={msg.id}
+                    key={partner}
                     onClick={() => setSelectedRecipient(partner)}
                     className="bg-[#F0F2F5] dark:bg-zinc-900/60 hover:bg-[#E4E6EB] dark:hover:bg-zinc-900 border border-[#DBDBDB] dark:border-zinc-900 hover:border-[#0866FF]/40 dark:hover:border-purple-500/30 rounded-2xl p-3.5 flex items-start gap-3.5 transition-all cursor-pointer group"
                   >
@@ -364,12 +412,13 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
                         </span>
                       </div>
                       <p className="text-xs text-[#65676B] dark:text-zinc-400 truncate leading-relaxed">
-                        {msg.content}
+                        {directMessagePreview(msg)}
                       </p>
                     </div>
                   </div>
                 );
               })}
+              {inboxMore && <button type="button" className="min-h-11 w-full text-xs font-semibold text-[#075CE5] dark:text-purple-400" onClick={() => { const before=conversations.at(-1); if (before) void loadMessages(before); }}>{t('messages.loadConversations')}</button>}
             </div>
           )}
         </div>
