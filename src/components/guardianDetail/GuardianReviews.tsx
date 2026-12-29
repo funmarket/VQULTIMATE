@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Award, Send, Sparkles, Star } from 'lucide-react';
 import type { VibeGuardian } from '../../domains/d06_trails';
 import { askForAccount, type UserProfile } from '../../domains/d01_auth';
-import { fetchGuardianReviews, submitGuardianReview, GuardianReview } from '../../domains/d19_reviews';
+import { fetchGuardianReviews, hasReviewedGuardian, submitGuardianReview, GuardianReview } from '../../domains/d19_reviews';
 import type { HandshakeStatus } from '../../domains/d22_handshake';
 
 export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToast }: {
@@ -20,6 +20,7 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  const [alreadyReviewed, setAlreadyReviewed] = useState(false);
 
   // Load Handshake-gated reviews
   useEffect(() => {
@@ -27,12 +28,24 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
     setReviewsLoading(true);
     setLoadFailed(false);
     setReviews([]);
+    setAlreadyReviewed(false);
     void fetchGuardianReviews(guardian.id)
-      .then(items => { if (active) setReviews(items); })
+      .then(items => {
+        if (!active) return;
+        setReviews(items);
+        if (currentUser?.id) {
+          setAlreadyReviewed(items.some(item => item.reviewer_id === currentUser.id));
+        }
+      })
       .catch(() => { if (active) setLoadFailed(true); })
       .finally(() => { if (active) setReviewsLoading(false); });
+    if (currentUser?.id) {
+      void hasReviewedGuardian(guardian.id, currentUser.id)
+        .then(reviewed => { if (active && reviewed) setAlreadyReviewed(true); })
+        .catch(() => {});
+    }
     return () => { active = false; };
-  }, [guardian.id]);
+  }, [guardian.id, currentUser?.id]);
 
   // Submit Review
   const handleSubmitReview = async (e: React.FormEvent) => {
@@ -56,16 +69,31 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
       if (res.success && res.review) {
         setReviews(prev => [res.review!, ...prev]);
         setReviewComment('');
-        onToast?.('⭐ Verified review posted successfully!');
+        setAlreadyReviewed(true);
+        onToast?.(t('guardianDetail.reviewPosted'));
+      } else if (res.error === 'You already reviewed this Guardian.') {
+        setAlreadyReviewed(true);
+        setReviewError(t('guardianDetail.alreadyReviewed'));
+      } else if (res.error === 'Handshake required before reviews can be posted.') {
+        setReviewError(t('guardianDetail.handshakeRequired'));
       } else {
-        setReviewError(res.notSaved ? t('guardianDetail.reviewNotSaved') : res.error || 'Could not submit review.');
+        setReviewError(res.notSaved ? t('guardianDetail.reviewNotSaved') : res.error || t('guardianDetail.reviewNotSaved'));
       }
     } catch (err) {
-      setReviewError(err instanceof Error ? err.message : 'Review submission failed.');
+      setReviewError(err instanceof Error ? err.message : t('guardianDetail.reviewNotSaved'));
     } finally {
       setSubmittingReview(false);
     }
   };
+
+  const canWriteReview = handshakeStatus === 'accepted' && !alreadyReviewed;
+  const blockedCopy = alreadyReviewed
+    ? t('guardianDetail.alreadyReviewed')
+    : handshakeStatus === 'pending_sent' || handshakeStatus === 'pending_received'
+      ? t('guardianDetail.handshakePending')
+      : handshakeStatus === 'declined'
+        ? t('guardianDetail.handshakeDeclined')
+        : t('guardianDetail.handshakeRequired');
 
   return (
     <div className="p-6 space-y-3">
@@ -90,7 +118,7 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
         <p role="alert" className="p-4 text-center text-xs text-red-600 dark:text-red-400">{t('guardianDetail.reviewsFailed')}</p>
       ) : reviews.length === 0 ? (
         <div className="rounded-2xl bg-[#FAFAFA] dark:bg-zinc-900/40 border border-[#E4E6EB] dark:border-zinc-800/80 p-5 text-center text-xs text-[#65676B] dark:text-zinc-400">
-          No reviews yet. Complete a Handshake to share the first review!
+          {t('guardianDetail.noReviews')}
         </div>
       ) : (
         <div className="space-y-2">
@@ -118,7 +146,7 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
       )}
 
       {/* Handshake Gating State */}
-      {handshakeStatus === 'accepted' ? (
+      {canWriteReview ? (
         <form onSubmit={handleSubmitReview} className="rounded-2xl bg-[#F0F2F5] dark:bg-zinc-900/60 border border-[#E4E6EB] dark:border-zinc-800 p-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
@@ -166,8 +194,8 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
         </form>
       ) : (
         <div className="p-3 rounded-xl bg-[#FAFAFA] dark:bg-zinc-900/40 border border-[#E4E6EB] dark:border-zinc-800/80 text-center text-xs text-[#65676B] dark:text-zinc-400 flex items-center justify-center gap-2">
-          <span>🔒</span>
-          <span>Handshake required before reviews can be posted.</span>
+          <span>{alreadyReviewed ? '⭐' : '🔒'}</span>
+          <span>{blockedCopy}</span>
         </div>
       )}
     </div>

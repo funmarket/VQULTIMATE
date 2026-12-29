@@ -405,7 +405,13 @@
     "noBio": "No biography yet.",
     "noTours": "No tours yet.",
     "notBookable": "A trail, not yet offered as a bookable tour.",
-    "perPerson": "/ person"
+    "perPerson": "/ person",
+    "handshakeRequired": "Handshake required before reviews can be posted.",
+    "handshakePending": "Your Handshake is still waiting. You can review after it is accepted.",
+    "handshakeDeclined": "This Handshake was declined, so a review cannot be posted.",
+    "alreadyReviewed": "You already shared a review for this Guardian.",
+    "noReviews": "No reviews yet. Complete a Handshake to share the first review!",
+    "reviewPosted": "Verified review posted successfully!"
   },
   "checkins": {
     "recent": "Recent check-ins",

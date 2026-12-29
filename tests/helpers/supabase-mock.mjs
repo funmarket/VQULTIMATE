@@ -10,7 +10,9 @@ export const mockState = {
   followError: null,
   sendError: null,
   answerError: null,
-  stateError: null
+  stateError: null,
+  guardianReviews: [],
+  handshakes: []
 };
 
 export function resetMockState() {
@@ -26,6 +28,8 @@ export function resetMockState() {
   mockState.sendError = null;
   mockState.answerError = null;
   mockState.stateError = null;
+  mockState.guardianReviews = [];
+  mockState.handshakes = [];
 }
 
 function query(table) {
@@ -76,7 +80,8 @@ function tableRows(table) {
   if (table === 'dm_requests') return mockState.requests;
   if (table === 'direct_messages') return mockState.messages;
   if (table === 'notifications') return mockState.notifications;
-  if (table === 'handshakes') return [];
+  if (table === 'handshakes') return mockState.handshakes;
+  if (table === 'guardian_reviews') return mockState.guardianReviews;
   if (table === 'profiles') {
     return [{ id: 'usr_other', handle: 'other', display_name: 'Other', photo_url: '' }];
   }
