@@ -21,7 +21,9 @@ export async function fetchNotifications(): Promise<AppNotification[]> {
         message: row.message || row.content || '',
         type: row.type || 'system',
         created_at: row.created_at || new Date().toISOString(),
-        read: Boolean(row.read)
+        read: Boolean(row.read),
+        action_label: row.action_label || undefined,
+        action_url: row.action_url || undefined
       }));
     }
   } catch (err) {

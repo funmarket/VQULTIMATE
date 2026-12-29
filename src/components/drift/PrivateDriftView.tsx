@@ -495,7 +495,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
             </p>
 
             <div className="p-3 bg-teal-50 dark:bg-teal-500/10 border border-teal-200 dark:border-teal-500/30 rounded-2xl text-xs text-teal-800 dark:text-teal-300">
-              ⚡ You can now message each other any time from your Vibes tab.
+              ⚡ You can find each other any time in your Vibes tab. A confirmed Vibe lets messages skip the request.
             </div>
 
             <button

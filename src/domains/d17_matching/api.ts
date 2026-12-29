@@ -65,7 +65,7 @@ async function answerPull(pullId: string, accept: boolean): Promise<PullActionRe
   return { success: true };
 }
 
-/** Accepting also creates the Confirmed Vibe that unlocks direct messages, in one server step. */
+/** Accepting creates a confirmed Vibe, in one server step. */
 export const acceptConnectionPull = (pullId: string) => answerPull(pullId, true);
 export const passConnectionPull = (pullId: string) => answerPull(pullId, false);
 

@@ -7,9 +7,10 @@ interface NotificationModalProps {
   userId?: string;
   onClose: () => void;
   onOpenChat?: (targetUser: any) => void;
+  onOpenRequests?: () => void;
 }
 
-export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, onClose, onOpenChat }) => {
+export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, onClose, onOpenChat, onOpenRequests }) => {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [activeFilter, setActiveFilter] = useState<'all' | 'unread' | 'matches' | 'alerts' | 'dms'>('all');
 
@@ -149,7 +150,9 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, on
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (onOpenChat && n.action_url) {
+                            if (n.action_url === 'requests' && onOpenRequests) {
+                              onOpenRequests();
+                            } else if (onOpenChat && n.action_url) {
                               onOpenChat({ id: n.action_url, name: n.title, handle: 'voyager', avatar: '' });
                             }
                           }}
