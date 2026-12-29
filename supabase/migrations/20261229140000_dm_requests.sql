@@ -68,13 +68,16 @@ declare
   v_direction text;
 begin
   if auth.uid() is null then raise exception 'Sign in first.' using errcode = '42501'; end if;
-  if p_other is null or p_other = any(public.vq_my_ids()) then
+  if p_other is null or p_other = any(public.vq_my_ids()) or safety.key(p_other) = safety.key(coalesce((public.vq_my_ids())[1], '')) then
     return jsonb_build_object('state', 'open', 'request_id', null, 'direction', null);
+  end if;
+  r := public.vq_dm_request_for(p_other);
+  if r.id is not null and r.status = 'accepted' then
+    return jsonb_build_object('state', 'open', 'request_id', r.id, 'direction', null);
   end if;
   if public.vq_dm_skips_request(p_other) then
     return jsonb_build_object('state', 'open', 'request_id', null, 'direction', null);
   end if;
-  r := public.vq_dm_request_for(p_other);
   if r.id is null then
     -- A legacy one-way thread with no request row still counts as the original sender's one message.
     if exists (
@@ -96,9 +99,6 @@ begin
       return jsonb_build_object('state', 'request_received', 'request_id', null, 'direction', 'incoming');
     end if;
     return jsonb_build_object('state', 'open', 'request_id', null, 'direction', null);
-  end if;
-  if r.status = 'accepted' then
-    return jsonb_build_object('state', 'open', 'request_id', r.id, 'direction', null);
   end if;
   if r.status = 'pending' and r.recipient_id = any(public.vq_my_ids()) then
     v_state := 'request_received'; v_direction := 'incoming';
@@ -178,8 +178,9 @@ begin
   if auth.uid() is null then
     raise exception 'Sign in first.' using errcode = '42501';
   end if;
-  if new.recipient_id = any(sender_ids) then
-    raise exception 'Cannot message yourself.' using errcode = '42501';
+  -- Notes to self are always allowed and never create a request.
+  if safety.key(new.sender_id) = safety.key(new.recipient_id) then
+    return new;
   end if;
 
   select * into keys from public.vq_dm_pair_keys(new.sender_id, new.recipient_id);
@@ -247,10 +248,21 @@ declare
   r public.dm_requests;
   keys record;
 begin
+  if safety.key(new.sender_id) = safety.key(new.recipient_id) then
+    return new;
+  end if;
+
   select * into keys from public.vq_dm_pair_keys(new.sender_id, new.recipient_id);
   perform pg_advisory_xact_lock(hashtextextended(keys.pair_lo || '|' || keys.pair_hi, 0));
 
+  -- A message sent while the pair skips requests records the conversation as accepted,
+  -- so a later un-ECHO does not lock it. Never downgrade an existing row.
   if public.vq_dm_skips_request(new.recipient_id) then
+    insert into public.dm_requests(requester_id, recipient_id, pair_lo, pair_hi, status)
+    values (new.sender_id, new.recipient_id, keys.pair_lo, keys.pair_hi, 'accepted')
+    on conflict (pair_lo, pair_hi) do update
+      set status = 'accepted', updated_at = now()
+      where public.dm_requests.status is distinct from 'accepted';
     return new;
   end if;
   select * into r from public.dm_requests where pair_lo = keys.pair_lo and pair_hi = keys.pair_hi for update;
@@ -303,7 +315,8 @@ create trigger safety_guard_dm_request before insert on public.direct_messages
 create trigger safety_guard_dm_request_after after insert on public.direct_messages
   for each row execute function public.vq_dm_request_after();
 
--- Existing threads: two-way history becomes accepted; one-way history becomes the original pending request.
+-- Existing threads: skip self-messages. Two-way history, and any thread whose pair currently
+-- skips requests, becomes accepted. Other one-way history becomes the original pending request.
 insert into public.dm_requests(requester_id, recipient_id, pair_lo, pair_hi, status)
 select distinct on (least(safety.key(m.sender_id), safety.key(m.recipient_id)), greatest(safety.key(m.sender_id), safety.key(m.recipient_id)))
   m.sender_id,
@@ -314,20 +327,19 @@ select distinct on (least(safety.key(m.sender_id), safety.key(m.recipient_id)), 
     select 1 from public.direct_messages back
     where safety.key(back.sender_id) = safety.key(m.recipient_id)
       and safety.key(back.recipient_id) = safety.key(m.sender_id)
+  ) or exists (
+    select 1 from public.follows a
+    join public.follows b on safety.key(a.follower_id) = safety.key(b.following_id)
+      and safety.key(a.following_id) = safety.key(b.follower_id)
+    where safety.key(a.follower_id) = safety.key(m.sender_id)
+      and safety.key(a.following_id) = safety.key(m.recipient_id)
+  ) or exists (
+    select 1 from public.confirmed_vibes v
+    where (safety.key(v.user_1_id) = safety.key(m.sender_id) and safety.key(v.user_2_id) = safety.key(m.recipient_id))
+       or (safety.key(v.user_2_id) = safety.key(m.sender_id) and safety.key(v.user_1_id) = safety.key(m.recipient_id))
   ) then 'accepted' else 'pending' end
 from public.direct_messages m
-where not exists (
-  select 1 from public.follows a
-  join public.follows b on safety.key(a.follower_id) = safety.key(b.following_id)
-    and safety.key(a.following_id) = safety.key(b.follower_id)
-  where safety.key(a.follower_id) = safety.key(m.sender_id)
-    and safety.key(a.following_id) = safety.key(m.recipient_id)
-)
-and not exists (
-  select 1 from public.confirmed_vibes v
-  where (safety.key(v.user_1_id) = safety.key(m.sender_id) and safety.key(v.user_2_id) = safety.key(m.recipient_id))
-     or (safety.key(v.user_2_id) = safety.key(m.sender_id) and safety.key(v.user_1_id) = safety.key(m.recipient_id))
-)
+where safety.key(m.sender_id) <> safety.key(m.recipient_id)
 order by least(safety.key(m.sender_id), safety.key(m.recipient_id)), greatest(safety.key(m.sender_id), safety.key(m.recipient_id)), m.created_at, m.id
 on conflict (pair_lo, pair_hi) do nothing;
 

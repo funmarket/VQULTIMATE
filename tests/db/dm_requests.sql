@@ -49,11 +49,26 @@ select pg_temp.login('f'); select public.rpc_confirm_adult('1990-01-01');
 create or replace function pg_temp.pair_state(other text) returns text language sql as
   $$ select public.rpc_dm_pair_state(other)->>'state' $$;
 
--- History from access_rules stays readable. Anna and Bob already have a confirmed Vibe, so that pair stays open.
+-- History from access_rules stays readable. Anna and Bob already have a confirmed Vibe, so that pair stays open
+-- and the legacy one-way thread is recorded as accepted.
 select pg_temp.login('1');
 select pg_temp.allowed($$select * from public.direct_messages where id='dm1'$$);
+do $$ begin
+  assert (select status from public.dm_requests where requester_id like 'usr_1111%' and recipient_id like 'usr_2222%') = 'accepted', 'legacy skip thread not accepted';
+  assert pg_temp.pair_state('usr_22222222-2222-2222-2222-222222222222') = 'open', 'legacy skip thread not open';
+end $$;
 select pg_temp.login('2');
 select pg_temp.allowed($$select * from public.direct_messages where id='dm1'$$);
+
+-- A legacy self-message does not break the backfill, and a new self-message needs no request.
+select pg_temp.login('a');
+select pg_temp.allowed($$select * from public.direct_messages where id='legacy-self'$$);
+do $$ begin
+  assert not exists(select 1 from public.dm_requests where pair_lo = pair_hi), 'self-message created a request';
+  assert pg_temp.pair_state('usr_aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') = 'open', 'self pair not open';
+end $$;
+select pg_temp.allowed($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('self-new','usr_aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','usr_aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','another note')$$);
+do $$ begin assert not exists(select 1 from public.dm_requests where pair_lo = pair_hi), 'new self-message created a request'; end $$;
 
 -- A legacy one-way thread becomes the original pending request. A reply accepts and does not reverse it.
 select pg_temp.login('e');
@@ -100,7 +115,7 @@ do $$ begin
 end $$;
 select pg_temp.allowed($$select * from public.direct_messages where id='dm-req'$$);
 select pg_temp.login('2');
-select pg_temp.denied($$select * from public.dm_requests$$);
+select pg_temp.denied($$select * from public.dm_requests where requester_id like 'usr_1111%' and recipient_id like 'usr_3333%'$$);
 
 -- Sender and a third party cannot answer. Recipient can decline.
 select pg_temp.login('1');
@@ -184,7 +199,47 @@ select pg_temp.login('2');
 do $$ begin assert pg_temp.pair_state('usr_33333333-3333-3333-3333-333333333333') = 'open', 'mutual echo not open'; end $$;
 select pg_temp.allowed($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('dm-echo-1','usr_22222222-2222-2222-2222-222222222222','usr_33333333-3333-3333-3333-333333333333','echo')$$);
 select pg_temp.allowed($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('dm-echo-2','usr_22222222-2222-2222-2222-222222222222','usr_33333333-3333-3333-3333-333333333333','echo again')$$);
-do $$ begin assert not exists(select 1 from public.dm_requests where requester_id like 'usr_2222%' and recipient_id like 'usr_3333%'), 'mutual echo created a request'; end $$;
+do $$ begin
+  assert (select status from public.dm_requests where requester_id like 'usr_2222%' and recipient_id like 'usr_3333%') = 'accepted', 'mutual echo did not record an accepted conversation';
+end $$;
+select pg_temp.allowed($$delete from public.follows where follower_id='usr_22222222-2222-2222-2222-222222222222' and following_id='usr_33333333-3333-3333-3333-333333333333'$$);
+select pg_temp.login('3');
+select pg_temp.allowed($$delete from public.follows where follower_id='usr_33333333-3333-3333-3333-333333333333' and following_id='usr_22222222-2222-2222-2222-222222222222'$$);
+select pg_temp.login('2');
+do $$ begin assert pg_temp.pair_state('usr_33333333-3333-3333-3333-333333333333') = 'open', 'un-echo locked the sender'; end $$;
+select pg_temp.allowed($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('dm-echo-3','usr_22222222-2222-2222-2222-222222222222','usr_33333333-3333-3333-3333-333333333333','still open')$$);
+select pg_temp.login('3');
+do $$ begin assert pg_temp.pair_state('usr_22222222-2222-2222-2222-222222222222') = 'open', 'un-echo locked the recipient'; end $$;
+select pg_temp.allowed($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('dm-echo-4','usr_33333333-3333-3333-3333-333333333333','usr_22222222-2222-2222-2222-222222222222','still open too')$$);
+
+-- Mutual ECHO with no messages, then un-ECHO: the next first message is a request.
+reset role;
+insert into auth.users(id) values
+  ('abababab-abab-abab-abab-abababababab'),
+  ('acacacac-acac-acac-acac-acacacacacac') on conflict do nothing;
+insert into public.profiles(id,handle,display_name) values
+  ('usr_abababab-abab-abab-abab-abababababab','echog','Echo G'),
+  ('usr_acacacac-acac-acac-acac-acacacacacac','echoh','Echo H') on conflict (id) do nothing;
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'abababab-abab-abab-abab-abababababab', false);
+select public.rpc_confirm_adult('1990-01-01');
+select set_config('request.jwt.claim.sub', 'acacacac-acac-acac-acac-acacacacacac', false);
+select public.rpc_confirm_adult('1990-01-01');
+select set_config('request.jwt.claim.sub', 'abababab-abab-abab-abab-abababababab', false);
+select pg_temp.allowed($$insert into public.follows(follower_id,following_id) values ('usr_abababab-abab-abab-abab-abababababab','usr_acacacac-acac-acac-acac-acacacacacac')$$);
+select set_config('request.jwt.claim.sub', 'acacacac-acac-acac-acac-acacacacacac', false);
+select pg_temp.allowed($$insert into public.follows(follower_id,following_id) values ('usr_acacacac-acac-acac-acac-acacacacacac','usr_abababab-abab-abab-abab-abababababab')$$);
+select set_config('request.jwt.claim.sub', 'abababab-abab-abab-abab-abababababab', false);
+select pg_temp.allowed($$delete from public.follows where follower_id='usr_abababab-abab-abab-abab-abababababab' and following_id='usr_acacacac-acac-acac-acac-acacacacacac'$$);
+select set_config('request.jwt.claim.sub', 'acacacac-acac-acac-acac-acacacacacac', false);
+select pg_temp.allowed($$delete from public.follows where follower_id='usr_acacacac-acac-acac-acac-acacacacacac' and following_id='usr_abababab-abab-abab-abab-abababababab'$$);
+select set_config('request.jwt.claim.sub', 'abababab-abab-abab-abab-abababababab', false);
+select pg_temp.allowed($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('dm-echo-none','usr_abababab-abab-abab-abab-abababababab','usr_acacacac-acac-acac-acac-acacacacacac','first after un-echo')$$);
+do $$ begin
+  assert (select status from public.dm_requests where requester_id like 'usr_abab%' and recipient_id like 'usr_acac%') = 'pending', 'un-echo without messages did not create a request';
+  assert public.rpc_dm_pair_state('usr_acacacac-acac-acac-acac-acacacacacac')->>'state' = 'request_sent', 'un-echo without messages not pending';
+end $$;
+select pg_temp.denied($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('dm-echo-none-2','usr_abababab-abab-abab-abab-abababababab','usr_acacacac-acac-acac-acac-acacacacacac','second')$$);
 
 -- Accepted PULL / confirmed Vibe skips.
 select pg_temp.login('4');

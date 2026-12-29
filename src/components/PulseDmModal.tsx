@@ -286,7 +286,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
               </div>
 
               {sendError && pairState !== 'request_received' && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{sendError}</p>}
-              {!authReady ? null : pairState === 'request_received' ? (
+              {!authReady ? null : pairState === 'request_received' && requestId ? (
                 <DmRequestActions
                   requestId={requestId}
                   person={{ id: selectedRecipient, label: nameOf(selectedRecipient) }}

@@ -2,7 +2,7 @@ export const mockState = {
   me: 'usr_me',
   other: 'usr_other',
   pairState: 'open',
-  requestId: null,
+  requestId: undefined,
   requests: [],
   messages: [],
   notifications: [],
@@ -17,7 +17,7 @@ export function resetMockState() {
   mockState.me = 'usr_me';
   mockState.other = 'usr_other';
   mockState.pairState = 'open';
-  mockState.requestId = null;
+  mockState.requestId = undefined;
   mockState.requests = [];
   mockState.messages = [];
   mockState.notifications = [];
@@ -89,7 +89,9 @@ export const supabase = {
     if (name === 'rpc_dm_pair_state') {
       if (mockState.stateError) return { data: null, error: { message: mockState.stateError } };
       const incoming = mockState.pairState === 'request_received';
-      const requestId = mockState.requestId || (incoming ? mockState.requests[0]?.id || null : null);
+      const requestId = mockState.requestId === undefined
+        ? (incoming ? mockState.requests[0]?.id || null : null)
+        : mockState.requestId;
       return {
         data: {
           state: mockState.pairState,

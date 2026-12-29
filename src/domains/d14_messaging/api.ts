@@ -42,10 +42,6 @@ export async function checkDmAuthorization(senderId: string, recipientId: string
   if (!senderId) {
     return { authorized: false, reason: 'Guests must authenticate before starting conversations.' };
   }
-  if (senderId === recipientId) {
-    return { authorized: false, reason: 'Cannot message yourself.' };
-  }
-
   const pair = await fetchDmPairState(recipientId);
   if (pair.error || !pair.state) {
     return { authorized: false, reason: DM_LOAD_ERROR, state: null, loadError: true };

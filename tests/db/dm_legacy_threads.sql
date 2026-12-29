@@ -15,4 +15,5 @@ on conflict (id) do nothing;
 insert into public.direct_messages(id,sender_id,recipient_id,content) values
   ('legacy-ab-1','usr_aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','usr_bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','hello b'),
   ('legacy-ab-2','usr_bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','usr_aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','hello a'),
-  ('legacy-cd-1','usr_eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','usr_ffffffff-ffff-ffff-ffff-ffffffffffff','hello d');
+  ('legacy-cd-1','usr_eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','usr_ffffffff-ffff-ffff-ffff-ffffffffffff','hello d'),
+  ('legacy-self','usr_aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','usr_aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','note to self');

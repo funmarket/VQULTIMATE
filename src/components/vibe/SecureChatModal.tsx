@@ -148,7 +148,7 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
 
             {dmAuthError && pairState !== 'request_received' && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{dmAuthError}</p>}
 
-            {!authReady ? null : pairState === 'request_received' ? (
+            {!authReady ? null : pairState === 'request_received' && requestId ? (
               <DmRequestActions
                 requestId={requestId}
                 person={{ id: activeChatUser.id, label: `@${activeChatUser.handle}` }}

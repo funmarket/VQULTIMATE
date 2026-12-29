@@ -158,6 +158,16 @@ test('bell count includes a pending request once', async () => {
   view.unmount();
 });
 
+test('a received request with no request id still shows the reply box', async () => {
+  mockState.pairState = 'request_received';
+  mockState.requestId = null;
+  mockState.requests = [];
+  const view = mount(React.createElement(SecureChatModal, chatProps()));
+  await waitFor(() => document.querySelector('input[placeholder="Send a private vibe message..."]'), 'reply box without request id');
+  assert.equal([...document.querySelectorAll('button')].some(button => button.textContent === 'Accept'), false);
+  view.unmount();
+});
+
 test('UserProfileCard shows Message for any signed-in viewer', async () => {
   let opened = null;
   const view = mount(React.createElement(UserProfileCard, {
@@ -172,4 +182,14 @@ test('UserProfileCard shows Message for any signed-in viewer', async () => {
   });
   assert.equal(opened, 'usr_other');
   view.unmount();
+
+  const self = mount(React.createElement(UserProfileCard, {
+    profile: user,
+    currentUser: user,
+    onClose: () => {},
+    onMessage: () => {}
+  }));
+  await waitFor(() => document.body.textContent.includes('Me'), 'own profile');
+  assert.equal([...document.querySelectorAll('button')].some(button => button.textContent.includes('Message')), false);
+  self.unmount();
 });
