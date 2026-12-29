@@ -74,9 +74,27 @@ do $$ begin
   assert (select user_id from public.guardian_reviews where id='rev_carl') = 'old_carl', 'reviewer id not stamped';
 end $$;
 
--- Second review on the same Handshake: rejected.
+-- Second review by the same person on the same Handshake: rejected.
 select pg_temp.denied($$insert into public.guardian_reviews(id,guardian_id,user_id,user_name,rating,comment)
   values ('rev_carl_2','usr_22222222-2222-2222-2222-222222222222','usr_33333333-3333-3333-3333-333333333333','Carl',4,'again')$$);
+
+-- The other side of the same Handshake may review once.
+select pg_temp.login('2');
+select pg_temp.allowed($$insert into public.guardian_reviews(id,guardian_id,user_id,user_name,rating,comment)
+  values ('rev_bob_carl','usr_33333333-3333-3333-3333-333333333333','usr_22222222-2222-2222-2222-222222222222','Spoofed Bob',5,'carl showed the souk')$$);
+do $$ begin
+  assert (select user_name from public.guardian_reviews where id='rev_bob_carl') = 'Bob', 'other side name not stamped';
+  assert (select handshake_id from public.guardian_reviews where id='rev_bob_carl') = 'hs_carl_bob', 'other side handshake not stamped';
+end $$;
+select pg_temp.denied($$insert into public.guardian_reviews(id,guardian_id,user_id,user_name,rating,comment)
+  values ('rev_bob_carl_2','usr_33333333-3333-3333-3333-333333333333','usr_22222222-2222-2222-2222-222222222222','Bob',4,'again')$$);
+
+-- Stamp runs before the older block trigger, and still checks the signed-in person itself.
+reset role;
+do $$ begin
+  assert (select tgname from pg_trigger where tgrelid = 'public.guardian_reviews'::regclass and not tgisinternal and tgname like '%stamp%')
+    < 'safety_guard', 'stamp trigger does not run before safety_guard';
+end $$;
 
 -- Grandfathered rows are still there.
 reset role;
@@ -93,6 +111,35 @@ set role authenticated;
 select pg_temp.login('1');
 select pg_temp.denied($$insert into public.guardian_reviews(id,guardian_id,user_id,user_name,rating,comment)
   values ('rev_anna','usr_22222222-2222-2222-2222-222222222222','usr_11111111-1111-1111-1111-111111111111','Anna',5,'should stay blocked')$$);
+
+-- Blocks: an accepted Handshake does not let a blocked pair review each other.
+-- A made-up user_id must not slip past the check.
+reset role;
+insert into public.handshakes(id,user_id,guardian_id,action_type,status)
+  values ('hs_anna_carl','usr_11111111-1111-1111-1111-111111111111','usr_33333333-3333-3333-3333-333333333333','handshake','active');
+set role authenticated;
+select pg_temp.login('1');
+select public.rpc_set_block('usr_33333333-3333-3333-3333-333333333333','block','@carl');
+select pg_temp.login('3');
+select pg_temp.denied($$insert into public.guardian_reviews(id,guardian_id,user_id,user_name,rating,comment)
+  values ('rev_block_carl','usr_11111111-1111-1111-1111-111111111111','old_carl','Carl',5,'blocked reviewer')$$);
+select pg_temp.denied($$insert into public.guardian_reviews(id,guardian_id,user_id,user_name,rating,comment)
+  values ('rev_block_spoof','usr_11111111-1111-1111-1111-111111111111','usr_11111111-1111-1111-1111-111111111111','Anna',5,'spoofed user_id')$$);
+select pg_temp.login('1');
+select pg_temp.denied($$insert into public.guardian_reviews(id,guardian_id,user_id,user_name,rating,comment)
+  values ('rev_block_anna','usr_33333333-3333-3333-3333-333333333333','usr_11111111-1111-1111-1111-111111111111','Anna',5,'blocker review')$$);
+select public.rpc_set_block('usr_33333333-3333-3333-3333-333333333333',null);
+
+-- Other direction: Carl blocks Anna. Anna cannot review, including with a spoofed user_id.
+select pg_temp.login('3');
+select public.rpc_set_block('usr_11111111-1111-1111-1111-111111111111','block','@anna');
+select pg_temp.login('1');
+select pg_temp.denied($$insert into public.guardian_reviews(id,guardian_id,user_id,user_name,rating,comment)
+  values ('rev_block_anna_2','usr_33333333-3333-3333-3333-333333333333','usr_11111111-1111-1111-1111-111111111111','Anna',5,'blocked the other way')$$);
+select pg_temp.denied($$insert into public.guardian_reviews(id,guardian_id,user_id,user_name,rating,comment)
+  values ('rev_block_spoof_2','usr_33333333-3333-3333-3333-333333333333','usr_22222222-2222-2222-2222-222222222222','Bob',5,'spoofed the other way')$$);
+select pg_temp.login('3');
+select public.rpc_set_block('usr_11111111-1111-1111-1111-111111111111',null);
 
 -- Anon: rejected.
 reset role;
