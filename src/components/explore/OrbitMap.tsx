@@ -16,11 +16,8 @@ import { clusterOrb, draftPin, placePin, setPinSelected, userBeacon } from './or
 
 setWorkerUrl(workerUrl);
 
-// OpenFreeMap: free vector tiles, no key, no request limit.
-const STYLE_URLS = {
-  light: 'https://tiles.openfreemap.org/styles/positron',
-  dark: 'https://tiles.openfreemap.org/styles/dark'
-};
+// Keep the detailed, light basemap readable in both app themes.
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 // Where the map opens when the device location is unknown: Tunis, the launch area.
 const DEFAULT_CENTER: [number, number] = [10.18, 36.8];
 const DEFAULT_ZOOM = 11;
@@ -28,16 +25,15 @@ const STYLE_TIMEOUT_MS = 12_000;
 const SOURCE = 'places';
 
 // Used when tiles cannot be reached, so places can still be seen and tapped.
-const blankStyle = (theme: 'light' | 'dark'): StyleSpecification => ({
+const blankStyle = (): StyleSpecification => ({
   version: 8,
   sources: {},
-  layers: [{ id: 'background', type: 'background', paint: { 'background-color': theme === 'light' ? '#E4E6EB' : '#171717' } }]
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#E4E6EB' } }]
 });
 
 interface Coords { lat: number; lng: number }
 
 interface OrbitMapProps {
-  theme: 'light' | 'dark';
   places: VibePlace[];
   userCoords: Coords | null;
   draftCoords: Coords | null;
@@ -74,7 +70,7 @@ function visibleBounds(map: MapLibreMap): MapBounds {
 }
 
 export default function OrbitMap(props: OrbitMapProps) {
-  const { theme, places, userCoords, draftCoords, mapRef, pageScrolls } = props;
+  const { places, userCoords, draftCoords, mapRef, pageScrolls } = props;
   const { t } = useTranslation();
   const container = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
@@ -83,7 +79,6 @@ export default function OrbitMap(props: OrbitMapProps) {
   const selectedId = useRef<string | null>(null);
   const userMarker = useRef<Marker | null>(null);
   const draftMarker = useRef<Marker | null>(null);
-  const appliedTheme = useRef(theme);
   const [ready, setReady] = useState(false);
   const [problem, setProblem] = useState<'none' | 'tiles' | 'unsupported'>('none');
   const retryRef = useRef<() => void>(() => {});
@@ -100,12 +95,12 @@ export default function OrbitMap(props: OrbitMapProps) {
     try {
       map = new MapLibreMap({
         container: container.current,
-        style: STYLE_URLS[appliedTheme.current],
+        style: STYLE_URL,
         // Device coordinates if known; the user beacon is only drawn for a real position.
         center: start ? [start.lng, start.lat] : DEFAULT_CENTER,
         zoom: start ? 13.5 : DEFAULT_ZOOM,
-        pitch: start ? 45 : 0,
-        bearing: -17,
+        pitch: 0,
+        bearing: 0,
         cooperativeGestures: latest.current.pageScrolls,
         locale: {
           'CooperativeGesturesHandler.MobileHelpText': t('exploreMap.twoFingers'),
@@ -134,7 +129,7 @@ export default function OrbitMap(props: OrbitMapProps) {
       fallback = true;
       window.clearTimeout(timer);
       setProblem('tiles');
-      map.setStyle(blankStyle(appliedTheme.current), { diff: false });
+      map.setStyle(blankStyle(), { diff: false });
     };
     const watchStyle = () => {
       styleReady = false;
@@ -147,7 +142,7 @@ export default function OrbitMap(props: OrbitMapProps) {
       fallback = false;
       setProblem('none');
       watchStyle();
-      map.setStyle(STYLE_URLS[appliedTheme.current], { diff: false });
+      map.setStyle(STYLE_URL, { diff: false });
     };
     watchStyle();
 
@@ -255,12 +250,6 @@ export default function OrbitMap(props: OrbitMapProps) {
     if (pageScrolls) gestures.enable();
     else gestures.disable();
   }, [ready, pageScrolls]);
-
-  useEffect(() => {
-    if (appliedTheme.current === theme) return;
-    appliedTheme.current = theme;
-    retryRef.current();
-  }, [theme]);
 
   useEffect(() => {
     const source = mapRef.current?.getSource(SOURCE) as GeoJSONSource | undefined;

@@ -36,6 +36,7 @@
     "explorerStampKey": "Chave de Selo",
     "messages": "Mensagens e DMs",
     "notifications": "Notificações",
+    "purse": "Carteira",
     "localDeviceAi": {
       "title": "IA do Dispositivo Local",
       "description": "Conecte sua própria IA local (Ollama, Gemini Nano, etc.) para turbinar as buscas e recomendações."
@@ -48,7 +49,8 @@
     "terminateSession": "Terminar Sessão",
     "securedNodeSync": "Sincronização de Nó Segura",
     "unread": "não lido",
-    "active": "ativo"
+    "active": "ativo",
+    "messageUser": "Mensagem para @{{username}}"
   },
   "messages": {
     "title": "DMs Pulse",
@@ -68,7 +70,26 @@
     "openChat": "Abrir Chat →",
     "typeMessageTo": "Escrever mensagem para @{{contact}}...",
     "sentSignalText": "SINAL ENVIADO",
-    "receivedSignText": "SINAL RECEBIDO"
+    "receivedSignText": "SINAL RECEBIDO",
+    "attachFile": "Anexar ficheiro",
+    "recordVoice": "Gravar mensagem de voz",
+    "removeAttachment": "Remover anexo",
+    "recording": "A gravar {{seconds}} s",
+    "stopRecording": "Parar",
+    "cancelRecording": "Cancelar",
+    "sendMessage": "Enviar",
+    "jumpLatest": "Ir para a última mensagem",
+    "loadOlder": "Carregar mensagens anteriores",
+    "loadConversations": "Carregar mais conversas",
+    "loading": "A carregar…",
+    "history": "Histórico de mensagens",
+    "openPhoto": "Abrir fotografia",
+    "closePhoto": "Fechar fotografia",
+    "photoAttachment": "Fotografia anexada",
+    "downloadAttachment": "Descarregar {{name}}",
+    "attachmentUnavailable": "Anexo indisponível. Tente novamente.",
+    "loadingAttachment": "A carregar anexo…",
+    "olderFailed": "Não foi possível carregar as mensagens anteriores. Tente novamente."
   },
   "home": {
     "commandCenter": "Centro de Comando vQ",

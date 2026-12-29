@@ -36,6 +36,7 @@
     "explorerStampKey": "Discovery Badge Key",
     "messages": "Messages & DMs",
     "notifications": "Notifications",
+    "purse": "Purse",
     "localDeviceAi": {
       "title": "Local Device AI",
       "description": "Connect your own local device AI (Ollama, Gemini Nano, etc.) to supercharge search and vibe recommendations."
@@ -48,7 +49,8 @@
     "terminateSession": "Log Out",
     "securedNodeSync": "Version",
     "unread": "unread",
-    "active": "active"
+    "active": "active",
+    "messageUser": "Message @{{username}}"
   },
   "messages": {
     "title": "Pulse DMs",
@@ -68,7 +70,26 @@
     "openChat": "Open Chat →",
     "typeMessageTo": "Type message to @{{contact}}...",
     "sentSignalText": "SENT",
-    "receivedSignText": "RECEIVED"
+    "receivedSignText": "RECEIVED",
+    "attachFile": "Attach file",
+    "recordVoice": "Record voice message",
+    "removeAttachment": "Remove attachment",
+    "recording": "Recording {{seconds}}s",
+    "stopRecording": "Stop",
+    "cancelRecording": "Cancel",
+    "sendMessage": "Send",
+    "jumpLatest": "Jump to latest",
+    "loadOlder": "Load older messages",
+    "loadConversations": "Load more conversations",
+    "loading": "Loading…",
+    "history": "Message history",
+    "openPhoto": "Open photo",
+    "closePhoto": "Close photo",
+    "photoAttachment": "Photo attachment",
+    "downloadAttachment": "Download {{name}}",
+    "attachmentUnavailable": "Attachment unavailable. Try again.",
+    "loadingAttachment": "Loading attachment…",
+    "olderFailed": "Could not load older messages. Try again."
   },
   "home": {
     "commandCenter": "Vibe Home",

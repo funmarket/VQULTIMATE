@@ -36,6 +36,7 @@
     "explorerStampKey": "探索者印章钥匙",
     "messages": "消息和私信",
     "notifications": "通知",
+    "purse": "钱包",
     "localDeviceAi": {
       "title": "本地设备人工智能",
       "description": "连接您自己的本地AI（Ollama、Gemini Nano等）以增强搜索和氛围推荐。"
@@ -48,7 +49,8 @@
     "terminateSession": "终止会话",
     "securedNodeSync": "加密节点同步",
     "unread": "未读",
-    "active": "激活"
+    "active": "激活",
+    "messageUser": "给 @{{username}} 发消息"
   },
   "messages": {
     "title": "脉冲私信",
@@ -68,7 +70,26 @@
     "openChat": "打开聊天 →",
     "typeMessageTo": "给 @{{contact}} 写信...",
     "sentSignalText": "发出信号",
-    "receivedSignText": "收到信号"
+    "receivedSignText": "收到信号",
+    "attachFile": "添加附件",
+    "recordVoice": "录制语音消息",
+    "removeAttachment": "移除附件",
+    "recording": "录制中 {{seconds}} 秒",
+    "stopRecording": "停止",
+    "cancelRecording": "取消",
+    "sendMessage": "发送",
+    "jumpLatest": "跳至最新消息",
+    "loadOlder": "加载更早消息",
+    "loadConversations": "加载更多会话",
+    "loading": "加载中…",
+    "history": "消息记录",
+    "openPhoto": "打开照片",
+    "closePhoto": "关闭照片",
+    "photoAttachment": "图片附件",
+    "downloadAttachment": "下载 {{name}}",
+    "attachmentUnavailable": "附件不可用，请重试。",
+    "loadingAttachment": "正在加载附件…",
+    "olderFailed": "无法加载更早的消息，请重试。"
   },
   "home": {
     "commandCenter": "vQ 控制中心",

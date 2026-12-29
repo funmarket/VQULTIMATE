@@ -5,6 +5,9 @@ cd "$(dirname "$0")/../.."
 run() { psql -X -q -v ON_ERROR_STOP=1 "$@"; }
 run -f tests/db/stubs.sql
 run -f supabase/baseline/schema.sql
+# The baseline dump omits column grants from the existing Trail media rollout.
+# Both roles have SELECT(object_path) in the hosted schema; Storage RLS references it.
+run -c "grant select(object_path) on public.trail_media to authenticated, anon;"
 run -f supabase/migrations/20261224120000_server_side_identity.sql
 run -At -f tests/db/server_side_identity.sql
 run -f supabase/migrations/20261224130000_access_rules.sql
@@ -33,4 +36,6 @@ run -f supabase/migrations/20261229140000_dm_requests.sql
 run -At -f tests/db/dm_requests.sql
 run -f supabase/migrations/20261229160000_guardian_reviews_handshake.sql
 run -At -f tests/db/guardian_reviews_handshake.sql
+run -f supabase/migrations/20261229205436_pulse_dm_media_and_realtime.sql
+run -At -f tests/db/pulse_dm_media.sql
 bash tests/db/release_gate.sh

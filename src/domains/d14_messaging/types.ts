@@ -1,3 +1,10 @@
+export interface DmAttachment {
+  path: string;
+  mime: string;
+  name: string;
+  size: number;
+}
+
 export interface DirectMessage {
   id: string;
   sender_id: string;
@@ -5,6 +12,9 @@ export interface DirectMessage {
   content: string;
   created_at: string;
   read: boolean;
+  attachment?: DmAttachment | null;
+  is_mine?: boolean;
+  partner_id?: string;
 }
 
 export type DmPairState = 'open' | 'request_sent' | 'request_received' | 'declined_sent' | 'declined_received';

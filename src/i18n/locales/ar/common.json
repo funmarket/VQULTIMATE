@@ -36,6 +36,7 @@
     "explorerStampKey": "مفتاح طابع المستكشف",
     "messages": "الرسائل والمراسلات الخاصة",
     "notifications": "الإشعارات",
+    "purse": "المحفظة",
     "localDeviceAi": {
       "title": "ذكاء اصطناعي محلي للجهاز",
       "description": "قم بتوصيل الذكاء الاصطناعي المحلي الخاص بك (Ollama، Gemini Nano، إلخ) لتعزيز البحث وتوصيات الأجواء."
@@ -48,7 +49,8 @@
     "terminateSession": "إنهاء الجلسة",
     "securedNodeSync": "الإصدار",
     "unread": "غير مقروء",
-    "active": "نشط"
+    "active": "نشط",
+    "messageUser": "راسل @{{username}}"
   },
   "messages": {
     "title": "رسائل النبض الخاصة",
@@ -68,7 +70,26 @@
     "openChat": "فتح الدردشة ←",
     "typeMessageTo": "اكتب رسالة إلى @{{contact}}...",
     "sentSignalText": "إشارة مرسلة",
-    "receivedSignText": "إشارة مستلمة"
+    "receivedSignText": "إشارة مستلمة",
+    "attachFile": "إرفاق ملف",
+    "recordVoice": "تسجيل رسالة صوتية",
+    "removeAttachment": "إزالة المرفق",
+    "recording": "جاري التسجيل {{seconds}} ث",
+    "stopRecording": "إيقاف",
+    "cancelRecording": "إلغاء",
+    "sendMessage": "إرسال",
+    "jumpLatest": "الانتقال إلى أحدث رسالة",
+    "loadOlder": "تحميل الرسائل القديمة",
+    "loadConversations": "تحميل المزيد من المحادثات",
+    "loading": "جارٍ التحميل…",
+    "history": "سجل الرسائل",
+    "openPhoto": "فتح الصورة",
+    "closePhoto": "إغلاق الصورة",
+    "photoAttachment": "صورة مرفقة",
+    "downloadAttachment": "تنزيل {{name}}",
+    "attachmentUnavailable": "المرفق غير متاح. حاول مجدداً.",
+    "loadingAttachment": "جارٍ تحميل المرفق…",
+    "olderFailed": "تعذر تحميل الرسائل القديمة. حاول مجدداً."
   },
   "home": {
     "commandCenter": "مركز قيادة vQ",

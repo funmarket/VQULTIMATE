@@ -36,6 +36,7 @@
     "explorerStampKey": "Clé de Timbre",
     "messages": "Messages & DMs",
     "notifications": "Notifications",
+    "purse": "Portefeuille",
     "localDeviceAi": {
       "title": "IA Locale du Terminal",
       "description": "Connectez votre propre IA locale (Ollama, Gemini Nano, etc.) pour booster la recherche et les recommandations de vibes."
@@ -48,7 +49,8 @@
     "terminateSession": "Quitter la Session",
     "securedNodeSync": "Version",
     "unread": "non lu",
-    "active": "actif"
+    "active": "actif",
+    "messageUser": "Message à @{{username}}"
   },
   "messages": {
     "title": "DMs Pulse",
@@ -68,7 +70,26 @@
     "openChat": "Ouvrir le Chat →",
     "typeMessageTo": "Écrire un message à @{{contact}}...",
     "sentSignalText": "SIGNAL ENVOYÉ",
-    "receivedSignText": "SIGNE REÇU"
+    "receivedSignText": "SIGNE REÇU",
+    "attachFile": "Joindre un fichier",
+    "recordVoice": "Enregistrer un message vocal",
+    "removeAttachment": "Retirer la pièce jointe",
+    "recording": "Enregistrement {{seconds}} s",
+    "stopRecording": "Arrêter",
+    "cancelRecording": "Annuler",
+    "sendMessage": "Envoyer",
+    "jumpLatest": "Aller au dernier message",
+    "loadOlder": "Charger les anciens messages",
+    "loadConversations": "Charger plus de conversations",
+    "loading": "Chargement…",
+    "history": "Historique des messages",
+    "openPhoto": "Ouvrir la photo",
+    "closePhoto": "Fermer la photo",
+    "photoAttachment": "Photo jointe",
+    "downloadAttachment": "Télécharger {{name}}",
+    "attachmentUnavailable": "Pièce jointe indisponible. Réessayez.",
+    "loadingAttachment": "Chargement de la pièce jointe…",
+    "olderFailed": "Impossible de charger les anciens messages. Réessayez."
   },
   "home": {
     "commandCenter": "Centre de Commandement vQ",

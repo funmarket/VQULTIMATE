@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { MessageSquare } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { SafetyMenu } from './safety/SafetySheet';
-import { fetchIncomingDmRequests, respondToDmRequest, type DmRequest } from '../domains/d14_messaging';
+import { fetchIncomingDmRequests, respondToDmRequest, subscribeToDirectMessageChanges, type DmRequest } from '../domains/d14_messaging';
 
 export function DmRequestsPanel({ userId, onOpen }: { userId: string; onOpen: (requesterId: string) => void }) {
   const [requests, setRequests] = useState<DmRequest[]>([]);
@@ -17,7 +17,10 @@ export function DmRequestsPanel({ userId, onOpen }: { userId: string; onOpen: (r
       .catch(() => setLoadFailed(true));
   };
 
-  useEffect(() => { load(); }, [userId]);
+  useEffect(() => {
+    load();
+    return subscribeToDirectMessageChanges(load);
+  }, [userId]);
 
   const answer = async (id: string, accept: boolean) => {
     setBusy(id);

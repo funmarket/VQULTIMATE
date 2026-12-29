@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 register('./helpers/mock-loader.mjs', import.meta.url);
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/' });
-for (const key of ['window', 'document', 'navigator', 'Element', 'HTMLElement', 'HTMLInputElement', 'SVGElement', 'Node', 'MutationObserver', 'getComputedStyle', 'localStorage']) {
+for (const key of ['window', 'document', 'navigator', 'Element', 'HTMLElement', 'HTMLInputElement', 'SVGElement', 'Node', 'MutationObserver', 'getComputedStyle', 'localStorage', 'Event']) {
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: dom.window[key] });
 }
 globalThis.requestAnimationFrame = (cb) => setTimeout(cb, 0);
@@ -168,7 +168,11 @@ test('a received request with no request id still shows the reply box', async ()
   view.unmount();
 });
 
-test('UserProfileCard shows Message for any signed-in viewer', async () => {
+function messageButton() {
+  return document.querySelector('button[aria-label="Message @other"]');
+}
+
+test('UserProfileCard shows a name-adjacent message icon for any signed-in viewer', async () => {
   let opened = null;
   const view = mount(React.createElement(UserProfileCard, {
     profile,
@@ -176,10 +180,12 @@ test('UserProfileCard shows Message for any signed-in viewer', async () => {
     onClose: () => {},
     onMessage: (item) => { opened = item.id; }
   }));
-  await waitFor(() => [...document.querySelectorAll('button')].some(button => button.textContent.includes('Message')), 'message button');
-  await act(async () => {
-    [...document.querySelectorAll('button')].find(button => button.textContent.includes('Message')).click();
-  });
+  await waitFor(() => messageButton(), 'message icon');
+  const heading = [...document.querySelectorAll('h3')].find(node => node.textContent === 'Other');
+  assert.ok(heading, 'display name heading');
+  assert.equal(heading.nextElementSibling, messageButton());
+  assert.equal([...document.querySelectorAll('button')].some(button => button.textContent.trim() === 'Message'), false);
+  await act(async () => { messageButton().click(); });
   assert.equal(opened, 'usr_other');
   view.unmount();
 
@@ -190,6 +196,114 @@ test('UserProfileCard shows Message for any signed-in viewer', async () => {
     onMessage: () => {}
   }));
   await waitFor(() => document.body.textContent.includes('Me'), 'own profile');
-  assert.equal([...document.querySelectorAll('button')].some(button => button.textContent.includes('Message')), false);
+  assert.equal(document.querySelector('button[aria-label="Message @me"]'), null);
   self.unmount();
+});
+
+test('UserProfileCard message icon asks a guest to sign in', async () => {
+  let opened = null;
+  let asked = false;
+  const onNeed = () => { asked = true; };
+  window.addEventListener('vq:account-needed', onNeed);
+  const view = mount(React.createElement(UserProfileCard, {
+    profile,
+    currentUser: null,
+    onClose: () => {},
+    onMessage: (item) => { opened = item.id; }
+  }));
+  await waitFor(() => messageButton(), 'guest message icon');
+  await act(async () => { messageButton().click(); });
+  window.removeEventListener('vq:account-needed', onNeed);
+  assert.equal(asked, true);
+  assert.equal(opened, null);
+  view.unmount();
+});
+
+test('Pulse feed lists each conversation once in most-recent order', async () => {
+  mockState.messages = [
+    { id: 'm3', sender_id: 'usr_me', recipient_id: 'usr_other', content: 'latest other', created_at: '2026-12-29T21:43:00Z', read: false },
+    { id: 'm2', sender_id: 'usr_third', recipient_id: 'usr_me', content: 'latest third', created_at: '2026-12-29T21:42:00Z', read: false },
+    { id: 'm1', sender_id: 'usr_other', recipient_id: 'usr_me', content: 'old other', created_at: '2026-12-29T21:41:00Z', read: true }
+  ];
+  const view = mount(React.createElement(PulseDmModal, { user, onClose: () => {} }));
+  await waitFor(() => document.body.textContent.includes('latest other'), 'inbox previews');
+  const previews = [...document.querySelectorAll('p')].map(el => el.textContent).filter(text => ['latest other', 'latest third', 'old other'].includes(text));
+  assert.deepEqual(previews, ['latest other', 'latest third']);
+  view.unmount();
+});
+
+test('Pulse thread shows oldest to newest, independently of global feed order', async () => {
+  mockState.messages = [
+    { id: 'm3', sender_id: 'usr_me', recipient_id: 'usr_other', content: 'Newest bubble', created_at: '2026-12-29T21:43:00Z', read: false },
+    { id: 'm2', sender_id: 'usr_third', recipient_id: 'usr_me', content: 'Different conversation', created_at: '2026-12-29T21:42:00Z', read: false },
+    { id: 'm1', sender_id: 'usr_other', recipient_id: 'usr_me', content: 'Oldest bubble', created_at: '2026-12-29T21:41:00Z', read: true }
+  ];
+  const view = mount(React.createElement(PulseDmModal, { user, onClose: () => {}, initialRecipient: 'usr_other' }));
+  await waitFor(() => document.body.textContent.includes('Newest bubble'), 'selected thread');
+  const content = document.body.textContent;
+  assert.ok(content.indexOf('Oldest bubble') < content.indexOf('Newest bubble'));
+  assert.ok(!content.includes('Different conversation'));
+  view.unmount();
+});
+
+test('Pulse fetches earlier thread history using the cursor, without duplicating rows', async () => {
+  mockState.messages = Array.from({ length: 101 }, (_, i) => ({
+    id: 'page-' + String(i).padStart(3,'0'), sender_id: 'usr_me', recipient_id: 'usr_other',
+    content: 'Page bubble ' + i, created_at: new Date(Date.UTC(2026, 11, 29, 20, 0, i)).toISOString(), read: false
+  }));
+  const view = mount(React.createElement(PulseDmModal, { user, onClose: () => {}, initialRecipient: 'usr_other' }));
+  await waitFor(() => document.body.textContent.includes('Page bubble 100'), 'latest page');
+  assert.ok(!document.body.textContent.includes('Page bubble 0'));
+  const older = [...document.querySelectorAll('button')].find(button => button.textContent === 'Load older messages');
+  assert.ok(older);
+  await act(async () => older.click());
+  await waitFor(() => document.body.textContent.includes('Page bubble 0'), 'older page');
+  const content = document.body.textContent;
+  assert.ok(content.indexOf('Page bubble 0') < content.indexOf('Page bubble 100'));
+  assert.equal([...document.querySelector('[role=log]').querySelectorAll('div')].filter(el => el.textContent === 'Page bubble 100').length, 1);
+  view.unmount();
+});
+
+test('Pulse file picker saves the attachment through the existing DM writer', async () => {
+  const view = mount(React.createElement(PulseDmModal, { user, onClose: () => {}, initialRecipient: 'usr_other' }));
+  await waitFor(() => document.querySelector('input[type=file]'), 'attachment picker');
+  const input = document.querySelector('input[type=file]');
+  const file = new File([new Uint8Array([1,2,3])], 'example.png', { type: 'image/png' });
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  await act(async () => input.dispatchEvent(new Event('change', {bubbles: true})));
+  await waitFor(() => document.body.textContent.includes('example.png'), 'attachment ready');
+  await act(async () => document.querySelector('button[aria-label="Send"]').click());
+  await waitFor(() => mockState.messages.length === 1, 'saved attachment');
+  assert.equal(mockState.messages[0].attachment.mime,'image/png');
+  assert.equal(mockState.messages[0].attachment.name,'example.png');
+  assert.ok(mockState.files.has(mockState.messages[0].attachment.path));
+  assert.equal(mockState.messages[0].recipient_id,'usr_other');
+  assert.equal(mockState.pairState,'request_sent');
+  view.unmount();
+});
+
+test('a failed private upload does not create a message or discard its visible draft', async () => {
+  mockState.uploadError = 'Storage unavailable';
+  const view = mount(React.createElement(PulseDmModal, { user, onClose: () => {}, initialRecipient: 'usr_other' }));
+  await waitFor(() => document.querySelector('input[type=file]'), 'attachment picker');
+  const input = document.querySelector('input[type=file]');
+  Object.defineProperty(input, 'files', { value: [new File(['document'], 'brief.pdf', {type:'application/pdf'})], configurable: true });
+  await act(async () => input.dispatchEvent(new Event('change', {bubbles:true})));
+  await act(async () => document.querySelector('button[aria-label="Send"]').click());
+  await waitFor(() => document.body.textContent.includes('Storage unavailable'), 'honest upload refusal');
+  assert.equal(mockState.messages.length,0);
+  assert.ok(document.body.textContent.includes('brief.pdf'));
+  view.unmount();
+});
+
+test('Pulse rereads persisted history on a realtime invalidation', async () => {
+  mockState.messages = [{id:'live1',sender_id:'usr_other',recipient_id:'usr_me',content:'Before update',created_at:'2026-12-29T20:00:00Z',read:false}];
+  const view = mount(React.createElement(PulseDmModal,{user,onClose:()=>{},initialRecipient:'usr_other'}));
+  await waitFor(()=>document.body.textContent.includes('Before update'),'first page');
+  mockState.messages.push({id:'live2',sender_id:'usr_other',recipient_id:'usr_me',content:'Actual saved update',created_at:'2026-12-29T20:01:00Z',read:false});
+  await act(async()=>{ for(const invalidate of mockState.dmListeners) invalidate({new:{content:'Untrusted event payload'}}); });
+  await waitFor(()=>document.body.textContent.includes('Actual saved update'),'authorized re-read');
+  assert.ok(!document.body.textContent.includes('Untrusted event payload'));
+  view.unmount();
+  assert.equal(mockState.dmListeners.size,0);
 });

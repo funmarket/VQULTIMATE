@@ -24,7 +24,12 @@ test('copy describes message requests rather than a mutual-ECHO send lock', () =
   assert.match(chat, /Message request sent|DM_REQUEST_SENT/);
   assert.doesNotMatch(pulse, /Only people who ECHO each other can write to you/);
   assert.doesNotMatch(chat, /You both ECHO each other/);
-  assert.match(read('src/components/UserProfileCard.tsx'), /<span>Message<\/span>/);
+  const card = read('src/components/UserProfileCard.tsx');
+  assert.match(card, /<Mail /);
+  assert.match(card, /profile\.messageUser/);
+  assert.doesNotMatch(card, /<span>Message<\/span>/);
+  assert.match(read('src/App.tsx'), /<UserProfileCard[\s\S]*onMessage=/);
+  assert.match(read('src/components/VibeTab.tsx'), /<UserProfileCard[\s\S]*onMessage=/);
 });
 
 test('requirement docs record the 2026-12-29 message-request DM decision', () => {
