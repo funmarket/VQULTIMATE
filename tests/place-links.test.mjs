@@ -59,6 +59,7 @@ test('Google\'s cookie page does not hide the place', async () => {
 test('page readers run together, so one slow reader does not hold up the answer', async () => {
   await withFetch(async (url, options) => {
     if (url.startsWith('https://share.google')) return redirect('https://www.google.com/share.google?q=TEnbwCmrCccmdLjR7');
+    if (url.startsWith('https://www.google.com/share.google')) return new Response('');
     if (url.startsWith('https://api.microlink.io')) return json({ status: 'success', data: { title: 'Dar Zarrouk - Google Maps' } });
     if (url.startsWith('https://photon')) return json({ features: [osm(9, 'Dar Zarrouk', 10.34, 36.87)] });
     return new Promise((_, reject) => options.signal.addEventListener('abort', () => reject(new Error('stopped'))));
@@ -116,5 +117,37 @@ test('the restaurant comes before the street named after it', async () => {
   await withFetch(async () => json({ features: [street, osm(2, 'دار الجلد Dar El Jeld', 10.1701, 36.7985)] }), async () => {
     const result = await resolvePlaceInput('https://maps.google.com/?q=Dar+El+Jeld,+5+Rue+Dar+El+Jeld,+Tunis+1006,+Tunisia');
     assert.equal(result.candidates[0].osmRef.id, '2');
+  });
+});
+
+test('a share.google link is followed to the search address that names the place, with no helper service', async () => {
+  const realFetch = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    asked.push(new URL(url).hostname);
+    const to = url.startsWith('https://share.google/') ? 'https://www.google.com/share.google?q=UE66zYjUvYiIaQWRg'
+      : url.startsWith('https://www.google.com/share.google') ? 'https://www.google.com/search?kgmid=/g/11lgy1mk59&q=La_Granja_by_saf'
+        : null;
+    if (to) return new Response(null, { status: 302, headers: { location: to } });
+    if (url.includes('photon.komoot.io')) return new Response('{"features":[]}', { headers: { 'content-type': 'application/json' } });
+    return new Response('', { status: 500 });
+  };
+  try {
+    const result = await resolvePlaceInput('https://share.google/UE66zYjUvYiIaQWRg');
+    assert.equal(result.query, 'La Granja by saf');
+    assert.equal(result.needsName, false);
+    assert.equal(asked.some(host => /allorigins|microlink|jina|codetabs/.test(host)), false);
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('a map search that fails does not lose the name the link gave', async () => {
+  await withFetch(async url => {
+    if (url.includes('photon')) throw new Error('down');
+    return redirect('https://www.google.com/search?q=Cafe_Down');
+  }, async () => {
+    const result = await resolvePlaceInput('https://share.google/searchDown1');
+    assert.equal(result.query, 'Cafe Down');
+    assert.match(result.notice, /did not answer/);
   });
 });

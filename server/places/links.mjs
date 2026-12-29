@@ -16,7 +16,7 @@ const isAllowedHost = (host) => SHORT_HOSTS.has(host) || OTHER_HOSTS.has(host) |
 export const isShortLink = (url) => SHORT_HOSTS.has(sourceHost(url.hostname));
 
 /** Google "share" pages whose q is a random token, not a name. */
-function isOpaqueShareStub(url) {
+export function isOpaqueShareStub(url) {
   return isGoogleHost(sourceHost(url.hostname)) && /^\/(?:share\.google|knowledgegraphshares)\/?$/i.test(url.pathname) &&
     /^[A-Za-z0-9_-]{8,}$/.test(url.searchParams.get('q') || '');
 }
@@ -115,6 +115,8 @@ export function parsePlaceInput(raw) {
     title = inPath || yelp?.[1].replace(/-/g, ' ') || (trip ? `${trip[1]} ${trip[2]}`.replace(/_/g, ' ') : '');
     try { title = decodeURIComponent(title.replace(/\+/g, ' ')); } catch { /* leave text as is */ }
   }
+  // Google's share redirects write spaces as underscores: q=La_Granja_by_saf.
+  if (isGoogleHost(host) && !/\s/.test(title)) title = title.replace(/_+/g, ' ');
   title = looksLikeCoordinates(title) ? '' : clean(title, 400);
   const split = splitNameAndAddress(title);
   const name = usefulTitle(split.title);

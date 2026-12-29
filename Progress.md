@@ -315,3 +315,8 @@ One finger now scrolls the page over the map and two move it; the full screen ma
 Checked in an emulated phone with real touch events: the old map moved and the page did not scroll; now the reverse. Not tried on a real phone.
 
 The earlier note that `places_in_view` is unapplied is out of date: it is applied.
+
+## share.google links
+
+The reader stopped at the google.com stub page and depended on four free page readers to name the place; on 2026-12-29 three returned errors when tried. Google redirects the stub once more to a search address that holds the name, so the reader now follows it. A failed map search no longer discards a name that came from a link.
+Lesson: test a link reader against the real redirect chain, and do not let a free third-party service be the only route to an answer.

@@ -1,6 +1,6 @@
 /** Turns a shared short link into the place it points at. */
 import { cacheValue } from './http.mjs';
-import { checkedSourceUrl, isShortLink, parsePlaceInput, unwrapGoogleConsent } from './links.mjs';
+import { checkedSourceUrl, isOpaqueShareStub, isShortLink, parsePlaceInput, unwrapGoogleConsent } from './links.mjs';
 import { decodeEntities, usefulTitle } from './text.mjs';
 
 const PAGE_LIMIT = 150_000;
@@ -75,7 +75,8 @@ async function followRedirects(start) {
     try { next = checkedSourceUrl(unwrapGoogleConsent(new URL(location, current).href)); } catch (_) { break; }
     if (next.href === current.href) break;
     current = next;
-    if (!isShortLink(current)) break;
+    // share.google answers with a stub page on google.com; its own redirect is the one that names the place.
+    if (!isShortLink(current) && !isOpaqueShareStub(current)) break;
   }
   return { url: current.href, html: '' };
 }

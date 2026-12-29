@@ -48,11 +48,14 @@ export async function resolvePlaceInput(input, hint = '') {
   const exact = link && place.coordinates && place.coordinates.source !== 'camera-only' ? place.coordinates : null;
   const linkPlace = exact ? { title, address: place.address, lat: exact.lat, lng: exact.lng } : null;
   let candidates = [];
+  let searchFailed = false;
   const search = searchPlaces({ title, address: place.address, area, coordinates: place.coordinates });
   if (linkPlace) candidates = await Promise.race([search.catch(() => []), new Promise(done => setTimeout(done, EXTRA_DETAIL_MS, []))]);
-  else candidates = await search;
+  // A link already gave the name, so keep it when the map search fails. A typed name has nothing to keep.
+  else candidates = await search.catch(error => { if (!link) throw error; searchFailed = true; return []; });
   return { ...answer, query: title, candidates, linkPlace,
     notice: linkPlace ? 'Name and pin come from your link. Check them before publishing.'
+      : searchFailed ? 'Name comes from your link. The map search did not answer; try again or place the pin yourself.'
       : candidates.length ? 'Choose the right place. Similar names can be different places.'
         : 'No match found. Add the city, try another spelling, or place the pin yourself.' };
 }
