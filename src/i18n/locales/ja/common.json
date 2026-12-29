@@ -36,6 +36,7 @@
     "explorerStampKey": "エクスプローラースタンプキー",
     "messages": "メッセージ＆DM",
     "notifications": "通知一覧",
+    "purse": "ウォレット",
     "localDeviceAi": {
       "title": "ローカルデバイスAI",
       "description": "ローカルAI（Ollama、Gemini Nanoなど）を接続して、検索とおすすめの精度を向上させます。"

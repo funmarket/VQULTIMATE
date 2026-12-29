@@ -36,6 +36,7 @@
     "explorerStampKey": "Chave de Selo",
     "messages": "Mensagens e DMs",
     "notifications": "Notificações",
+    "purse": "Carteira",
     "localDeviceAi": {
       "title": "IA do Dispositivo Local",
       "description": "Conecte sua própria IA local (Ollama, Gemini Nano, etc.) para turbinar as buscas e recomendações."

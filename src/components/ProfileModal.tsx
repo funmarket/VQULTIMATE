@@ -1,7 +1,7 @@
 import React from 'react';
 import { SafetySettings } from './safety/SafetySettings';
 import { motion } from 'motion/react';
-import { X, Coins, MessageSquare, Bell, Settings, HelpCircle, Languages, LogOut, Sparkles, User, ShieldCheck, Cpu, Sun, Moon } from 'lucide-react';
+import { X, Coins, MessageSquare, Bell, Settings, HelpCircle, Languages, LogOut, Sparkles, User, ShieldCheck, Cpu, Sun, Moon, Wallet } from 'lucide-react';
 import { ProfileLogin } from './ProfileLogin';
 import { ProfileForm } from './ProfileForm';
 import { UserProfile, signOutUser, signInWithGoogle } from '../domains/d01_auth';
@@ -21,6 +21,7 @@ interface ProfileModalProps {
   onOpenAdmin: () => void;
   onOpenNotifications: () => void;
   onOpenMessages: () => void;
+  onOpenPurse: () => void;
   onNavigateHome: () => void;
   /** Opens straight at sign-in or sign-up, for a visitor who just asked for it. */
   initialPanel?: 'login' | 'register' | null;
@@ -28,7 +29,7 @@ interface ProfileModalProps {
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   user, onClose, onUserSwitch, themeMode, onToggleTheme,
-  onOpenAdmin, onOpenNotifications, onOpenMessages, onNavigateHome, initialPanel = null
+  onOpenAdmin, onOpenNotifications, onOpenMessages, onOpenPurse, onNavigateHome, initialPanel = null
 }) => {
   const profile = user ? {
     photoUrl: user.avatar_url, displayName: user.full_name, handle: user.username,
@@ -340,6 +341,23 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   0
                 </span>
               )}
+            </button>
+
+            {/* Purse */}
+            <button
+              onClick={() => {
+                triggerHaptic('light');
+                onOpenPurse();
+                onClose();
+              }}
+              className="w-full hover:bg-[#F0F2F5] dark:hover:bg-zinc-900 rounded-xl p-3 flex items-center justify-between transition-colors text-left cursor-pointer border border-transparent hover:border-[#E4E6EB] dark:hover:border-white/5"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg bg-[#F7F1D8] dark:bg-[#D4AF37]/10 border border-[#D4AF37]/30 dark:border-[#D4AF37]/20 flex items-center justify-center text-[#554616] dark:text-[#D4AF37]">
+                  <Wallet className="w-4 h-4" />
+                </div>
+                <span className="text-[14px] font-medium uppercase tracking-wider text-[#050505] dark:text-zinc-300">{t('profile.purse')}</span>
+              </div>
             </button>
 
             {/* Optional Device AI Settings */}

@@ -36,6 +36,7 @@
     "explorerStampKey": "Clé de Timbre",
     "messages": "Messages & DMs",
     "notifications": "Notifications",
+    "purse": "Portefeuille",
     "localDeviceAi": {
       "title": "IA Locale du Terminal",
       "description": "Connectez votre propre IA locale (Ollama, Gemini Nano, etc.) pour booster la recherche et les recommandations de vibes."

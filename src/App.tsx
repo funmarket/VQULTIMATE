@@ -129,7 +129,7 @@ export default function App() {
         </ErrorScreen>
       </main>
 
-      {/* Bottom Five-Tab Navigation */}
+      {/* Bottom Four-Tab Navigation */}
       <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} scrollContainerRef={mainScrollRef} />
 
       {/* Modals: one boundary each, so loading one never hides another */}
@@ -215,6 +215,7 @@ export default function App() {
               onOpenAdmin={() => setIsAdminOpen(true)}
               onOpenNotifications={() => setIsNotificationsOpen(true)}
               onOpenMessages={() => { setMessageRecipient(null); setIsMessagesOpen(true); }}
+              onOpenPurse={() => setActiveTab('purse')}
               onNavigateHome={() => setActiveTab('home')}
             />
           )}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Compass, Camera, Flame, Wallet, Home as HomeIcon } from 'lucide-react';
+import { Compass, Camera, Flame, Home as HomeIcon } from 'lucide-react';
 
 export type TabType = 'home' | 'explore' | 'share' | 'vibe' | 'purse';
 
@@ -42,7 +42,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab, sc
   }, [activeTab, scrollContainerRef]);
 
   const tabs: {
-    id: TabType;
+    id: Exclude<TabType, 'purse'>;
     label: string;
     icon: typeof HomeIcon;
     activeClass: string;
@@ -51,36 +51,25 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab, sc
       id: 'home',
       label: 'Home',
       icon: HomeIcon,
-      activeClass:
-        'bg-white text-[#005254] outline-[1.5px] outline-[#005254] -outline-offset-[1.5px] shadow-none dark:bg-[#005254] dark:text-white dark:outline-none dark:shadow-[0_0_0_2px_rgba(0,206,209,0.30),0_4px_6px_rgba(0,0,0,0.10)]',
+      activeClass: 'text-[#005254] dark:text-[#00CED1]',
     },
     {
       id: 'explore',
       label: 'Explore',
       icon: Compass,
-      activeClass:
-        'bg-white text-[#006600] outline-[1.5px] outline-[#006600] -outline-offset-[1.5px] shadow-none dark:bg-[#006600] dark:text-white dark:outline-none dark:shadow-[0_0_0_2px_rgba(0,255,0,0.30),0_4px_6px_rgba(0,0,0,0.10)]',
+      activeClass: 'text-[#006600] dark:text-[#00FF00]',
     },
     {
       id: 'share',
       label: 'Share',
       icon: Camera,
-      activeClass:
-        'bg-white text-[#990026] outline-[1.5px] outline-[#990026] -outline-offset-[1.5px] shadow-none dark:bg-[#990026] dark:text-white dark:outline-none dark:shadow-[0_0_0_4px_rgba(255,0,64,0.25),0_4px_6px_rgba(0,0,0,0.10)]',
+      activeClass: 'text-[#990026] dark:text-[#FF0040]',
     },
     {
       id: 'vibe',
       label: 'Vibe',
       icon: Flame,
-      activeClass:
-        'bg-white text-[#9d00ff] outline-[1.5px] outline-[#9d00ff] -outline-offset-[1.5px] shadow-none dark:bg-[#9d00ff] dark:text-white dark:outline-none dark:shadow-[0_0_0_2px_rgba(157,0,255,0.30),0_4px_6px_rgba(0,0,0,0.10)]',
-    },
-    {
-      id: 'purse',
-      label: 'Purse',
-      icon: Wallet,
-      activeClass:
-        'bg-white text-[#554616] outline-[1.5px] outline-[#554616] -outline-offset-[1.5px] shadow-none dark:bg-[#554616] dark:text-white dark:outline-none dark:shadow-[0_0_0_2px_rgba(212,175,55,0.30),0_4px_6px_rgba(0,0,0,0.10)]',
+      activeClass: 'text-[#9d00ff] dark:text-[#C77DFF]',
     },
   ];
 
@@ -91,7 +80,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab, sc
         isVisible ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0 pointer-events-none'
       } bg-white/95 dark:bg-neutral-950/95 backdrop-blur-2xl border-t border-[#DBDBDB] dark:border-neutral-800/80 px-2 py-2 box-border shadow-[0_-1px_8px_rgba(0,0,0,0.06)] dark:shadow-2xl`}
     >
-      <div className="grid grid-cols-5 gap-1">
+      <div className="grid grid-cols-4 gap-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
