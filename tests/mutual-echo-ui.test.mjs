@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 register('./helpers/mock-loader.mjs', import.meta.url);
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/' });
-for (const key of ['window', 'document', 'navigator', 'Element', 'HTMLElement', 'HTMLInputElement', 'SVGElement', 'Node', 'MutationObserver', 'getComputedStyle', 'localStorage']) {
+for (const key of ['window', 'document', 'navigator', 'Element', 'HTMLElement', 'HTMLInputElement', 'SVGElement', 'Node', 'MutationObserver', 'getComputedStyle', 'localStorage', 'Event']) {
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: dom.window[key] });
 }
 globalThis.requestAnimationFrame = (cb) => setTimeout(cb, 0);
@@ -168,7 +168,11 @@ test('a received request with no request id still shows the reply box', async ()
   view.unmount();
 });
 
-test('UserProfileCard shows Message for any signed-in viewer', async () => {
+function messageButton() {
+  return document.querySelector('button[aria-label="Message @other"]');
+}
+
+test('UserProfileCard shows a name-adjacent message icon for any signed-in viewer', async () => {
   let opened = null;
   const view = mount(React.createElement(UserProfileCard, {
     profile,
@@ -176,10 +180,12 @@ test('UserProfileCard shows Message for any signed-in viewer', async () => {
     onClose: () => {},
     onMessage: (item) => { opened = item.id; }
   }));
-  await waitFor(() => [...document.querySelectorAll('button')].some(button => button.textContent.includes('Message')), 'message button');
-  await act(async () => {
-    [...document.querySelectorAll('button')].find(button => button.textContent.includes('Message')).click();
-  });
+  await waitFor(() => messageButton(), 'message icon');
+  const heading = [...document.querySelectorAll('h3')].find(node => node.textContent === 'Other');
+  assert.ok(heading, 'display name heading');
+  assert.equal(heading.nextElementSibling, messageButton());
+  assert.equal([...document.querySelectorAll('button')].some(button => button.textContent.trim() === 'Message'), false);
+  await act(async () => { messageButton().click(); });
   assert.equal(opened, 'usr_other');
   view.unmount();
 
@@ -190,6 +196,25 @@ test('UserProfileCard shows Message for any signed-in viewer', async () => {
     onMessage: () => {}
   }));
   await waitFor(() => document.body.textContent.includes('Me'), 'own profile');
-  assert.equal([...document.querySelectorAll('button')].some(button => button.textContent.includes('Message')), false);
+  assert.equal(document.querySelector('button[aria-label="Message @me"]'), null);
   self.unmount();
+});
+
+test('UserProfileCard message icon asks a guest to sign in', async () => {
+  let opened = null;
+  let asked = false;
+  const onNeed = () => { asked = true; };
+  window.addEventListener('vq:account-needed', onNeed);
+  const view = mount(React.createElement(UserProfileCard, {
+    profile,
+    currentUser: null,
+    onClose: () => {},
+    onMessage: (item) => { opened = item.id; }
+  }));
+  await waitFor(() => messageButton(), 'guest message icon');
+  await act(async () => { messageButton().click(); });
+  window.removeEventListener('vq:account-needed', onNeed);
+  assert.equal(asked, true);
+  assert.equal(opened, null);
+  view.unmount();
 });

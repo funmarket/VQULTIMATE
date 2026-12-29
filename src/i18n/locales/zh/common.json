@@ -49,7 +49,8 @@
     "terminateSession": "终止会话",
     "securedNodeSync": "加密节点同步",
     "unread": "未读",
-    "active": "激活"
+    "active": "激活",
+    "messageUser": "给 @{{username}} 发消息"
   },
   "messages": {
     "title": "脉冲私信",

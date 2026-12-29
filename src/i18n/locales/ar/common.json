@@ -49,7 +49,8 @@
     "terminateSession": "إنهاء الجلسة",
     "securedNodeSync": "الإصدار",
     "unread": "غير مقروء",
-    "active": "نشط"
+    "active": "نشط",
+    "messageUser": "راسل @{{username}}"
   },
   "messages": {
     "title": "رسائل النبض الخاصة",

@@ -49,7 +49,8 @@
     "terminateSession": "セッション終了",
     "securedNodeSync": "セキュアノード同期",
     "unread": "未読",
-    "active": "有効"
+    "active": "有効",
+    "messageUser": "@{{username}} にメッセージ"
   },
   "messages": {
     "title": "パルスDM",
