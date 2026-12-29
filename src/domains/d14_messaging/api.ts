@@ -14,7 +14,7 @@ export function dmLockedReason(followState: FollowState | null | undefined, load
 
 function isRowSecurityRefusal(error: { code?: string; message?: string } | null): boolean {
   if (!error) return false;
-  if (error.code === '42501') return true;
+  // safety.guard_write also raises 42501 for blocks, suspension and the 18+ check.
   return /row-level security|violates row-level security policy/i.test(error.message || '');
 }
 
@@ -70,6 +70,9 @@ export async function sendDirectMessage(
     if (isRowSecurityRefusal(error)) {
       const locked = await checkDmAuthorization(senderId, recipientId);
       return { success: false, error: locked.reason || DM_LOCKED_NOTE };
+    }
+    if (error?.message) {
+      return { success: false, error: error.message };
     }
     return { success: false, error: 'Message was not sent. Please try again.' };
   }

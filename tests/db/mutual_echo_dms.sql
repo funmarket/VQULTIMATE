@@ -112,13 +112,64 @@ select pg_temp.login('3');
 select pg_temp.allowed($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('dm-legacy-back','old_carl','usr_11111111-1111-1111-1111-111111111111','legacy back')$$);
 select pg_temp.allowed($$select * from public.direct_messages where id='dm-legacy'$$);
 
--- Confirmed Vibe from the earlier Drift reveal still does not replace mutual ECHO.
+-- A blocked mutual-ECHO pair still cannot send. rpc_set_block also deletes follows, so the
+-- block row is written by the table owner while the mutual follows stay in place.
 select pg_temp.login('1');
-do $$ begin
-  assert exists(select 1 from public.confirmed_vibes where
-    (user_1_id like '%1111%' and user_2_id like '%2222%')
-    or (user_1_id like '%2222%' and user_2_id like '%1111%')), 'drift reveal vibe missing';
+do $$ begin assert public.vq_is_mutual_echo('usr_22222222-2222-2222-2222-222222222222'), 'anna/bob lost mutual before block'; end $$;
+reset role;
+insert into public.user_blocks(blocker_id,blocked_key,kind,label)
+  values ('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222','block','@bob');
+set role authenticated;
+select pg_temp.login('1');
+do $$ begin assert public.vq_is_mutual_echo('usr_22222222-2222-2222-2222-222222222222'), 'blocked pair was not mutual'; end $$;
+select pg_temp.denied($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('dm-blocked','usr_11111111-1111-1111-1111-111111111111','usr_22222222-2222-2222-2222-222222222222','blocked')$$);
+select pg_temp.login('2');
+select pg_temp.denied($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('dm-blocked-b','usr_22222222-2222-2222-2222-222222222222','usr_11111111-1111-1111-1111-111111111111','blocked')$$);
+reset role;
+delete from public.user_blocks where blocker_id='11111111-1111-1111-1111-111111111111';
+set role authenticated;
+
+-- Confirmed Vibe from a mutual Drift reveal, without mutual ECHO, cannot send.
+reset role;
+insert into auth.users(id) values
+  ('44444444-4444-4444-4444-444444444444'),
+  ('55555555-5555-5555-5555-555555555555') on conflict do nothing;
+insert into public.profiles(id,handle,display_name) values
+  ('usr_44444444-4444-4444-4444-444444444444','dana','Dana'),
+  ('usr_55555555-5555-5555-5555-555555555555','erin','Erin') on conflict (id) do nothing;
+set role authenticated;
+select pg_temp.login('4'); select public.rpc_confirm_adult('1990-01-01');
+select pg_temp.login('5'); select public.rpc_confirm_adult('1990-01-01');
+select pg_temp.login('4');
+select pg_temp.allowed($$insert into public.drift_bottles(id,room_id,sender_alias_handle,sender_user_id,content) values ('88888888-8888-8888-8888-888888888888','chill','@d','usr_44444444-4444-4444-4444-444444444444','sea')$$);
+select pg_temp.login('5');
+do $$ begin assert (public.rpc_pickup_drift_bottle('88888888-8888-8888-8888-888888888888','@e')->>'success')::bool, 'pickup failed'; end $$;
+do $$ declare t uuid; begin
+  select id into t from public.drift_private_threads
+    where user_1_id in ('usr_44444444-4444-4444-4444-444444444444','usr_55555555-5555-5555-5555-555555555555')
+      and user_2_id in ('usr_44444444-4444-4444-4444-444444444444','usr_55555555-5555-5555-5555-555555555555');
+  assert t is not null, 'no drift thread for dana/erin';
+  assert (public.rpc_request_drift_reveal(t)->>'success')::bool;
 end $$;
+select pg_temp.login('4');
+do $$ declare t uuid; begin
+  select id into t from public.drift_private_threads
+    where user_1_id in ('usr_44444444-4444-4444-4444-444444444444','usr_55555555-5555-5555-5555-555555555555')
+      and user_2_id in ('usr_44444444-4444-4444-4444-444444444444','usr_55555555-5555-5555-5555-555555555555');
+  assert (public.rpc_request_drift_reveal(t)->>'mutual')::bool, 'dana/erin reveal was not mutual';
+  assert exists(select 1 from public.confirmed_vibes where
+    (user_1_id='usr_44444444-4444-4444-4444-444444444444' and user_2_id='usr_55555555-5555-5555-5555-555555555555')
+    or (user_1_id='usr_55555555-5555-5555-5555-555555555555' and user_2_id='usr_44444444-4444-4444-4444-444444444444')),
+    'drift reveal did not create a confirmed vibe';
+  assert not public.vq_is_mutual_echo('usr_55555555-5555-5555-5555-555555555555'), 'drift pair became mutual echo';
+  assert not exists(select 1 from public.follows where
+    follower_id in ('usr_44444444-4444-4444-4444-444444444444','usr_55555555-5555-5555-5555-555555555555')
+    and following_id in ('usr_44444444-4444-4444-4444-444444444444','usr_55555555-5555-5555-5555-555555555555')),
+    'drift reveal created follows';
+end $$;
+select pg_temp.denied($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('dm-drift','usr_44444444-4444-4444-4444-444444444444','usr_55555555-5555-5555-5555-555555555555','reveal only')$$);
+select pg_temp.login('5');
+select pg_temp.denied($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('dm-drift-b','usr_55555555-5555-5555-5555-555555555555','usr_44444444-4444-4444-4444-444444444444','reveal only')$$);
 
 reset role;
 select 'MUTUAL ECHO DMS PASSED';

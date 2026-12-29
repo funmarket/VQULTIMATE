@@ -40,13 +40,26 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
     setFollowState(authCheck.followState ?? null);
     setLoadError(Boolean(authCheck.loadError));
     setComposerOpen(authCheck.authorized);
-    setDmAuthError(authCheck.authorized ? null : (authCheck.reason || dmAuthError));
+    if (authCheck.authorized) setDmAuthError(null);
+    else if (authCheck.loadError) setDmAuthError(authCheck.reason || dmAuthError);
     setAuthReady(true);
     setChecking(false);
   };
 
   useEffect(() => {
+    setAuthReady(false);
     void refreshAuthorization();
+  }, [activeChatUser?.id, user?.id]);
+
+  useEffect(() => {
+    if (!activeChatUser || !user) return;
+    const refresh = () => { void refreshAuthorization(); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [activeChatUser?.id, user?.id]);
 
   const handleSendChatMessage = async (e: React.FormEvent) => {
@@ -57,9 +70,10 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
     if (res.success && res.message) {
       setChatMessages([...chatMessages, res.message]);
       setNewChatMessage('');
+      setDmAuthError(null);
     } else {
-      setDmAuthError(res.error || 'Failed to send message');
       await refreshAuthorization();
+      setDmAuthError(res.error || 'Failed to send message');
     }
   };
 
@@ -72,6 +86,7 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
       setChecking(false);
       return;
     }
+    setDmAuthError(null);
     await refreshAuthorization();
   };
 
@@ -124,12 +139,16 @@ export function SecureChatModal({ activeChatUser, user, setChatMessages, chatMes
                     </div>
                   </div>
                 ))
-              ) : (
+              ) : composerOpen ? (
                 <div className="py-12 text-center text-xs text-[#65676B] dark:text-neutral-400 italic">
                   You both ECHO each other. Start your 1:1 conversation!
                 </div>
-              )}
+              ) : null}
             </div>
+
+            {dmAuthError && (
+              <p role="alert" className="text-xs text-red-600 dark:text-red-400">{dmAuthError}</p>
+            )}
 
             {!authReady ? null : composerOpen ? (
               <form onSubmit={handleSendChatMessage} className="flex items-center space-x-2 pt-2 border-t border-[#E4E6EB] dark:border-neutral-800">

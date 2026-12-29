@@ -64,35 +64,61 @@ export async function checkIsFollowing(followerId: string, targetUserId: string)
   }
 }
 
-async function readFollowEdge(followerId: string, targetUserId: string): Promise<{ following: boolean; error?: string }> {
-  if (!followerId || !targetUserId || followerId === targetUserId) return { following: false };
+async function readIdForms(id: string): Promise<{ ids: string[]; error?: string }> {
+  try {
+    const { data, error } = await supabase.rpc('vq_ids_of', { p_id: id });
+    if (error) return { ids: [], error: error.message };
+    const ids = [...new Set([id, ...((data as string[] | null) || [])].filter(Boolean))];
+    return { ids };
+  } catch (err: any) {
+    return { ids: [], error: err?.message || 'Could not check ECHO.' };
+  }
+}
+
+async function readFollowBetween(fromIds: string[], toIds: string[]): Promise<{ following: boolean; error?: string }> {
+  if (fromIds.length === 0 || toIds.length === 0) return { following: false };
   try {
     const { data, error } = await supabase
       .from('follows')
       .select('id')
-      .eq('follower_id', followerId)
-      .eq('following_id', targetUserId)
-      .maybeSingle();
+      .in('follower_id', fromIds)
+      .in('following_id', toIds)
+      .limit(1);
 
     if (error) return { following: false, error: error.message };
-    return { following: Boolean(data) };
+    return { following: Boolean(data && data.length > 0) };
   } catch (err: any) {
     return { following: false, error: err?.message || 'Could not check ECHO.' };
   }
 }
 
-/** none / i_echo / they_echo / mutual from the two directed follows rows. */
+/** none / i_echo / they_echo / mutual. Mutual uses the same linked-id rule as the database. */
 export async function checkFollowState(me: string, other: string): Promise<FollowStateResult> {
   if (!me || !other) return { state: null, error: 'Could not check ECHO.' };
   if (me === other) return { state: 'none' };
 
+  const [myForms, theirForms, mutual] = await Promise.all([
+    readIdForms(me),
+    readIdForms(other),
+    supabase.rpc('vq_is_mutual_echo', { p_other: other })
+  ]);
+  if (myForms.error || theirForms.error) {
+    return { state: null, error: myForms.error || theirForms.error };
+  }
+  if (mutual.error) {
+    return { state: null, error: mutual.error.message };
+  }
+  if (myForms.ids.some(id => theirForms.ids.includes(id))) return { state: 'none' };
+
   const [mine, theirs] = await Promise.all([
-    readFollowEdge(me, other),
-    readFollowEdge(other, me)
+    readFollowBetween(myForms.ids, theirForms.ids),
+    readFollowBetween(theirForms.ids, myForms.ids)
   ]);
   if (mine.error || theirs.error) {
     return { state: null, error: mine.error || theirs.error };
   }
+
+  if (mutual.data === true) return { state: 'mutual' };
 
   let state: FollowState = 'none';
   if (mine.following && theirs.following) state = 'mutual';

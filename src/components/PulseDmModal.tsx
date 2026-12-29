@@ -26,6 +26,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
   const [followState, setFollowState] = useState<FollowState | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
   const [checking, setChecking] = useState(false);
 
   const userId = user?.id || 'guest';
@@ -51,6 +52,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
       setComposerOpen(false);
       setFollowState(null);
       setLoadError(false);
+      setAuthReady(true);
       return;
     }
     setChecking(true);
@@ -58,8 +60,8 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
     setFollowState(authCheck.followState ?? null);
     setLoadError(Boolean(authCheck.loadError));
     setComposerOpen(authCheck.authorized);
-    if (!authCheck.authorized) setSendError(authCheck.reason || null);
-    else setSendError(null);
+    if (authCheck.authorized) setSendError(null);
+    setAuthReady(true);
     setChecking(false);
   };
 
@@ -72,7 +74,20 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
   }, [initialRecipient]);
 
   useEffect(() => {
+    setAuthReady(false);
+    setSendError(null);
     void refreshAuthorization(selectedRecipient);
+  }, [selectedRecipient, user?.id]);
+
+  useEffect(() => {
+    if (!selectedRecipient || !user?.id) return;
+    const refresh = () => { void refreshAuthorization(selectedRecipient); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [selectedRecipient, user?.id]);
 
   const handleSend = async (e: React.FormEvent) => {
@@ -81,9 +96,13 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
     setSending(true);
     try {
       const res = await sendDirectMessage(userId, selectedRecipient, replyContent.trim());
-      if (res.success) setReplyContent('');
-      setSendError(res.success ? null : (res.error || 'Your message was not sent. Please try again.'));
-      if (!res.success) await refreshAuthorization(selectedRecipient);
+      if (res.success) {
+        setReplyContent('');
+        setSendError(null);
+      } else {
+        await refreshAuthorization(selectedRecipient);
+        setSendError(res.error || 'Your message was not sent. Please try again.');
+      }
       await loadMessages();
     } catch (err) {
       console.warn('Failed to send DM:', err);
@@ -101,6 +120,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
       setChecking(false);
       return;
     }
+    setSendError(null);
     await refreshAuthorization(selectedRecipient);
   };
 
@@ -242,8 +262,8 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initi
                   })}
               </div>
 
-              {sendError && composerOpen && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{sendError}</p>}
-              {composerOpen ? (
+              {sendError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{sendError}</p>}
+              {!authReady ? null : composerOpen ? (
               <form onSubmit={handleSend} className="flex gap-2 pt-2 border-t border-[#E4E6EB] dark:border-zinc-900">
                 <input
                   type="text"
