@@ -123,7 +123,7 @@ export default function App() {
                 onPostSuccess={() => setActiveTab('vibe')}
               />
             )}
-            {activeTab === 'vibe' && <VibeTab user={user} onNavigateShare={() => setActiveTab('share')} />}
+            {activeTab === 'vibe' && <VibeTab key={user?.id || "guest"} user={user} onNavigateShare={() => setActiveTab('share')} />}
             {activeTab === 'purse' && <PurseTab user={user} />}
           </Suspense>
         </ErrorScreen>
@@ -153,7 +153,7 @@ export default function App() {
       <ErrorScreen area="messages" kind="window" onClose={() => { setIsMessagesOpen(false); setMessageRecipient(null); setMessageTab('feed'); }}>
       <Suspense fallback={null}>
         {isMessagesOpen && (
-          <PulseDmModal user={user} initialRecipient={messageRecipient} initialTab={messageTab} onClose={() => { setIsMessagesOpen(false); setMessageRecipient(null); setMessageTab('feed'); }} />
+          <PulseDmModal key={user?.id || "guest"} user={user} initialRecipient={messageRecipient} initialTab={messageTab} onClose={() => { setIsMessagesOpen(false); setMessageRecipient(null); setMessageTab('feed'); }} />
         )}
       </Suspense>
       </ErrorScreen>

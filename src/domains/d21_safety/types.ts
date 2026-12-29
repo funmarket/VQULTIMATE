@@ -1,3 +1,4 @@
+import type { DmAttachment } from '../d14_messaging';
 export type ReportSubjectType = 'profile' | 'post' | 'comment' | 'direct_message' | 'drift_message'
   | 'drift_private_message' | 'drift_person' | 'meetup' | 'flash' | 'trail' | 'place';
 export interface ReportSubject { type: ReportSubjectType; id: string }
@@ -24,6 +25,7 @@ export interface ModerationItem {
   details: string[];
   text: string;
   mediaUrl: string | null;
+  dmAttachment?: DmAttachment;
   reportCount: number;
   firstReportedAt: string;
 }

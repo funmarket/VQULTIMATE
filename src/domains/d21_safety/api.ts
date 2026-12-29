@@ -76,6 +76,7 @@ export async function fetchModerationQueue(): Promise<ModerationItem[] | null> {
     reasons: row.reasons ?? [],
     details: row.details ?? [],
     text: row.evidence?.text ?? '',
+    dmAttachment: row.subject_type === 'direct_message' ? row.evidence?.attachment : undefined,
     mediaUrl: typeof row.evidence?.image === 'string' && row.evidence.image.startsWith('https://') ? row.evidence.image : null,
     reportCount: Number(row.report_count),
     firstReportedAt: row.first_reported_at,

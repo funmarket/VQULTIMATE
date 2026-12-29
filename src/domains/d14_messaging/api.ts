@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { fetchProfilesByIds } from '../d02_profiles';
+import { orderDirectMessages, latestDirectConversations } from './timeline';
+import { prepareDmAttachment, discardUnattachedDmMedia, dmAttachmentLabel, directMessagePreview } from './attachments';
 import { DirectMessage, DmAuthorizationResult, DmPairState, DmPairStateResult, DmRequest, SendMessageResult } from './types';
 
 export const DM_LOAD_ERROR = "Couldn't check";
@@ -60,18 +62,35 @@ export async function checkDmAuthorization(senderId: string, recipientId: string
 export async function sendDirectMessage(
   senderId: string,
   recipientId: string,
-  content: string
+  content: string,
+  file?: File | null,
+  messageId = 'dm_' + crypto.randomUUID(),
+  retry = false
 ): Promise<SendMessageResult> {
+  const readback = async () => supabase.from('direct_messages').select('*').eq('id', messageId).maybeSingle();
+  if (retry) {
+    const stored = await readback();
+    if (stored.error) return { success: false, error: 'Could not verify the previous send. Try again.' };
+    if (stored.data) {
+      const message = stored.data as DirectMessage;
+      return message.sender_id === senderId && message.recipient_id === recipientId
+        ? {success: true, message} : {success: false, error: 'Message identity mismatch.'};
+    }
+  }
   const authCheck = await checkDmAuthorization(senderId, recipientId);
   if (!authCheck.authorized) {
     return { success: false, error: authCheck.reason };
   }
 
+  let attachment;
+  try { if (file) attachment = await prepareDmAttachment(recipientId, messageId, file); }
+  catch (error) { return { success: false, error: error instanceof Error ? error.message : 'Attachment upload failed.' }; }
   const newMessage: DirectMessage = {
-    id: 'dm_' + crypto.randomUUID(),
+    id: messageId,
     sender_id: senderId,
     recipient_id: recipientId,
-    content,
+    content: content.trim() || (attachment ? dmAttachmentLabel(attachment.mime) : ''),
+    ...(attachment ? { attachment } : {}),
     read: false,
     created_at: new Date().toISOString()
   };
@@ -83,6 +102,15 @@ export async function sendDirectMessage(
     .single();
 
   if (error || !data) {
+    const saved = await readback();
+    if (!saved.error && saved.data) {
+      const message = saved.data as DirectMessage;
+      if (message.sender_id === senderId && message.recipient_id === recipientId) return { success: true, message };
+    }
+    // Only a definite rejection permits cleanup. A network failure can have committed.
+    if (attachment && !saved.error && !saved.data && error?.code?.match(/^(22|23|42)/)) {
+      await discardUnattachedDmMedia(attachment).catch(() => {});
+    }
     console.warn('Supabase sendDirectMessage warning:', error);
     if (isRowSecurityRefusal(error)) {
       const locked = await checkDmAuthorization(senderId, recipientId);
@@ -96,45 +124,50 @@ export async function sendDirectMessage(
   return { success: true, message: data as DirectMessage };
 }
 
-export async function fetchDirectMessages(user1Id: string, user2Id: string): Promise<DirectMessage[]> {
-  let remoteMessages: DirectMessage[] = [];
-  try {
-    const { data, error } = await supabase
-      .from('direct_messages')
-      .select('*')
-      .or(`and(sender_id.eq.${user1Id},recipient_id.eq.${user2Id}),and(sender_id.eq.${user2Id},recipient_id.eq.${user1Id})`)
-      .order('created_at', { ascending: false })
-      .limit(200);
+export const DM_PAGE_SIZE = 100;
+type DmCursor = Pick<DirectMessage, 'created_at' | 'id'>;
 
-    if (!error && data) {
-      remoteMessages = (data as DirectMessage[]).reverse();
-    }
-  } catch (err) {
-    console.warn('Error fetching direct messages from Supabase:', err);
+export async function fetchDmThreadPage(recipientId: string, before?: DmCursor, viewerId?: string): Promise<DirectMessage[]> {
+  const { data, error } = await supabase.rpc('rpc_dm_thread_page', {
+    p_other: recipientId, p_before_time: before?.created_at || null, p_before_id: before?.id || null, p_limit: DM_PAGE_SIZE
+  });
+  if (error) {
+    // A preview may run before the additive migration. Keep the old authorized text reader
+    // usable, but never present a missing schema as working media or realtime.
+    if (!viewerId || !['PGRST202','42883'].includes(error.code)) throw new Error(error.message);
+    let query = supabase.from('direct_messages').select('*')
+      .or(`and(sender_id.eq.${viewerId},recipient_id.eq.${recipientId}),and(sender_id.eq.${recipientId},recipient_id.eq.${viewerId})`).limit(DM_PAGE_SIZE);
+    if (before) query = query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
+    const legacy = await query.order('created_at', {ascending:false}).order('id', {ascending:false}).limit(DM_PAGE_SIZE);
+    if (legacy.error) throw new Error(legacy.error.message);
+    return orderDirectMessages((legacy.data || []) as DirectMessage[]);
   }
-
-  return remoteMessages;
+  return orderDirectMessages((data || []) as DirectMessage[]);
 }
 
-export async function fetchAllUserDirectMessages(userId: string): Promise<DirectMessage[]> {
-  let remoteMessages: DirectMessage[] = [];
-  try {
-    const targetId = userId || 'guest';
-    const { data, error } = await supabase
-      .from('direct_messages')
-      .select('*')
-      .or(`sender_id.eq.${targetId},recipient_id.eq.${targetId}`)
-      .order('created_at', { ascending: false })
-      .limit(300);
-
-    if (!error && data) {
-      remoteMessages = data as DirectMessage[];
-    }
-  } catch (err) {
-    console.warn('Error fetching all DMs from Supabase:', err);
+export async function fetchDirectMessages(user1Id: string, user2Id: string): Promise<DirectMessage[]> {
+  if (!user1Id || !user2Id) return [];
+  try { return await fetchDmThreadPage(user2Id,undefined,user1Id); }
+  catch (err) {
+    console.warn('Error fetching direct messages from Supabase:', err);
+    return [];
   }
+}
 
-  return remoteMessages;
+export async function fetchAllUserDirectMessages(userId: string, before?: DmCursor): Promise<DirectMessage[]> {
+  if (!userId || userId === 'guest') return [];
+  const { data, error } = await supabase.rpc('rpc_dm_inbox', {
+    p_before_time: before?.created_at || null, p_before_id: before?.id || null, p_limit: DM_PAGE_SIZE
+  });
+  if (error) {
+    if (!['PGRST202','42883'].includes(error.code)) throw new Error(error.message);
+    let query = supabase.from('direct_messages').select('*').or(`sender_id.eq.${userId},recipient_id.eq.${userId}`).limit(300);
+    if (before) query = query.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
+    const legacy = await query.order('created_at',{ascending:false}).order('id',{ascending:false}).limit(300);
+    if (legacy.error) throw new Error(legacy.error.message);
+    return latestDirectConversations((legacy.data || []) as DirectMessage[],userId).slice(0,DM_PAGE_SIZE);
+  }
+  return orderDirectMessages((data || []) as DirectMessage[]).reverse();
 }
 
 /** Incoming pending requests for the caller. The RPC returns at most 50 rows. */
@@ -148,7 +181,7 @@ export async function fetchIncomingDmRequests(userId: string): Promise<DmRequest
   const byId = new Map(profiles.map(profile => [profile.id, profile]));
   const previews = await Promise.all(incoming.map(async row => {
     const messages = await fetchDirectMessages(userId, row.requester_id);
-    return messages.at(-1)?.content || '';
+    return messages.at(-1) ? directMessagePreview(messages.at(-1)!) : '';
   }));
 
   return incoming.map((row, index) => {
