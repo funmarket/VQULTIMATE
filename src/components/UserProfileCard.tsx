@@ -1,7 +1,8 @@
 import { Avatar } from './Avatar';
 import React, { useState, useEffect } from 'react';
 import { SafetyMenu } from './safety/SafetySheet';
-import { X, Award, Shield, MapPin, Check, AlertCircle, Send, Users, MessageCircle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { X, Award, Shield, MapPin, Check, AlertCircle, Send, Users, Mail } from 'lucide-react';
 import { UserProfile } from '../domains/d02_profiles';
 import { followUser, unfollowUser, checkIsFollowing } from '../domains/d03_social_graph';
 import { sendConnectionPull } from '../domains/d17_matching';
@@ -26,6 +27,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   onToast,
   onMessage
 }) => {
+  const { t } = useTranslation();
   const [isFollowing, setIsFollowing] = useState(false);
   const [pullPending, setPullPending] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -113,6 +115,15 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
     setLoading(false);
   };
 
+  const handleMessage = () => {
+    if (isSelf) return;
+    if (!currentUser) {
+      askForAccount();
+      return;
+    }
+    onMessage?.(profile);
+  };
+
   const handleSendVqSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTransferError(null);
@@ -187,9 +198,21 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
 
           {/* Identity on photo */}
           <div className="absolute bottom-3 left-4 right-4 z-10 space-y-1">
-            <h3 className="font-black text-xl text-white tracking-tight drop-shadow-md">
-              {profile.full_name}
-            </h3>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <h3 className="min-w-0 font-black text-xl text-white tracking-tight drop-shadow-md break-words">
+                {profile.full_name}
+              </h3>
+              {!isSelf && (
+                <button
+                  type="button"
+                  onClick={handleMessage}
+                  aria-label={t('profile.messageUser', { username: profile.username })}
+                  className="shrink-0 w-10 h-10 flex items-center justify-center rounded-full bg-neutral-950/70 backdrop-blur-md border border-white/10 text-white/90 hover:text-white hover:bg-neutral-950/85 transition cursor-pointer"
+                >
+                  <Mail className="w-4 h-4" />
+                </button>
+              )}
+            </div>
             <p className="text-xs text-teal-300 font-mono drop-shadow">@{profile.username}</p>
           </div>
         </div>
@@ -323,17 +346,6 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
                 )}
               </button>
             </div>
-          )}
-
-          {!isSelf && currentUser && onMessage && (
-            <button
-              type="button"
-              onClick={() => onMessage(profile)}
-              className="w-full font-mono text-xs font-black uppercase tracking-wider py-2.5 px-4 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] text-white dark:bg-teal-500 dark:hover:bg-teal-600 dark:text-neutral-950 flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-              <span>Message</span>
-            </button>
           )}
         </div>
       </div>

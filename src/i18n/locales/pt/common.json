@@ -48,7 +48,8 @@
     "terminateSession": "Terminar Sessão",
     "securedNodeSync": "Sincronização de Nó Segura",
     "unread": "não lido",
-    "active": "ativo"
+    "active": "ativo",
+    "messageUser": "Mensagem para @{{username}}"
   },
   "messages": {
     "title": "DMs Pulse",

@@ -48,7 +48,8 @@
     "terminateSession": "Log Out",
     "securedNodeSync": "Version",
     "unread": "unread",
-    "active": "active"
+    "active": "active",
+    "messageUser": "Message @{{username}}"
   },
   "messages": {
     "title": "Pulse DMs",
