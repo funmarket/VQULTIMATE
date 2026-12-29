@@ -18,7 +18,7 @@ interface ConfirmedVibesPanelProps {
 }
 
 export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActiveChatUser, setChatMessages, activeSubTab, confirmedVibes, setSelectedProfile }: ConfirmedVibesPanelProps) {
-  // D14 Direct Message Flow: mutual ECHO unlocks DMs
+  // D14 Direct Message Flow: signed-in people can start a DM; requests apply unless the pair skips them.
   const handleOpenChat = async (targetUser: { id: string; name: string; handle: string; avatar: string }) => {
     setDmAuthError(null);
     if (!user) {
@@ -31,7 +31,7 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
     setActiveChatUser(targetUser);
     setChatMessages(msgs);
     if (!authCheck.authorized) {
-      setDmAuthError(authCheck.reason || 'You can message each other when you both ECHO each other.');
+      setDmAuthError(authCheck.reason || 'Message request sent');
     }
   };
 
@@ -44,7 +44,7 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
             <div className="space-y-0.5">
               <h3 className="font-bold text-xs text-[#075CE5] dark:text-teal-400 uppercase tracking-wider">CONFIRMED VIBES</h3>
               <p className="text-xs text-[#65676B] dark:text-neutral-400">
-                You can send private messages to people here when you both ECHO each other.
+                A confirmed Vibe lets messages go straight to the inbox.
               </p>
             </div>
             <span className="text-xs px-2.5 py-1 rounded-full bg-[#E7F3FF] text-[#075CE5] border border-[#0866FF]/20 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30 font-bold whitespace-nowrap">

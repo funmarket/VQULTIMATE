@@ -1,6 +1,7 @@
--- H1: ordinary DMs unlock only when both people ECHO (follow) each other.
+-- H1 helpers for ordinary DMs. Mutual ECHO is a skip for message requests, not a send lock.
 -- Apply only with Product Owner approval. Do not apply this from the app.
 -- Reading old messages is unchanged (dm_read stays). Blocks still apply via safety_guard.
+-- vq_ids_of stays off the client: it would leak linked account ids.
 -- Rollback: supabase/rollback/mutual_echo_dms.sql
 begin;
 
@@ -53,12 +54,12 @@ revoke all on function public.vq_ids_of(text) from public, anon, authenticated;
 revoke all on function public.vq_is_mutual_echo(text) from public, anon;
 grant execute on function public.vq_is_mutual_echo(text) to authenticated;
 
+-- Signed-in people may write their own unread row. Request rules are enforced in 20261229140000.
 drop policy if exists dm_send on public.direct_messages;
 create policy dm_send on public.direct_messages for insert to authenticated
   with check (
     sender_id = any((select public.vq_my_ids())::text[])
     and read is not true
-    and public.vq_is_mutual_echo(recipient_id)
   );
 
 commit;

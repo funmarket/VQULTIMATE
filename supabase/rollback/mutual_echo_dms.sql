@@ -1,5 +1,6 @@
 -- Down note for 20261229120000_mutual_echo_dms.sql.
--- Restores dm_send to the 20261224130000 rule: a signed-in sender may insert their own unread row.
+-- Restores dm_send to the 20261224130000 rule and drops the identity helpers.
+-- Apply  supabase/rollback/dm_requests.sql first if that migration was applied.
 -- Does not delete messages or follows. Apply only with Product Owner approval.
 begin;
 

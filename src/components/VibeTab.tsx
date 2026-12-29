@@ -139,7 +139,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
     setActiveChatUser(targetUser);
     setChatMessages(msgs);
     if (!authCheck.authorized) {
-      setDmAuthError(authCheck.reason || 'You can message each other when you both ECHO each other.');
+      setDmAuthError(authCheck.reason || 'Message request sent');
     }
   };
 

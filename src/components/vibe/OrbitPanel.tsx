@@ -32,7 +32,7 @@ export function OrbitPanel({ user, setOrbitProfiles, showToast, activeSubTab, or
             <div className="space-y-0.5">
               <h3 className="font-bold text-xs text-orange-700 dark:text-orange-400 uppercase tracking-wider">PEOPLE YOU FOLLOW</h3>
               <p className="text-xs text-[#65676B] dark:text-neutral-400">
-                Accounts you actively follow via ECHO. Following is directed and distinct from confirmed Vibes. Mutual ECHO unlocks DMs.
+                Accounts you actively follow via ECHO. Following is directed and distinct from confirmed Vibes. Mutual ECHO lets messages skip the request.
               </p>
             </div>
             <span className="text-xs px-2.5 py-1 rounded-full bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-500/20 dark:text-orange-300 border dark:border-orange-500/30 font-bold whitespace-nowrap">

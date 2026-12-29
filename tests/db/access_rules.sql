@@ -29,11 +29,7 @@ create or replace function pg_temp.login(u text) returns void language sql as
 
 set role authenticated;
 
--- Direct messages. Mutual ECHO fixtures are added here so the later H1 rule still lets this pair write.
-select pg_temp.login('1');
-select pg_temp.allowed($$insert into public.follows(follower_id,following_id) values ('usr_11111111-1111-1111-1111-111111111111','usr_22222222-2222-2222-2222-222222222222')$$);
-select pg_temp.login('2');
-select pg_temp.allowed($$insert into public.follows(follower_id,following_id) values ('usr_22222222-2222-2222-2222-222222222222','usr_11111111-1111-1111-1111-111111111111')$$);
+-- Direct messages
 select pg_temp.login('1');
 select pg_temp.allowed($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('dm1','usr_11111111-1111-1111-1111-111111111111','usr_22222222-2222-2222-2222-222222222222','hi')$$);
 select pg_temp.denied($$insert into public.direct_messages(id,sender_id,recipient_id,content) values ('dm2','usr_22222222-2222-2222-2222-222222222222','usr_33333333-3333-3333-3333-333333333333','forged')$$);

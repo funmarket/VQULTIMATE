@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { SafetyMenu } from './safety/SafetySheet';
 import { X, Award, Shield, MapPin, Check, AlertCircle, Send, Users, MessageCircle } from 'lucide-react';
 import { UserProfile } from '../domains/d02_profiles';
-import { followUser, unfollowUser, checkIsFollowing, checkFollowState } from '../domains/d03_social_graph';
+import { followUser, unfollowUser, checkIsFollowing } from '../domains/d03_social_graph';
 import { sendConnectionPull } from '../domains/d17_matching';
 import { executeVqTransfer } from '../domains/d20_vq_ledger';
 import { fetchMeetupsByUser } from '../domains/d10_activities';
@@ -27,7 +27,6 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   onMessage
 }) => {
   const [isFollowing, setIsFollowing] = useState(false);
-  const [mutualEcho, setMutualEcho] = useState(false);
   const [pullPending, setPullPending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
@@ -46,9 +45,6 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   const refreshFollow = () => {
     if (currentUser?.id && profile.id && !isSelf) {
       checkIsFollowing(currentUser.id, profile.id).then(setIsFollowing);
-      checkFollowState(currentUser.id, profile.id).then(result => setMutualEcho(result.state === 'mutual'));
-    } else {
-      setMutualEcho(false);
     }
   };
 
@@ -78,7 +74,6 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
       const res = await unfollowUser(currentUser.id, profile.id);
       if (res.success) {
         setIsFollowing(false);
-        setMutualEcho(false);
         if (onToast) onToast(`Removed @${profile.username} from your Orbit.`);
       } else {
         setFeedbackError(res.error || 'Failed to unfollow.');
@@ -295,7 +290,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
                     ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/60 shadow-sm dark:shadow-[0_0_15px_rgba(168,85,247,0.2)]'
                     : 'border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10'
                 }`}
-                title="ECHO: One-way follow into your Orbit. DMs unlock when you both ECHO each other."
+                title="ECHO: One-way follow into your Orbit. Mutual ECHO lets messages skip the request."
               >
                 {isFollowing ? (
                   <>
@@ -330,7 +325,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
             </div>
           )}
 
-          {!isSelf && mutualEcho && onMessage && (
+          {!isSelf && currentUser && onMessage && (
             <button
               type="button"
               onClick={() => onMessage(profile)}

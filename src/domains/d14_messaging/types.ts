@@ -1,5 +1,3 @@
-import type { FollowState } from '../d03_social_graph';
-
 export interface DirectMessage {
   id: string;
   sender_id: string;
@@ -9,10 +7,12 @@ export interface DirectMessage {
   read: boolean;
 }
 
+export type DmPairState = 'open' | 'request_sent' | 'request_received' | 'declined_sent' | 'declined_received';
+
 export interface DmAuthorizationResult {
   authorized: boolean;
   reason?: string;
-  followState?: FollowState | null;
+  state?: DmPairState | null;
   loadError?: boolean;
 }
 
@@ -20,4 +20,15 @@ export interface SendMessageResult {
   success: boolean;
   message?: DirectMessage;
   error?: string;
+}
+
+export interface DmRequest {
+  id: string;
+  requesterId: string;
+  recipientId: string;
+  status: 'pending' | 'accepted' | 'declined';
+  preview: string;
+  name: string;
+  handle: string;
+  avatarUrl: string;
 }
