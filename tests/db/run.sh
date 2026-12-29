@@ -31,4 +31,6 @@ run -f supabase/migrations/20261229120000_mutual_echo_dms.sql
 run -f tests/db/dm_legacy_threads.sql
 run -f supabase/migrations/20261229140000_dm_requests.sql
 run -At -f tests/db/dm_requests.sql
+run -f supabase/migrations/20261229160000_guardian_reviews_handshake.sql
+run -At -f tests/db/guardian_reviews_handshake.sql
 bash tests/db/release_gate.sh
