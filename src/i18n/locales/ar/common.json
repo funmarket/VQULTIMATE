@@ -36,6 +36,7 @@
     "explorerStampKey": "مفتاح طابع المستكشف",
     "messages": "الرسائل والمراسلات الخاصة",
     "notifications": "الإشعارات",
+    "purse": "المحفظة",
     "localDeviceAi": {
       "title": "ذكاء اصطناعي محلي للجهاز",
       "description": "قم بتوصيل الذكاء الاصطناعي المحلي الخاص بك (Ollama، Gemini Nano، إلخ) لتعزيز البحث وتوصيات الأجواء."

@@ -36,6 +36,7 @@
     "explorerStampKey": "Discovery Badge Key",
     "messages": "Messages & DMs",
     "notifications": "Notifications",
+    "purse": "Purse",
     "localDeviceAi": {
       "title": "Local Device AI",
       "description": "Connect your own local device AI (Ollama, Gemini Nano, etc.) to supercharge search and vibe recommendations."

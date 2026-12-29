@@ -36,6 +36,7 @@
     "explorerStampKey": "Clave de Sello",
     "messages": "Mensajes y DMs",
     "notifications": "Notificaciones",
+    "purse": "Monedero",
     "localDeviceAi": {
       "title": "IA del Dispositivo Local",
       "description": "Conecta tu propia IA de dispositivo local (Ollama, Gemini Nano, etc.) para potenciar las búsquedas y recomendaciones."
