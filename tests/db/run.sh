@@ -38,4 +38,7 @@ run -f supabase/migrations/20261229160000_guardian_reviews_handshake.sql
 run -At -f tests/db/guardian_reviews_handshake.sql
 run -f supabase/migrations/20261229205436_pulse_dm_media_and_realtime.sql
 run -At -f tests/db/pulse_dm_media.sql
+run -f supabase/migrations/20261229230800_handshake_decisions_and_pending_pair.sql
+run -At -f tests/db/handshake_decisions.sql
+bash tests/db/handshake_concurrency.sh
 bash tests/db/release_gate.sh
