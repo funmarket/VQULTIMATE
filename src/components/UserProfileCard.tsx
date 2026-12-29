@@ -1,9 +1,9 @@
 import { Avatar } from './Avatar';
 import React, { useState, useEffect } from 'react';
 import { SafetyMenu } from './safety/SafetySheet';
-import { X, Award, Shield, MapPin, Check, AlertCircle, Send, Users } from 'lucide-react';
+import { X, Award, Shield, MapPin, Check, AlertCircle, Send, Users, MessageCircle } from 'lucide-react';
 import { UserProfile } from '../domains/d02_profiles';
-import { followUser, unfollowUser, checkIsFollowing } from '../domains/d03_social_graph';
+import { followUser, unfollowUser, checkIsFollowing, checkFollowState } from '../domains/d03_social_graph';
 import { sendConnectionPull } from '../domains/d17_matching';
 import { executeVqTransfer } from '../domains/d20_vq_ledger';
 import { fetchMeetupsByUser } from '../domains/d10_activities';
@@ -16,15 +16,18 @@ interface UserProfileCardProps {
   currentUser: UserProfile | null;
   onClose: () => void;
   onToast?: (message: string) => void;
+  onMessage?: (profile: UserProfile) => void;
 }
 
 export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   profile,
   currentUser,
   onClose,
-  onToast
+  onToast,
+  onMessage
 }) => {
   const [isFollowing, setIsFollowing] = useState(false);
+  const [mutualEcho, setMutualEcho] = useState(false);
   const [pullPending, setPullPending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
@@ -40,10 +43,17 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
 
   const isSelf = currentUser?.id === profile.id || (currentUser?.username && currentUser.username === profile.username);
 
-  useEffect(() => {
+  const refreshFollow = () => {
     if (currentUser?.id && profile.id && !isSelf) {
       checkIsFollowing(currentUser.id, profile.id).then(setIsFollowing);
+      checkFollowState(currentUser.id, profile.id).then(result => setMutualEcho(result.state === 'mutual'));
+    } else {
+      setMutualEcho(false);
     }
+  };
+
+  useEffect(() => {
+    refreshFollow();
   }, [currentUser, profile.id, isSelf]);
 
   useEffect(() => {
@@ -68,6 +78,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
       const res = await unfollowUser(currentUser.id, profile.id);
       if (res.success) {
         setIsFollowing(false);
+        setMutualEcho(false);
         if (onToast) onToast(`Removed @${profile.username} from your Orbit.`);
       } else {
         setFeedbackError(res.error || 'Failed to unfollow.');
@@ -76,6 +87,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
       const res = await followUser(currentUser.id, profile.id);
       if (res.success) {
         setIsFollowing(true);
+        refreshFollow();
         if (onToast) onToast(`ECHO active! @${profile.username} added to your Orbit (one-way follow).`);
       } else {
         setFeedbackError(res.error || 'Failed to ECHO user.');
@@ -99,7 +111,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
     const res = await sendConnectionPull(currentUser.id, profile.id);
     if (res.success) {
       setPullPending(true);
-      if (onToast) onToast(`Request sent to @${profile.username}. When they accept, you can message each other.`);
+      if (onToast) onToast(`Request sent to @${profile.username}. When they accept, you will have a confirmed Vibe.`);
     } else {
       setFeedbackError(res.error || 'Failed to send PULL.');
     }
@@ -283,7 +295,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
                     ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/60 shadow-sm dark:shadow-[0_0_15px_rgba(168,85,247,0.2)]'
                     : 'border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10'
                 }`}
-                title="ECHO: One-way follow into your Orbit. Does not grant DMs."
+                title="ECHO: One-way follow into your Orbit. DMs unlock when you both ECHO each other."
               >
                 {isFollowing ? (
                   <>
@@ -304,7 +316,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
                     ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-200 border-rose-300 dark:border-rose-500/60 shadow-sm dark:shadow-[0_0_15px_rgba(244,63,94,0.2)] cursor-default'
                     : 'border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/10'
                 }`}
-                title="Ask to connect. When they accept, you can message each other."
+                title="Ask to connect. When they accept, you will have a confirmed Vibe."
               >
                 {pullPending ? (
                   <>
@@ -316,6 +328,17 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
                 )}
               </button>
             </div>
+          )}
+
+          {!isSelf && mutualEcho && onMessage && (
+            <button
+              type="button"
+              onClick={() => onMessage(profile)}
+              className="w-full font-mono text-xs font-black uppercase tracking-wider py-2.5 px-4 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] text-white dark:bg-teal-500 dark:hover:bg-teal-600 dark:text-neutral-950 flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>Message</span>
+            </button>
           )}
         </div>
       </div>

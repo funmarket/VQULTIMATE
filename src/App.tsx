@@ -38,6 +38,7 @@ export default function App() {
   const [accountPanel, setAccountPanel] = useState<'login' | 'register' | null>(null);
   const [isAccountPromptOpen, setIsAccountPromptOpen] = useState(false);
   const [isMessagesOpen, setIsMessagesOpen] = useState(false);
+  const [messageRecipient, setMessageRecipient] = useState<string | null>(null);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [selectedPlace, setSelectedPlace] = useState<VibePlace | null>(null);
   const [inspectedProfile, setInspectedProfile] = useState<UserProfile | null>(null);
@@ -63,6 +64,7 @@ export default function App() {
     setListsVersion(version => version + 1);
     setInspectedProfile(null);
     setIsMessagesOpen(false);
+    setMessageRecipient(null);
     showToast(t('safety.changed'));
   }), [t]);
 
@@ -138,10 +140,10 @@ export default function App() {
       </Suspense>
       </ErrorScreen>
 
-      <ErrorScreen area="messages" kind="window" onClose={() => setIsMessagesOpen(false)}>
+      <ErrorScreen area="messages" kind="window" onClose={() => { setIsMessagesOpen(false); setMessageRecipient(null); }}>
       <Suspense fallback={null}>
         {isMessagesOpen && (
-          <PulseDmModal user={user} onClose={() => setIsMessagesOpen(false)} />
+          <PulseDmModal user={user} initialRecipient={messageRecipient} onClose={() => { setIsMessagesOpen(false); setMessageRecipient(null); }} />
         )}
       </Suspense>
       </ErrorScreen>
@@ -177,6 +179,11 @@ export default function App() {
             currentUser={user}
             onClose={() => setInspectedProfile(null)}
             onToast={showToast}
+            onMessage={(profile) => {
+              setInspectedProfile(null);
+              setMessageRecipient(profile.id);
+              setIsMessagesOpen(true);
+            }}
           />
         )}
       </Suspense>
@@ -197,7 +204,7 @@ export default function App() {
               onToggleTheme={toggleTheme}
               onOpenAdmin={() => setIsAdminOpen(true)}
               onOpenNotifications={() => setIsNotificationsOpen(true)}
-              onOpenMessages={() => setIsMessagesOpen(true)}
+              onOpenMessages={() => { setMessageRecipient(null); setIsMessagesOpen(true); }}
               onNavigateHome={() => setActiveTab('home')}
             />
           )}

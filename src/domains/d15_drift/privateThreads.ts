@@ -155,7 +155,7 @@ export async function sendPrivateMessage(payload: {
   }
 }
 
-// Mutual Reveal Vibe Handle Handshake -> D17 Confirmed Vibe & D14 Permanent DMs
+// Mutual Reveal Vibe Handle Handshake -> D17 Confirmed Vibe. Permanent DMs also require mutual ECHO.
 export async function fetchRevealRequest(threadId: string): Promise<DriftRevealRequest[]> {
   try {
     const { data, error } = await supabase

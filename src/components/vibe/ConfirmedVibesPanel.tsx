@@ -18,7 +18,7 @@ interface ConfirmedVibesPanelProps {
 }
 
 export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActiveChatUser, setChatMessages, activeSubTab, confirmedVibes, setSelectedProfile }: ConfirmedVibesPanelProps) {
-  // D14 Direct Message Flow with strict invariant: ECHO never grants DMs
+  // D14 Direct Message Flow: mutual ECHO unlocks DMs
   const handleOpenChat = async (targetUser: { id: string; name: string; handle: string; avatar: string }) => {
     setDmAuthError(null);
     if (!user) {
@@ -27,16 +27,12 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
     }
 
     const authCheck = await checkDmAuthorization(user.id, targetUser.id);
-    if (!authCheck.authorized) {
-      setDmAuthError(authCheck.reason || 'You can message each other once a request is accepted.');
-      setActiveChatUser(targetUser);
-      setChatMessages([]);
-      return;
-    }
-
-    setActiveChatUser(targetUser);
     const msgs = await fetchDirectMessages(user.id, targetUser.id);
+    setActiveChatUser(targetUser);
     setChatMessages(msgs);
+    if (!authCheck.authorized) {
+      setDmAuthError(authCheck.reason || 'You can message each other when you both ECHO each other.');
+    }
   };
 
   return (
@@ -48,7 +44,7 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
             <div className="space-y-0.5">
               <h3 className="font-bold text-xs text-[#075CE5] dark:text-teal-400 uppercase tracking-wider">CONFIRMED VIBES</h3>
               <p className="text-xs text-[#65676B] dark:text-neutral-400">
-                You can send private messages to the people here.
+                You can send private messages to people here when you both ECHO each other.
               </p>
             </div>
             <span className="text-xs px-2.5 py-1 rounded-full bg-[#E7F3FF] text-[#075CE5] border border-[#0866FF]/20 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30 font-bold whitespace-nowrap">
@@ -103,7 +99,7 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
               <Users className="w-8 h-8 text-[#075CE5]/60 dark:text-teal-400/60 mx-auto" />
               <h4 className="font-bold text-xs text-[#050505] dark:text-white">No confirmed mutual vibes yet</h4>
               <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
-                Send a request to someone nearby. Once they accept, you can message each other.
+                Send a PULL to someone nearby. Once they accept, they join your confirmed Vibes.
               </p>
             </div>
           )}

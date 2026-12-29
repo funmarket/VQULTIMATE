@@ -4,22 +4,29 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, MessageSquare, Settings, ShieldCheck, Send, ArrowLeft } from 'lucide-react';
 import { UserProfile } from '../domains/d01_auth';
 import { fetchProfilesByIds } from '../domains/d02_profiles';
-import { fetchAllUserDirectMessages, sendDirectMessage, DirectMessage } from '../domains/d14_messaging';
+import { fetchAllUserDirectMessages, sendDirectMessage, checkDmAuthorization, DirectMessage } from '../domains/d14_messaging';
+import { followUser, FollowState } from '../domains/d03_social_graph';
+import { LockedDmComposer } from './LockedDmComposer';
 
 interface PulseDmModalProps {
   user: UserProfile | null;
   onClose: () => void;
+  initialRecipient?: string | null;
 }
 
-export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => {
+export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose, initialRecipient = null }) => {
   const [activeTab, setActiveTab] = useState<'feed' | 'privacy'>('feed');
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedRecipient, setSelectedRecipient] = useState<string | null>(null);
+  const [selectedRecipient, setSelectedRecipient] = useState<string | null>(initialRecipient);
   const [replyContent, setReplyContent] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
+  const [followState, setFollowState] = useState<FollowState | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [checking, setChecking] = useState(false);
 
   const userId = user?.id || 'guest';
 
@@ -29,6 +36,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
       const items = await fetchAllUserDirectMessages(userId);
       setMessages(items);
       const partners = [...new Set(items.map(item => item.sender_id === userId ? item.recipient_id : item.sender_id))];
+      if (initialRecipient && !partners.includes(initialRecipient)) partners.push(initialRecipient);
       const profiles = await fetchProfilesByIds(partners);
       setNames(Object.fromEntries(profiles.map(profile => [profile.id, profile.username])));
     } catch (e) {
@@ -38,24 +46,62 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
     }
   };
 
+  const refreshAuthorization = async (recipientId: string | null) => {
+    if (!recipientId || !user?.id) {
+      setComposerOpen(false);
+      setFollowState(null);
+      setLoadError(false);
+      return;
+    }
+    setChecking(true);
+    const authCheck = await checkDmAuthorization(user.id, recipientId);
+    setFollowState(authCheck.followState ?? null);
+    setLoadError(Boolean(authCheck.loadError));
+    setComposerOpen(authCheck.authorized);
+    if (!authCheck.authorized) setSendError(authCheck.reason || null);
+    else setSendError(null);
+    setChecking(false);
+  };
+
   useEffect(() => {
     void loadMessages();
   }, [userId]);
 
+  useEffect(() => {
+    if (initialRecipient) setSelectedRecipient(initialRecipient);
+  }, [initialRecipient]);
+
+  useEffect(() => {
+    void refreshAuthorization(selectedRecipient);
+  }, [selectedRecipient, user?.id]);
+
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!replyContent.trim() || !selectedRecipient) return;
+    if (!replyContent.trim() || !selectedRecipient || !composerOpen) return;
     setSending(true);
     try {
       const res = await sendDirectMessage(userId, selectedRecipient, replyContent.trim());
       if (res.success) setReplyContent('');
-      setSendError(res.success ? null : 'Your message was not sent. Please try again.');
+      setSendError(res.success ? null : (res.error || 'Your message was not sent. Please try again.'));
+      if (!res.success) await refreshAuthorization(selectedRecipient);
       await loadMessages();
     } catch (err) {
       console.warn('Failed to send DM:', err);
     } finally {
       setSending(false);
     }
+  };
+
+  const handleEcho = async () => {
+    if (!selectedRecipient || !user?.id) return;
+    setChecking(true);
+    const res = await followUser(user.id, selectedRecipient);
+    if (!res.success) {
+      setSendError(res.error || 'Failed to ECHO user.');
+      setChecking(false);
+      return;
+    }
+    await refreshAuthorization(selectedRecipient);
   };
 
   const nameOf = (id: string) => names[id] ? `@${names[id]}` : 'Deleted or hidden account';
@@ -71,6 +117,10 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
       return '01:07 PM';
     }
   };
+
+  const threadMessages = selectedRecipient
+    ? messages.filter(m => m.sender_id === selectedRecipient || m.recipient_id === selectedRecipient)
+    : [];
 
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/50 dark:bg-black/80 backdrop-blur-sm select-none font-sans">
@@ -148,7 +198,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
               <div className="bg-[#F0F2F5] dark:bg-zinc-900/50 border border-[#DBDBDB] dark:border-zinc-800/80 rounded-2xl p-4 space-y-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#050505] dark:text-zinc-400">Allowed Sender Policy</span>
                 <p className="text-xs text-[#65676B] dark:text-zinc-400 leading-relaxed">
-                  Only people you have a confirmed Vibe with can write to you, and nobody you blocked.
+                  Only people who ECHO each other can write to you, and nobody you blocked.
                 </p>
               </div>
             </div>
@@ -168,9 +218,7 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
               </div>
 
               <div className="flex-1 space-y-2 overflow-y-auto max-h-[220px] pr-1">
-                {messages
-                  .filter(m => m.sender_id === selectedRecipient || m.recipient_id === selectedRecipient)
-                  .map(m => {
+                {threadMessages.map(m => {
                     const isMe = m.sender_id === userId;
                     return (
                       <div
@@ -194,7 +242,8 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
                   })}
               </div>
 
-              {sendError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{sendError}</p>}
+              {sendError && composerOpen && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{sendError}</p>}
+              {composerOpen ? (
               <form onSubmit={handleSend} className="flex gap-2 pt-2 border-t border-[#E4E6EB] dark:border-zinc-900">
                 <input
                   type="text"
@@ -211,6 +260,15 @@ export const PulseDmModal: React.FC<PulseDmModalProps> = ({ user, onClose }) => 
                   <Send className="w-3.5 h-3.5" />
                 </button>
               </form>
+              ) : (
+                <LockedDmComposer
+                  followState={followState}
+                  loadError={loadError}
+                  busy={checking}
+                  onEcho={() => { void handleEcho(); }}
+                  onRetry={() => { void refreshAuthorization(selectedRecipient); }}
+                />
+              )}
             </div>
           ) : loading ? (
             <div className="py-12 text-center text-xs font-mono text-[#65676B] dark:text-zinc-400 animate-pulse">

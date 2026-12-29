@@ -342,7 +342,7 @@ Each S01–S18 slice preserves all of its original detailed functional, security
 
 **Tests:** generic D14 source-context contract acceptance/denial using explicit test fixtures only; send/receive/read/reconnect/idempotent retry; D23 dedup/unread/deep-link authorization; report creates case input but **not** a strike; duplicate same-incident reports can merge without multiplying punishment; private/blocked source access denial; under-scoped moderator denial.
 
-**Staging acceptance:** D14/D23/D21 infrastructure is exercised in production-shaped staging with clearly marked staging test principals and contract fixtures; no source-specific conversation context is declared `STAGING ACCEPTED` here. Guardian consultation is accepted in S10, Community chat in S11, confirmed-Vibe personal DM in S12, Event discussion in S13 and Marketplace negotiation chat in S14 using their real canonical source records.
+**Staging acceptance:** D14/D23/D21 infrastructure is exercised in production-shaped staging with clearly marked staging test principals and contract fixtures; no source-specific conversation context is declared `STAGING ACCEPTED` here. Guardian consultation is accepted in S10, Community chat in S11, mutual-ECHO personal DM in S12, Event discussion in S13 and Marketplace negotiation chat in S14 using their real canonical source records.
 
 **Exit criteria:** D14, D23 and the D21 report/case core are production-capable shared engines; each later source domain can activate its context through the frozen authorization contract without D14/D23/D21 becoming a foreign writer.
 
@@ -600,11 +600,11 @@ The VQULTIMATE root `Master Plan.md`, `Requirements.md`, `structure.md` and `Dat
 
 **Security:** age/opt-in where required, block/privacy rules, replay/deadline enforcement, no compatibility-score fabrication.
 
-**Tests:** Pull acceptance→exactly one Vibe; follow does not; invitation/one-sided VibeCheck does not; reciprocal qualifying completion does; VibeFlash does not; 180/33 second boundaries; restart-safe deadlines; confirmed Vibe gates ordinary DM.
+**Tests:** Pull acceptance→exactly one Vibe; follow does not; invitation/one-sided VibeCheck does not; reciprocal qualifying completion does; VibeFlash does not; 180/33 second boundaries; restart-safe deadlines; mutual ECHO gates ordinary DM.
 
 **Admin/moderation integration:** add operational safety/report views for Drift/Pulls/Vibes, VibeCheck and VibeFlash, including participant-safety and abuse/rate-problem cases. D21 may sanction abuse but cannot fabricate D17 connection state, D18 responses/completion/Mosaic access or challenge outcomes.
 
-**Staging:** two-device Pull/Vibe/DM and VibeCheck; multi-user VibeFlash; source-specific personal DM is accepted here only after the real confirmed D17 Vibe exists.
+**Staging:** two-device Pull/Vibe/DM and VibeCheck; multi-user VibeFlash; source-specific personal DM is accepted here only after mutual ECHO exists.
 
 **Exit criteria:** D17 connection truth and D18 challenge truth remain separate and deterministic.
 
@@ -1066,8 +1066,8 @@ The following table maps every requirement identifier found in the approved `Req
 |---|---|---|---|
 | Authentication → profile | D01 identity/session → D02 profile/preferences | S02→S04 | canonical user, privacy-safe profile, cross-host same account |
 | Telegram identity → D01 | Telegram host verification → D01 link/session | S02 | tamper/replay tests; no duplicate identity |
-| Follow → Orbit/Echo | D03 directed follow → outbound Orbit/inbound Echo projections | S04 | one edge, two views; no Vibe/DM grant |
-| Pull → confirmed Vibe → DM | D17 Pull pending → Accept → Vibe → D14 DM membership | S12 + S05 | reject/pass no Vibe; accept idempotent; block/privacy enforced |
+| Follow → Orbit/Echo | D03 directed follow → outbound Orbit/inbound Echo projections | S04 | one edge, two views; mutual ECHO grants ordinary DMs |
+| Pull → confirmed Vibe | D17 Pull pending → Accept → Vibe | S12 + S05 | reject/pass no Vibe; accept idempotent; block/privacy enforced; DMs still need mutual ECHO |
 | Reciprocal VibeCheck → Vibe | D18 validates both responses/deadline → idempotent D17 confirm | S12 | invitation/one-sided/expired none; reciprocal exactly one |
 | Places → proximity → check-in → VQ | D04 evidence → D05 5m/uncertainty decision → D20 qualified award | S07→S08→S06 | no client-distance authority; duplicate event no extra VQ |
 | Place validation → confidence policy | D05 observation → active versioned D05 confidence policy → result; Admin invokes D05 policy command | S08/S15 | audit/version/effective time/recompute without observation rewrite |

@@ -2,12 +2,12 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Avatar } from './Avatar';
 import { MessageCircle, Camera, ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { pollWhileVisible } from '../lib/requests';
-import { checkPlatformAdmin } from '../domains/d01_auth';
+import { checkPlatformAdmin, askForAccount } from '../domains/d01_auth';
 import { fetchVibePosts, VibePostItem, VibeComment } from '../domains/d12_social';
 import { fetchDemoProfiles, UserProfile } from '../domains/d02_profiles';
 import { fetchOrbitProfiles, fetchEchoProfiles } from '../domains/d03_social_graph';
 import { fetchPendingPulls, fetchConfirmedVibes, ConnectionPull, ConfirmedVibe } from '../domains/d17_matching';
-import { DirectMessage } from '../domains/d14_messaging';
+import { checkDmAuthorization, fetchDirectMessages, DirectMessage } from '../domains/d14_messaging';
 import {
   fetchDriftRooms,
   fetchRoomSoulCounts,
@@ -125,6 +125,22 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
   const showToast = (msg: string) => {
     setNotificationToast(msg);
     setTimeout(() => setNotificationToast(null), 2500);
+  };
+
+  const handleOpenChat = async (targetUser: { id: string; name: string; handle: string; avatar: string }) => {
+    setDmAuthError(null);
+    if (!user) {
+      askForAccount();
+      return;
+    }
+    const authCheck = await checkDmAuthorization(user.id, targetUser.id);
+    const msgs = await fetchDirectMessages(user.id, targetUser.id);
+    setSelectedProfile(null);
+    setActiveChatUser(targetUser);
+    setChatMessages(msgs);
+    if (!authCheck.authorized) {
+      setDmAuthError(authCheck.reason || 'You can message each other when you both ECHO each other.');
+    }
   };
 
   const handleScroll = (direction: 'left' | 'right') => {
@@ -425,6 +441,14 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
           currentUser={user}
           onClose={() => setSelectedProfile(null)}
           onToast={showToast}
+          onMessage={(profile) => {
+            void handleOpenChat({
+              id: profile.id,
+              name: profile.full_name,
+              handle: profile.username,
+              avatar: profile.avatar_url || ''
+            });
+          }}
         />
       )}
 

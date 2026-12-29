@@ -21,7 +21,7 @@ export function PullsPanel({ user, setPendingPulls, setConfirmedVibes, showToast
     if (res.success) {
       setPendingPulls(prev => prev.filter(p => p.id !== pull.id));
       fetchConfirmedVibes(user.id).then(setConfirmedVibes);
-      showToast(`Pull accepted. You can now message each other.`);
+      showToast(`Pull accepted. You now have a confirmed Vibe.`);
     } else {
       showToast(res.error || 'Failed to accept pull');
     }
@@ -46,7 +46,7 @@ export function PullsPanel({ user, setPendingPulls, setConfirmedVibes, showToast
             <div className="space-y-0.5">
               <h3 className="font-bold text-xs text-amber-700 dark:text-amber-400 uppercase tracking-wider">REQUESTS FOR YOU</h3>
               <p className="text-xs text-[#65676B] dark:text-neutral-400">
-                Explorers inviting you into their Vibe squad. Accept establishes a confirmed Vibe and unlocks 1:1 personal DMs.
+                Explorers inviting you into their Vibe squad. Accept establishes a confirmed Vibe.
               </p>
             </div>
             <span className="text-xs px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 border dark:border-amber-500/30 font-bold whitespace-nowrap">

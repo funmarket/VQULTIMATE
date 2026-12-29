@@ -1,3 +1,5 @@
+import type { FollowState } from '../d03_social_graph';
+
 export interface DirectMessage {
   id: string;
   sender_id: string;
@@ -10,6 +12,8 @@ export interface DirectMessage {
 export interface DmAuthorizationResult {
   authorized: boolean;
   reason?: string;
+  followState?: FollowState | null;
+  loadError?: boolean;
 }
 
 export interface SendMessageResult {

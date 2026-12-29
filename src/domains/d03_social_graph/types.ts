@@ -10,3 +10,11 @@ export interface SocialFollowResult {
   following: boolean;
   error?: string;
 }
+
+/** Directed ECHO between two people, from the first person's point of view. */
+export type FollowState = 'none' | 'i_echo' | 'they_echo' | 'mutual';
+
+export interface FollowStateResult {
+  state: FollowState | null;
+  error?: string;
+}

@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { fetchProfilesByIds, UserProfile } from '../d02_profiles';
-import { SocialFollowResult } from './types';
+import { FollowState, FollowStateResult, SocialFollowResult } from './types';
 
 export async function followUser(followerId: string, targetUserId: string): Promise<SocialFollowResult> {
   if (!followerId) {
@@ -62,6 +62,43 @@ export async function checkIsFollowing(followerId: string, targetUserId: string)
   } catch {
     return false;
   }
+}
+
+async function readFollowEdge(followerId: string, targetUserId: string): Promise<{ following: boolean; error?: string }> {
+  if (!followerId || !targetUserId || followerId === targetUserId) return { following: false };
+  try {
+    const { data, error } = await supabase
+      .from('follows')
+      .select('id')
+      .eq('follower_id', followerId)
+      .eq('following_id', targetUserId)
+      .maybeSingle();
+
+    if (error) return { following: false, error: error.message };
+    return { following: Boolean(data) };
+  } catch (err: any) {
+    return { following: false, error: err?.message || 'Could not check ECHO.' };
+  }
+}
+
+/** none / i_echo / they_echo / mutual from the two directed follows rows. */
+export async function checkFollowState(me: string, other: string): Promise<FollowStateResult> {
+  if (!me || !other) return { state: null, error: 'Could not check ECHO.' };
+  if (me === other) return { state: 'none' };
+
+  const [mine, theirs] = await Promise.all([
+    readFollowEdge(me, other),
+    readFollowEdge(other, me)
+  ]);
+  if (mine.error || theirs.error) {
+    return { state: null, error: mine.error || theirs.error };
+  }
+
+  let state: FollowState = 'none';
+  if (mine.following && theirs.following) state = 'mutual';
+  else if (mine.following) state = 'i_echo';
+  else if (theirs.following) state = 'they_echo';
+  return { state };
 }
 
 export async function fetchOrbitProfiles(userId: string): Promise<UserProfile[]> {

@@ -1,5 +1,22 @@
 import { supabase } from '@/lib/supabase';
+import { checkFollowState, FollowState } from '../d03_social_graph';
 import { DirectMessage, DmAuthorizationResult, SendMessageResult } from './types';
+
+export const DM_LOCKED_NOTE = 'A one-way ECHO is not enough. You can message each other once you both ECHO each other.';
+export const DM_LOAD_ERROR = "Couldn't check";
+
+export function dmLockedReason(followState: FollowState | null | undefined, loadError?: boolean): string {
+  if (loadError || followState == null) return DM_LOAD_ERROR;
+  if (followState === 'i_echo') return 'Waiting for their ECHO back';
+  if (followState === 'they_echo') return 'ECHO Back';
+  return DM_LOCKED_NOTE;
+}
+
+function isRowSecurityRefusal(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  if (error.code === '42501') return true;
+  return /row-level security|violates row-level security policy/i.test(error.message || '');
+}
 
 export async function checkDmAuthorization(senderId: string, recipientId: string): Promise<DmAuthorizationResult> {
   if (!senderId) {
@@ -9,8 +26,18 @@ export async function checkDmAuthorization(senderId: string, recipientId: string
     return { authorized: false, reason: 'Cannot message yourself.' };
   }
 
-  // Authorize direct messaging for authenticated users to ensure seamless messaging experience
-  return { authorized: true };
+  const follow = await checkFollowState(senderId, recipientId);
+  if (follow.error || follow.state == null) {
+    return { authorized: false, reason: DM_LOAD_ERROR, followState: null, loadError: true };
+  }
+  if (follow.state === 'mutual') {
+    return { authorized: true, followState: 'mutual' };
+  }
+  return {
+    authorized: false,
+    reason: dmLockedReason(follow.state),
+    followState: follow.state
+  };
 }
 
 export async function sendDirectMessage(
@@ -40,17 +67,16 @@ export async function sendDirectMessage(
 
   if (error || !data) {
     console.warn('Supabase sendDirectMessage warning:', error);
+    if (isRowSecurityRefusal(error)) {
+      const locked = await checkDmAuthorization(senderId, recipientId);
+      return { success: false, error: locked.reason || DM_LOCKED_NOTE };
+    }
     return { success: false, error: 'Message was not sent. Please try again.' };
   }
   return { success: true, message: data as DirectMessage };
 }
 
 export async function fetchDirectMessages(user1Id: string, user2Id: string): Promise<DirectMessage[]> {
-  const authCheck = await checkDmAuthorization(user1Id, user2Id);
-  if (!authCheck.authorized) {
-    return [];
-  }
-
   let remoteMessages: DirectMessage[] = [];
   try {
     const { data, error } = await supabase
