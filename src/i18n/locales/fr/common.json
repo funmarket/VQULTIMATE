@@ -36,6 +36,7 @@
     "explorerStampKey": "Clé de Timbre",
     "messages": "Messages & DMs",
     "notifications": "Notifications",
+    "purse": "Portefeuille",
     "localDeviceAi": {
       "title": "IA Locale du Terminal",
       "description": "Connectez votre propre IA locale (Ollama, Gemini Nano, etc.) pour booster la recherche et les recommandations de vibes."
@@ -406,7 +407,13 @@
     "noBio": "Pas encore de biographie.",
     "noTours": "Pas encore de circuits.",
     "notBookable": "Un parcours, pas encore proposé comme visite à réserver.",
-    "perPerson": "/ personne"
+    "perPerson": "/ personne",
+    "handshakeRequired": "Un Handshake est requis avant de publier un avis.",
+    "handshakePending": "Votre Handshake est encore en attente. Vous pourrez laisser un avis après acceptation.",
+    "handshakeDeclined": "Ce Handshake a été refusé, un avis ne peut pas être publié.",
+    "alreadyReviewed": "Vous avez déjà laissé un avis pour ce Guardian.",
+    "noReviews": "Pas encore d'avis. Terminez un Handshake pour partager le premier !",
+    "reviewPosted": "Avis vérifié publié !"
   },
   "checkins": {
     "recent": "Check-ins récents",

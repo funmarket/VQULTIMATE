@@ -36,6 +36,7 @@
     "explorerStampKey": "探索者印章钥匙",
     "messages": "消息和私信",
     "notifications": "通知",
+    "purse": "钱包",
     "localDeviceAi": {
       "title": "本地设备人工智能",
       "description": "连接您自己的本地AI（Ollama、Gemini Nano等）以增强搜索和氛围推荐。"
