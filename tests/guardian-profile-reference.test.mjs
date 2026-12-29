@@ -30,7 +30,9 @@ test('GuardianDetailModal matches funmarket/VQgemini reference screenshots', () 
   // 5. Handshake-Gated Reviews matching Screenshot 2
   assert.match(modalContent, /HANDSHAKE-GATED REVIEWS/, 'Modal must display HANDSHAKE-GATED REVIEWS section');
   assert.match(modalContent, /Max 111 chars/, 'Modal must display Max 111 chars constraint label');
-  assert.match(modalContent, /Handshake required before reviews can be posted/, 'Reviews section must gate review posting when handshake is unconfirmed');
+  assert.match(modalContent, /guardianDetail\.handshakeRequired/, 'Reviews section must gate review posting when handshake is unconfirmed');
+  assert.match(modalContent, /guardianDetail\.alreadyReviewed/, 'Reviews section must say when this person already reviewed');
+  assert.match(readFileSync(resolve('src/i18n/locales/en/common.json'), 'utf8'), /Handshake required before reviews can be posted/, 'English copy still gates reviews on a Handshake');
 
   // 6. Sticky Bottom Message Bar matching Screenshot 2
   assert.match(modalContent, /MESSAGE GUARDIAN/, 'Modal must display sticky bottom MESSAGE GUARDIAN button');
@@ -63,8 +65,10 @@ test('D19 Reviews domain enforces 111-character limit and Handshake gating', () 
 
   assert.match(reviewsApi, /111/, 'D19 must enforce 111 character limit constraint');
   assert.match(reviewsApi, /hasCompletedHandshake/, 'D19 must check for completed handshake before submission');
+  assert.match(reviewsApi, /hasReviewedGuardian/, 'D19 must check whether this person already reviewed');
   assert.match(reviewsApi, /submitGuardianReview/, 'D19 must export submitGuardianReview');
   assert.match(reviewsApi, /fetchGuardianReviews/, 'D19 must export fetchGuardianReviews');
+  assert.doesNotMatch(reviewsApi, /user_name: newReview\.reviewer_name/, 'the client must not send the display name as authority');
   assert.doesNotMatch(reviewsApi, /localStorage/, 'a review exists only when the database has it');
   assert.match(reviewsApi, /if \(error \|\| !data\) \{[^}]*success: false/, 'a refused review is not reported as posted');
 });
