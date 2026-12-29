@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Map as MapLibreMap,
   Marker,
@@ -41,6 +42,8 @@ interface OrbitMapProps {
   userCoords: Coords | null;
   draftCoords: Coords | null;
   draftActive: boolean;
+  /** The map sits inside a scrolling page: one finger scrolls it, two move the map. */
+  pageScrolls: boolean;
   mapRef: React.MutableRefObject<MapLibreMap | null>;
   onReady: (startedAtUser: boolean) => void;
   onViewportChange: (bounds: MapBounds) => void;
@@ -71,7 +74,8 @@ function visibleBounds(map: MapLibreMap): MapBounds {
 }
 
 export default function OrbitMap(props: OrbitMapProps) {
-  const { theme, places, userCoords, draftCoords, mapRef } = props;
+  const { theme, places, userCoords, draftCoords, mapRef, pageScrolls } = props;
+  const { t } = useTranslation();
   const container = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
   latest.current = props;
@@ -102,6 +106,12 @@ export default function OrbitMap(props: OrbitMapProps) {
         zoom: start ? 13.5 : DEFAULT_ZOOM,
         pitch: start ? 45 : 0,
         bearing: -17,
+        cooperativeGestures: latest.current.pageScrolls,
+        locale: {
+          'CooperativeGesturesHandler.MobileHelpText': t('exploreMap.twoFingers'),
+          'CooperativeGesturesHandler.WindowsHelpText': t('exploreMap.ctrlZoom'),
+          'CooperativeGesturesHandler.MacHelpText': t('exploreMap.cmdZoom')
+        },
         // Map credits are rendered below the map, away from the GPS readout.
         attributionControl: false
       });
@@ -238,6 +248,13 @@ export default function OrbitMap(props: OrbitMapProps) {
       }
     };
   }, []);
+
+  useEffect(() => {
+    const gestures = mapRef.current?.cooperativeGestures;
+    if (!gestures) return;
+    if (pageScrolls) gestures.enable();
+    else gestures.disable();
+  }, [ready, pageScrolls]);
 
   useEffect(() => {
     if (appliedTheme.current === theme) return;

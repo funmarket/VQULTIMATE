@@ -422,5 +422,15 @@
     "decline": "Decline",
     "failed": "Not saved. Try again.",
     "loadFailed": "Handshake requests could not be loaded."
+  },
+  "exploreMap": {
+    "nearYou": "Near you",
+    "finding": "Finding you…",
+    "locationOff": "Location off",
+    "noneNearby": "No places near you yet.",
+    "needLocation": "Turn on location to see places near you.",
+    "twoFingers": "Use two fingers to move the map",
+    "ctrlZoom": "Use Ctrl + scroll to zoom the map",
+    "cmdZoom": "Use ⌘ + scroll to zoom the map"
   }
 }

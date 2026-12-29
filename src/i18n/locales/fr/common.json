@@ -423,5 +423,15 @@
     "decline": "Refuser",
     "failed": "Non enregistré. Réessayez.",
     "loadFailed": "Impossible de charger les demandes."
+  },
+  "exploreMap": {
+    "nearYou": "Près de vous",
+    "finding": "Localisation en cours…",
+    "locationOff": "Localisation désactivée",
+    "noneNearby": "Aucun lieu près de vous pour l'instant.",
+    "needLocation": "Activez la localisation pour voir les lieux proches.",
+    "twoFingers": "Utilisez deux doigts pour déplacer la carte",
+    "ctrlZoom": "Ctrl + défilement pour zoomer la carte",
+    "cmdZoom": "⌘ + défilement pour zoomer la carte"
   }
 }

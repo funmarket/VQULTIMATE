@@ -308,3 +308,10 @@ Waiting requests are counted on the bell, recounted at sign-in, when notificatio
 Open: the database still allows a review without an accepted Handshake.
 
 Lesson: test a two-person flow from the second person's side.
+
+## Explore map on phones
+
+One finger now scrolls the page over the map and two move it; the full screen map keeps one-finger panning. The rings over the map are gone and coordinates are replaced by "Near you", "Finding you…" or "Location off" (suggested by the HOOMA map session, approved by the owner).
+Checked in an emulated phone with real touch events: the old map moved and the page did not scroll; now the reverse. Not tried on a real phone.
+
+The earlier note that `places_in_view` is unapplied is out of date: it is applied.

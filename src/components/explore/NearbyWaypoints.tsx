@@ -162,9 +162,9 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
             <Compass className="w-8 h-8 text-[#075CE5]/60 dark:text-orange-400/60 mx-auto" />
             <h4 className="font-bold text-sm text-[#050505] dark:text-white">No cultural waypoints available</h4>
             <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-sm mx-auto">
-              {locationState.coords
-                ? `No places were returned for your current location (${locationState.coords.lat.toFixed(4)}, ${locationState.coords.lng.toFixed(4)}). Zero mock fallback is active.`
-                : 'Awaiting device location coordinates to scan for nearby cultural waypoints.'}
+              {t(locationState.coords ? 'exploreMap.noneNearby'
+                : locationState.status === 'requesting' ? 'exploreMap.finding'
+                : 'exploreMap.needLocation')}
             </p>
           </div>
         )}

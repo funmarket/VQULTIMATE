@@ -1,4 +1,5 @@
 import React, { Suspense, lazy } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { MapBounds, VibePlace } from '../../domains/d05_places';
 import type { DeviceLocationState } from '../../domains/d04_geo_presence';
@@ -24,6 +25,7 @@ interface ExploreMapPanelProps {
 
 export function ExploreMapPanel({ isFullScreen, mapPlaces, locationState, draftCoords, isDraftModeActive, mapInstance, hasInitiallyCenteredRef, setMapReady, setViewport, onSelectPlace, setDraftCoords, mapTruncated }: ExploreMapPanelProps) {
   const { theme } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <>
@@ -32,6 +34,7 @@ export function ExploreMapPanel({ isFullScreen, mapPlaces, locationState, draftC
         <Suspense fallback={<div role="status" className="absolute inset-0 flex items-center justify-center text-xs text-[#65676B] dark:text-neutral-400">Loading map…</div>}>
           <OrbitMap
             theme={theme === 'light' ? 'light' : 'dark'}
+            pageScrolls={!isFullScreen}
             places={mapPlaces}
             userCoords={locationState.coords}
             draftCoords={draftCoords}
@@ -47,31 +50,19 @@ export function ExploreMapPanel({ isFullScreen, mapPlaces, locationState, draftC
           />
         </Suspense>
 
-        {/* Soft Organic Concentric Rings Visual Overlay (Matches Reference 0DvcX_6bc6cde4.jpg) */}
-        <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
-          {/* Outer ring */}
-          <div className="absolute w-[320px] h-[320px] rounded-full border border-[#0866FF]/20 dark:border-purple-500/20 animate-pulse" style={{ animationDuration: '6s' }} />
-          {/* Middle ring */}
-          <div className="absolute w-56 h-56 rounded-full border border-teal-600/20 dark:border-teal-500/25" />
-          {/* Inner ring */}
-          <div className="absolute w-36 h-36 rounded-full border border-[#0866FF]/25 dark:border-orange-500/30 animate-pulse" style={{ animationDuration: '3s' }} />
-        </div>
-
         {/* The map's name, out of the way of the map itself. */}
         <p className="absolute top-3 left-3 pointer-events-none rounded-lg bg-white/85 dark:bg-neutral-950/80 px-2 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#075CE5] dark:text-amber-200">
           Vibe Orbit
         </p>
 
-        {/* Bottom Legend Overlay with Real Device Coordinates */}
+        {/* Where the person is, in words, and how many places the map shows */}
         <div className="absolute bottom-3 left-3 right-3 bg-white/90 dark:bg-neutral-950/85 backdrop-blur-xl border border-[#DBDBDB] dark:border-neutral-800 rounded-2xl p-3 flex items-center justify-between text-xs shadow-sm dark:shadow-none">
           <div className="flex items-center space-x-2">
             <span className={`w-2 h-2 rounded-full ${locationState.status === 'granted' ? 'bg-[#0866FF] dark:bg-cyan-400 animate-pulse' : 'bg-[#65676B] dark:bg-neutral-500'}`} />
             <span className="font-bold text-[#050505] dark:text-white">
-              {locationState.status === 'granted' && locationState.coords
-                ? `GPS Active: ${locationState.coords.lat.toFixed(4)}, ${locationState.coords.lng.toFixed(4)}`
-                : locationState.status === 'requesting'
-                ? 'Acquiring GPS Signal...'
-                : 'GPS Offline'}
+              {t(locationState.status === 'granted' && locationState.coords ? 'exploreMap.nearYou'
+                : locationState.status === 'requesting' ? 'exploreMap.finding'
+                : 'exploreMap.locationOff')}
             </span>
           </div>
           <span className="ml-2 shrink-0 whitespace-nowrap text-xs text-[#65676B] dark:text-neutral-400 font-medium">
