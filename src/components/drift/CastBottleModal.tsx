@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Wine, Waves, Clock, X, Sparkles, Globe } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
-import { spreadOut } from '../../lib/requests';
+import { pollWhileVisible } from '../../lib/requests';
 import {
   DriftBottle,
   DriftRoom,
@@ -56,25 +55,14 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
       if (isMounted) setFloatingBottles(bottles);
     });
 
-    const live = spreadOut(() => {
-      void fetchFloatingBottles().then((bottles) => {
-        if (isMounted) setFloatingBottles(bottles);
-      });
-    });
-    const channel = supabase
-      .channel('drift_global_bottles_realtime')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'drift_bottles' },
-        live.trigger
-      )
-      .subscribe();
-
-    return () => {
-      isMounted = false;
-      live.cancel();
-      supabase.removeChannel(channel);
-    };
+    let busy = false;
+    const stop = pollWhileVisible(async () => {
+      if (busy) return;
+      busy = true;
+      try { const rows = await fetchFloatingBottles(); if (isMounted) setFloatingBottles(rows); }
+      finally { busy = false; }
+    }, 10000);
+    return () => { isMounted = false; stop(); };
   }, []);
 
   const handleCast = async (e: React.FormEvent) => {

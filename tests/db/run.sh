@@ -50,4 +50,6 @@ run -f supabase/migrations/20261230014000_place_freshness_validation_truth.sql
 run -At -f tests/db/place_freshness_validations.sql
 run -f supabase/migrations/20261230230000_drift_private_lifecycle.sql
 run -At -f tests/db/drift_private_lifecycle.sql
+run -f supabase/migrations/20261230231000_drift_anonymous_projection.sql
+run -At -f tests/db/drift_anonymous_projection.sql
 bash tests/db/release_gate.sh

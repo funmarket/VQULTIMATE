@@ -109,23 +109,8 @@ export async function fetchDriftRooms(): Promise<DriftRoom[]> {
 
 // Room Presence & Active Souls
 export async function fetchRoomPresenceSouls(roomId: string): Promise<DriftPresence[]> {
-  try {
-    const ninetySecAgo = new Date(Date.now() - 90 * 1000).toISOString();
-    const { data, error } = await supabase
-      .from('drift_room_presence')
-      .select('*')
-      .eq('room_id', roomId)
-      .gt('last_heartbeat', ninetySecAgo)
-      .order('last_heartbeat', { ascending: false })
-      .limit(100);
-
-    if (!error && data) {
-      return data as DriftPresence[];
-    }
-  } catch (err) {
-    console.warn('fetchRoomPresenceSouls warning:', err);
-  }
-  return [];
+  const { data, error } = await supabase.rpc('rpc_drift_read', { p_kind: 'presence', p_room: roomId });
+  return error || !data ? [] : data as DriftPresence[];
 }
 
 /** How many people are in each room right now, in one request. */
@@ -161,34 +146,11 @@ export async function recordRoomPresence(
   gender?: 'M' | 'F' | null
 ): Promise<void> {
   if (!roomId || !userId) return;
-  try {
-    const upsertData: any = {
-      room_id: roomId,
-      user_id: userId,
-      alias_id: aliasId,
-      alias_handle: aliasHandle,
-      avatar_color: avatarColor,
-      last_heartbeat: new Date().toISOString()
-    };
-    await supabase
-      .from('drift_room_presence')
-      .upsert(upsertData, { onConflict: 'room_id,user_id' });
-  } catch (err) {
-    console.warn('recordRoomPresence error:', err);
-  }
+  await supabase.rpc('rpc_drift_write', { p_action: 'presence', p_data: { room_id: roomId } });
 }
-
 export async function leaveRoomPresence(roomId: string, userId: string): Promise<void> {
   if (!roomId || !userId) return;
-  try {
-    await supabase
-      .from('drift_room_presence')
-      .delete()
-      .eq('room_id', roomId)
-      .eq('user_id', userId);
-  } catch (err) {
-    console.warn('leaveRoomPresence error:', err);
-  }
+  await supabase.rpc('rpc_drift_write', { p_action: 'leave', p_data: { room_id: roomId } });
 }
 
 // The server authorizes, saves and audits room/global changes atomically.

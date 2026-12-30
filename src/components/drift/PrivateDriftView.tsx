@@ -15,7 +15,7 @@ import {
   X,
   Smile
 } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { pollWhileVisible } from '../../lib/requests';
 import {
   DriftPrivateThread,
   DriftPrivateMessage,
@@ -104,38 +104,25 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
 
   // Load messages and reveal status
   useEffect(() => {
-    fetchPrivateMessages(thread.id).then(setMessages);
-    fetchRevealRequest(thread.id).then((reqs) => {
-      const myReq = reqs.find((r) => r.requester_user_id === currentUserId);
-      if (myReq) {
-        if (myReq.status === 'accepted') setRevealState('accepted');
-        else setRevealState('pending');
-      }
-      const isBothAccepted = reqs.some(r => r.status === 'accepted');
-      if (isBothAccepted) {
-        setRevealState('accepted');
-      }
-    });
-
-    // Realtime subscription on this thread
-    const channel = supabase
-      .channel(`drift_private_${thread.id}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'drift_private_messages', filter: `thread_id=eq.${thread.id}` },
-        (payload) => {
-          const newMsg = payload.new as DriftPrivateMessage;
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === newMsg.id)) return prev;
-            return [...prev, newMsg];
-          });
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
+    let active = true;
+    let busy = false;
+    setMessages([]);
+    setRevealState('idle');
+    const refresh = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const [rows, reqs] = await Promise.all([fetchPrivateMessages(thread.id), fetchRevealRequest(thread.id)]);
+        if (!active) return;
+        setMessages(rows);
+        if (reqs.some(r => r.status === 'accepted')) setRevealState('accepted');
+        else if (reqs.some(r => r.requester_user_id === currentUserId)) setRevealState('pending');
+        else setRevealState('idle');
+      } finally { busy = false; }
     };
+    void refresh();
+    const stop = pollWhileVisible(refresh, 5000);
+    return () => { active = false; stop(); };
   }, [thread.id, currentUserId]);
 
   useEffect(() => {

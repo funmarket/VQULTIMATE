@@ -2,8 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { SafetySheet } from '../safety/SafetySheet';
 import type { ReportSubject, SafetyPerson } from '../../domains/d21_safety';
 import { CheckCircle2 } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
-import { spreadOut } from '../../lib/requests';
+import { pollWhileVisible } from '../../lib/requests';
 import {
   DriftRoom,
   DriftAlias,
@@ -82,25 +81,14 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
       if (isMounted) setFloatingBottles(bottles);
     });
 
-    const live = spreadOut(() => {
-      void fetchFloatingBottles(room.id).then((bottles) => {
-        if (isMounted) setFloatingBottles(bottles);
-      });
-    });
-    const channel = supabase
-      .channel('drift_room_floating_bottles_' + room.id)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'drift_bottles' },
-        live.trigger
-      )
-      .subscribe();
-
-    return () => {
-      isMounted = false;
-      live.cancel();
-      supabase.removeChannel(channel);
-    };
+    let busy = false;
+    const stop = pollWhileVisible(async () => {
+      if (busy) return;
+      busy = true;
+      try { const rows = await fetchFloatingBottles(room.id); if (isMounted) setFloatingBottles(rows); }
+      finally { busy = false; }
+    }, 10000);
+    return () => { isMounted = false; stop(); };
   }, [room.id]);
 
   // Telegram-style Emoji Picker State

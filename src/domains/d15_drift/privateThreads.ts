@@ -26,67 +26,17 @@ export async function createOrGetPrivateThread(payload: {
 }
 
 export async function fetchPrivateThreadById(threadId: string): Promise<DriftPrivateThread | null> {
-  try {
-    const { data, error } = await supabase
-      .from('drift_private_threads')
-      .select('*')
-      .eq('id', threadId)
-      .maybeSingle();
-
-    if (error) {
-      console.warn('fetchPrivateThreadById error:', error);
-      return null;
-    }
-    return data as DriftPrivateThread;
-  } catch (err) {
-    console.warn('fetchPrivateThreadById exception:', err);
-    return null;
-  }
+  const { data, error } = await supabase.rpc('rpc_drift_read', { p_kind: 'threads', p_thread: threadId });
+  return error ? null : data?.[0] ?? null;
 }
-
-export async function fetchUserPrivateThreads(userId: string): Promise<DriftPrivateThread[]> {
-  try {
-    const now = new Date().toISOString();
-    const { data, error } = await supabase
-      .from('drift_private_threads')
-      .select('*')
-      .or(`user_1_id.eq.${userId},user_2_id.eq.${userId}`)
-      .gt('expires_at', now)
-      .eq('status', 'active')
-      .order('created_at', { ascending: false })
-      .limit(50);
-
-    if (error) {
-      console.warn('fetchUserPrivateThreads error:', error);
-      return [];
-    }
-    return (data || []) as DriftPrivateThread[];
-  } catch (err) {
-    console.warn('fetchUserPrivateThreads exception:', err);
-    return [];
-  }
+export async function fetchUserPrivateThreads(_userId: string): Promise<DriftPrivateThread[]> {
+  const { data, error } = await supabase.rpc('rpc_drift_read', { p_kind: 'threads' });
+  return error || !data ? [] : data as DriftPrivateThread[];
 }
-
 export async function fetchPrivateMessages(threadId: string): Promise<DriftPrivateMessage[]> {
-  try {
-    const now = new Date().toISOString();
-    const { data, error } = await supabase
-      .from('drift_private_messages')
-      .select('*')
-      .eq('thread_id', threadId)
-      .gt('expires_at', now)
-      .order('created_at', { ascending: false })
-      .limit(200);
-
-    if (!error && data) {
-      return (data as DriftPrivateMessage[]).reverse();
-    }
-  } catch (err) {
-    console.warn('fetchPrivateMessages error:', err);
-  }
-  return [];
+  const { data, error } = await supabase.rpc('rpc_drift_read', { p_kind: 'private_messages', p_thread: threadId });
+  return error || !data ? [] : data as DriftPrivateMessage[];
 }
-
 export async function sendPrivateMessage(payload: {
   threadId: string;
   senderUserId: string;
@@ -97,50 +47,18 @@ export async function sendPrivateMessage(payload: {
   voiceDuration?: number | null;
 }): Promise<{ success: boolean; message?: DriftPrivateMessage; error?: string }> {
   try {
-    const expiresAt = new Date(Date.now() + 3 * 3600 * 1000).toISOString();
-    const { data, error } = await supabase
-      .from('drift_private_messages')
-      .insert([
-        {
-          thread_id: payload.threadId,
-          sender_user_id: payload.senderUserId,
-          sender_alias_handle: payload.senderAliasHandle,
-          content: payload.content,
-          media_url: payload.mediaUrl,
-          media_type: payload.mediaType,
-          voice_duration: payload.voiceDuration,
-          created_at: new Date().toISOString(),
-          expires_at: expiresAt
-        }
-      ])
-      .select()
-      .single();
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
-    return { success: true, message: data as DriftPrivateMessage };
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Failed to send message' };
-  }
+    const { data, error } = await supabase.rpc('rpc_drift_write', { p_action: 'private_message', p_data: {
+      thread_id: payload.threadId, content: payload.content, media_url: payload.mediaUrl,
+      media_type: payload.mediaType, voice_duration: payload.voiceDuration
+    } });
+    return error || !data ? { success: false, error: error?.message || 'Private Drift unavailable' } :
+      { success: true, message: data as DriftPrivateMessage };
+  } catch (err) { return { success: false, error: err instanceof Error ? err.message : 'Failed to send message' }; }
 }
-
-// Mutual Reveal Vibe Handle Handshake -> D17 Confirmed Vibe. A confirmed Vibe skips the DM request.
 export async function fetchRevealRequest(threadId: string): Promise<DriftRevealRequest[]> {
-  try {
-    const { data, error } = await supabase
-      .from('drift_reveal_requests')
-      .select('*')
-      .eq('thread_id', threadId)
-      .limit(10);
-
-    if (!error && data) return data as DriftRevealRequest[];
-  } catch (err) {
-    console.warn('fetchRevealRequest error:', err);
-  }
-  return [];
+  const { data, error } = await supabase.rpc('rpc_drift_read', { p_kind: 'reveals', p_thread: threadId });
+  return error || !data ? [] : data as DriftRevealRequest[];
 }
-
 export async function requestVibeReveal(
   threadId: string,
   _requesterUserId: string,

@@ -1,39 +1,24 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { pollWhileVisible } from '../../lib/requests';
 import { DriftMessage, fetchRoomMessages, sendRoomMessage, toggleMessageReaction, DriftAlias } from '../../domains/d15_drift';
 
 export function useDriftRoomMessages(roomId: string, currentAlias: DriftAlias, currentUserId: string) {
   const [messages, setMessages] = useState<DriftMessage[]>([]);
 
   useEffect(() => {
-    fetchRoomMessages(roomId).then(setMessages);
-
-    const channel = supabase
-      .channel(`drift_room_${roomId}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'drift_messages', filter: `room_id=eq.${roomId}` },
-        (payload) => {
-          const newMsg = payload.new as DriftMessage;
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === newMsg.id)) return prev;
-            return [...prev, { ...newMsg, reactions: {} }];
-          });
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: 'DELETE', schema: 'public', table: 'drift_messages', filter: `room_id=eq.${roomId}` },
-        (payload) => {
-          setMessages((prev) => prev.filter((m) => m.id !== payload.old.id));
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
+    let active = true;
+    let busy = false;
+    setMessages([]);
+    const refresh = async () => {
+      if (busy) return;
+      busy = true;
+      try { const rows = await fetchRoomMessages(roomId); if (active) setMessages(rows); }
+      finally { busy = false; }
     };
-  }, [roomId]);
+    void refresh();
+    const stop = pollWhileVisible(refresh, 5000);
+    return () => { active = false; stop(); };
+  }, [roomId, currentUserId]);
 
   const sendMessage = async (content: string, replyingTo?: DriftMessage | null) => {
     const res = await sendRoomMessage({
