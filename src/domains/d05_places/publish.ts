@@ -1,5 +1,6 @@
 /** D05 commands that create places. Nothing else in the app writes the places table. */
 import { supabase } from '@/lib/supabase';
+import { FRESHNESS } from '../../lib/features';
 import type { VibePlace } from './types';
 
 const PHOTO_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -39,13 +40,15 @@ export async function publishPlace(place: NewPlace): Promise<VibePlace> {
   if (!data || !data.id || data.created_by !== place.created_by) {
     throw new Error('Server confirmation failed or creator identity mismatch.');
   }
-  const { data: saved, error: readError } = await supabase
-    .from('places')
-    .select('id, name, created_by, lat, lng, image_url')
+  const places = supabase.from('places');
+  const readback = FRESHNESS
+    ? places.select('id, name, created_by, lat, lng, image_url, opening_hours')
+    : places.select('id, name, created_by, lat, lng, image_url');
+  const { data: saved, error: readError } = await readback
     .eq('id', data.id)
     .single();
   if (readError || !saved || saved.created_by !== place.created_by) {
     throw new Error('Database readback verification failed.');
   }
-  return { ...data, title: data.name, image_url: data.image_url ?? '', opening_hours: place.opening_hours ?? null, pulse_intensity: 0 } as VibePlace;
+  return { ...data, title: data.name, image_url: data.image_url ?? '', opening_hours: FRESHNESS && 'opening_hours' in saved ? saved.opening_hours as string | null : undefined, pulse_intensity: 0 } as VibePlace;
 }

@@ -7,7 +7,8 @@ import {
   MapBounds,
   VibePlace,
   VibeCategory,
-  recordCategoryClick
+  recordCategoryClick,
+  subscribeToFreshnessReads
 } from '../domains/d05_places';
 import {
   fetchCulturalTrails,
@@ -94,6 +95,12 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       setExploreToast(null);
     }, 3500);
   };
+
+  // A saved validation's readback updates visible cards without fetching the map again.
+  useEffect(() => subscribeToFreshnessReads((placeId, dates) => {
+    setPlaces(current => current.map(place => place.id === placeId ? { ...place, ...dates } : place));
+    setMapPlaces(current => current.map(place => place.id === placeId ? { ...place, ...dates } : place));
+  }), []);
 
   // Nearby list: nearest first, for the chosen category.
   const area = areaKey(locationState.coords);

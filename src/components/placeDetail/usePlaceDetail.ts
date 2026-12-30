@@ -16,6 +16,7 @@ export type PlaceDetail = ReturnType<typeof usePlaceDetail>;
 /** Everything the place details screen reads about one place, kept up to date. */
 export function usePlaceDetail(place: VibePlace, user: UserProfile | null) {
   const [isCheckedIn, setIsCheckedIn] = useState(false);
+  const [freshnessVersion, setFreshnessVersion] = useState(0);
   const [promotion, setPromotion] = useState<PlacePromotion | null>(null);
   const [validationSummary, setValidationSummary] = useState<PlaceValidationSummary>({
     averageConfidence: null,
@@ -91,6 +92,7 @@ export function usePlaceDetail(place: VibePlace, user: UserProfile | null) {
       count: newCount
     }));
     setIsCheckedIn(true);
+    setFreshnessVersion(version => version + 1);
     void fetchPlaceCheckinsCount(place.id).then(setRealCheckinsCount);
     void fetchPromotionForPlace(place.id).then(setPromotion);
   };
@@ -100,6 +102,7 @@ export function usePlaceDetail(place: VibePlace, user: UserProfile | null) {
   return {
     place,
     isCheckedIn,
+    freshnessVersion,
     isActivelyPromoted,
     rewardPerCheckin,
     remainingPool,

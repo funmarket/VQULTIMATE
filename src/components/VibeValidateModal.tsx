@@ -7,6 +7,7 @@ import {
 import { VibePlace } from '../domains/d05_places';
 import {
   submitProximityValidation,
+  MAX_PRESENCE_METERS,
   fetchPlaceValidations,
   getUserValidationStreak,
   calculateValidationRewards,
@@ -66,16 +67,14 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
   const streak = getUserValidationStreak(user?.id);
   const { multiplier, yesReward, noReward } = calculateValidationRewards(streak);
 
-  const isWithin200m =
-    (place.distance_meters !== undefined && place.distance_meters <= 200) ||
-    (place.distance_km !== undefined && place.distance_km <= 0.2);
+  const isWithinRange = place.distance_meters !== undefined && place.distance_meters <= MAX_PRESENCE_METERS;
 
   const distanceDisplay =
     place.distance_km !== undefined
       ? `${place.distance_km} km`
       : place.distance_meters !== undefined
       ? `${(place.distance_meters / 1000).toFixed(2)} km`
-      : '0.20 km';
+      : null;
 
   const baselineConfidence = Math.round((place.rating ?? 4.0) * 20);
 
@@ -233,16 +232,16 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
           <div className="flex items-center gap-2">
             <span className="flex items-center gap-1 font-semibold text-[#262626] dark:text-neutral-300">
               <MapPin className="w-3.5 h-3.5 text-orange-500 dark:text-orange-400" />
-              <span>{distanceDisplay} away</span>
+              <span>{distanceDisplay ? `${distanceDisplay} away` : t('placeDetail.distanceUnknown')}</span>
             </span>
             <span
               className={`px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider ${
-                isWithin200m
+                isWithinRange
                   ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/40'
                   : 'bg-[#E4E6EB] dark:bg-neutral-800 text-[#65676B] dark:text-neutral-400 border border-[#DBDBDB] dark:border-neutral-700'
               }`}
             >
-              {isWithin200m ? '📍 Within 200m Verified' : '📍 Checking your distance'}
+              {isWithinRange ? t('freshness.nearbyEstimate', { distance: MAX_PRESENCE_METERS }) : t('freshness.presenceRequired', { distance: MAX_PRESENCE_METERS })}
             </span>
           </div>
 

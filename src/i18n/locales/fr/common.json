@@ -270,6 +270,11 @@
     "later": "Continuer à explorer"
   },
   "freshness": {
+    "hoursUnavailable": "Horaires inconnus",
+    "confirmationUnavailable": "Confirmation indisponible",
+    "changeReported": "Changement signalé {{when}}",
+    "nearbyEstimate": "À moins de {{distance}} m (estimation)",
+    "presenceRequired": "Validation à moins de {{distance}} m",
     "open": "Ouvert",
     "openUntil": "Ouvert jusqu’à {{time}}",
     "closed": "Fermé",
