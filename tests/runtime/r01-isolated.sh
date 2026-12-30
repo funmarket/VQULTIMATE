@@ -4,10 +4,21 @@ set -euo pipefail
 repo="$(pwd)"
 work="$(mktemp -d)"
 cleanup() {
+  status=$?
+  if [[ "$status" != 0 ]]; then
+    echo 'Isolated runtime diagnostic (no hosted service)'
+    if [[ -n "${DB_URL:-}" ]]; then
+      psql "$DB_URL" -X -q -c "select pubname,tablename from pg_publication_tables where pubname='supabase_realtime'; select slot_name,active,plugin from pg_replication_slots; select count(*) from realtime.subscription;" || true
+    fi
+    for container in $(docker ps --filter name=supabase_realtime --format '{{.Names}}'); do
+      docker logs --tail 100 "$container" 2>&1 | sed -E 's/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/[LOCAL-JWT-REDACTED]/g' || true
+    done
+  fi
   if [[ -n "${edge_pid:-}" ]]; then kill "$edge_pid" 2>/dev/null || true; fi
   if [[ -n "${vite_pid:-}" ]]; then kill "$vite_pid" 2>/dev/null || true; fi
   (cd "$work" && supabase stop --no-backup >/dev/null 2>&1) || true
   rm -rf "$work"
+  exit "$status"
 }
 trap cleanup EXIT
 cd "$work"

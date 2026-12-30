@@ -51,7 +51,7 @@ async function denied(url,label) {const res=await fetch(url,{cache:'no-store'});
 async function join(a,room,handle) {ok(await a.c.from('drift_aliases').insert({room_id:room,user_id:a.profile,handle}),'alias');}
 function watch(c,table,filter) {
   const events=[]; const ch=c.channel('r01-'+randomUUID());
-  ch.on('postgres_changes',{event:'*',schema:'public',table,...(filter?{filter}:{})},p=>events.push(p));
+  for(const event of ['INSERT','UPDATE']) ch.on('postgres_changes',{event,schema:'public',table,...(filter?{filter}:{})},p=>events.push(p));
   const ready=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Realtime subscribe timeout '+table)),20000);ch.subscribe((state,error)=>{if(state==='SUBSCRIBED'){clearTimeout(timer);resolve();}else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'){clearTimeout(timer);reject(Error('Realtime '+table+' '+state+' '+(error?.message??'')));}});});
   return {events,ch,ready};
 }
@@ -107,16 +107,23 @@ try {
   const thread=ok(await B.c.rpc('rpc_open_drift_thread',{p_room_id:'chill',p_peer_id:legacy.sender_user_id,p_my_handle:'@r01bob',p_peer_handle:'@r01alice'}),'thread');
   const threadId=thread.id;
   const refA=(await read(B,'messages','chill')).find(m=>m.id===old.id).sender_user_id;
+  for(const a of [A,B,C]) {const session=ok(await a.c.auth.getSession(),'session').session;await a.c.realtime.setAuth(session.access_token);}
   const member=watch(B.c,'drift_read_signals','scope=eq.thread:'+threadId), outsider=watch(C.c,'drift_read_signals','scope=eq.thread:'+threadId), barrier=watch(C.c,'drift_read_signals','scope=eq.room:chill');
   await Promise.all([member.ready,outsider.ready,barrier.ready]);
+  const currentSignal=ok(await B.c.from('drift_read_signals').select('revision').eq('scope','thread:'+threadId).single(),'member signal before WAL');
+  await write(A,'message',{room_id:'chill',content:'R01 public WAL control'});
+  await eventually(()=>barrier.events.length,'public WAL control');
+  const beforeBarrier=barrier.events.length;
   await write(A,'private_message',{thread_id:threadId,content:'R01 private runtime secret',media_url:'drift-private:'+newPath,media_type:'photo'});
+  const changedSignal=ok(await B.c.from('drift_read_signals').select('revision').eq('scope','thread:'+threadId).single(),'member signal after WAL');
+  assert.ok(Number(changedSignal.revision)>Number(currentSignal.revision),'private signal revision did not advance');
   await eventually(()=>member.events.length,'member WAL event');
   const signal=member.events.at(-1);assert.deepEqual(Object.keys(signal.new).sort(),['revision','scope']);assert.equal(signal.new.scope,'thread:'+threadId);assert.ok(!JSON.stringify(signal).includes(A.id));
   links=await signer(B.c,{paths:[newPath]});assert.equal(links.length,1);const issued=localSigned(links[0].signedUrl);await bytes(issued,pixel,'participant signed bytes');
   assert.deepEqual(await signer(C.c,{paths:[newPath]}),[],'nonparticipant signer');
   assert.deepEqual(await read(C,'private_messages',null,threadId),[]);assert.deepEqual(ok(await C.c.from('drift_read_signals').select('*').eq('scope','thread:'+threadId),'nonmember signal read'),[]);
   await write(A,'message',{room_id:'chill',content:'R01 WAL barrier'});
-  await eventually(()=>barrier.events.length,'outsider public WAL barrier');
+  await eventually(()=>barrier.events.length>beforeBarrier,'outsider public WAL barrier');
   assert.equal(outsider.events.length,0,'private event leaked to nonmember');
   assert.deepEqual(Object.keys(barrier.events.at(-1).new).sort(),['revision','scope']);
   assert.ok(!sql("select tablename from pg_publication_tables where pubname='supabase_realtime'").split('\n').some(t=>['drift_messages','drift_private_messages','drift_bottles','drift_room_presence','drift_reveal_requests','drift_message_reactions'].includes(t)));
