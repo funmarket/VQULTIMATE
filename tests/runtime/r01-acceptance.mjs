@@ -52,7 +52,7 @@ async function join(a,room,handle) {ok(await a.c.from('drift_aliases').insert({r
 function watch(c,table,filter) {
   const events=[], systems=[]; const ch=c.channel('r01-'+randomUUID());
   ch.on('system',{},p=>{systems.push(p); console.log('Realtime system',JSON.stringify(p));});
-  for(const event of ['INSERT','UPDATE']) ch.on('postgres_changes',{event,schema:'public',table,...(filter?{filter}:{})},p=>events.push(p));
+  for(const event of ['INSERT','UPDATE','DELETE']) ch.on('postgres_changes',{event,schema:'public',table,...(filter?{filter}:{})},p=>events.push(p));
   const ready=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Realtime subscribe timeout '+table)),20000);ch.subscribe((state,error)=>{if(state==='SUBSCRIBED'){clearTimeout(timer);resolve();}else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'){clearTimeout(timer);reject(Error('Realtime '+table+' '+state+' '+(error?.message??'')));}});});
   return {events,ch,ready,systems};
 }
@@ -70,6 +70,19 @@ try {
   ok(await A.c.from('vibe_posts').insert({id:'r01legacyshare',user_id:A.profile,username:'r01alice',caption:'R01 legacy Share fixture',image_url:urlFor(legacyShare)}),'legacy Share');
   const old=ok(await A.c.from('drift_messages').insert({room_id:'chill',sender_user_id:A.profile,alias_handle:'@r01alice',content:'R01 legacy Drift fixture',media_url:urlFor(legacyDrift),media_type:'photo'}).select('id').single(),'legacy raw writer');
   const oldRead=ok(await B.c.from('drift_messages').select('sender_user_id').eq('id',old.id).single(),'legacy reader');assert.equal(oldRead.sender_user_id,A.profile);
+  // Keep already-open legacy public AND private subscriptions alive across the cutover.
+  const legacyThread=ok(await A.c.from('drift_private_threads').insert({room_id:'chill',user_1_id:A.profile,user_2_id:B.profile,alias_1_handle:'@r01alice',alias_2_handle:'@r01bob'}).select('id').single(),'legacy private thread');
+  await B.c.realtime.setAuth(ok(await B.c.auth.getSession(),'legacy session').session.access_token);
+  const oldPublic=watch(B.c,'drift_messages','room_id=eq.chill');
+  const oldPrivate=watch(B.c,'drift_private_messages','thread_id=eq.'+legacyThread.id);
+  await Promise.all([oldPublic.ready,oldPrivate.ready]);
+  await eventually(()=>[oldPublic,oldPrivate].every(w=>w.systems.some(p=>p.status==='ok'&&p.extension==='postgres_changes')),'legacy actual CDC ready',12000);
+  ok(await A.c.from('drift_messages').insert({room_id:'chill',sender_user_id:A.profile,alias_handle:'@r01alice',content:'R01 old public positive control'}),'old public control');
+  ok(await A.c.from('drift_private_messages').insert({thread_id:legacyThread.id,sender_user_id:A.profile,sender_alias_handle:'@r01alice',content:'R01 old private positive control'}),'old private control');
+  await eventually(()=>oldPublic.events.length&&oldPrivate.events.length,'old public and private subscriptions received baseline WAL');
+  assert.ok(oldPublic.events.some(p=>p.new?.sender_user_id===A.profile));
+  assert.ok(oldPrivate.events.some(p=>p.new?.sender_user_id===A.profile));
+  oldPublic.events.length=0;oldPrivate.events.length=0;
   // Rehearse the real migration sequence on a populated provider-managed database.
   migrate('20261230230000_drift_private_lifecycle.sql');
   migrate('20261230231000_drift_anonymous_projection.sql');
@@ -131,6 +144,12 @@ try {
     assert.equal(outsider.events.length,0,'private event leaked to nonmember');
     assert.deepEqual(Object.keys(barrier.events.at(-1).new).sort(),['revision','scope']);
     assert.ok(!sql("select tablename from pg_publication_tables where pubname='supabase_realtime'").split('\n').some(t=>['drift_messages','drift_private_messages','drift_bottles','drift_room_presence','drift_reveal_requests','drift_message_reactions'].includes(t)));
+    assert.equal(threadId,legacyThread.id,'eligible legacy thread was not preserved');
+    for(const event of [...oldPublic.events,...oldPrivate.events]) {
+      assert.ok(!JSON.stringify(event).includes(A.id)&&!JSON.stringify(event).includes(B.id),'legacy active subscription received protected identity after cutover');
+    }
+    await B.c.removeChannel(oldPublic.ch);await B.c.removeChannel(oldPrivate.ch);
+    console.log('PASS old active subscriptions: positive controls, mixed-client cutover, no post-cutover identity disclosure');
     console.log('PASS Realtime: actual WAL delivery, identity-free payload, nonmember denied after public barrier');
   } catch(e) {
     failures.push('Realtime: '+e.message);console.error('FAIL Realtime',e.message);
@@ -153,18 +172,32 @@ try {
       if(u.hostname==='kong'||u.hostname.startsWith('supabase_kong_'))return route.continue({url:api+u.pathname+u.search});
       return route.abort();
     });
-    const page=await context.newPage();await page.goto(app);
+    const page=await context.newPage();
+    page.on('pageerror',e=>console.error('Browser page error',e.message));
+    page.on('console',m=>{if(m.type()==='error')console.error('Browser console',m.text().slice(0,500));});
+    await page.goto(app);
     await signIn(page,a);
     return {context,page};
   }
-  async function signIn(page,a) {await page.evaluate(async ({email,password})=>{const {supabase}=await import('/src/lib/supabase.ts');const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw Error(error.message);},{email:a.email,password:pass});}
+  async function signIn(page,a) {
+    const accountReady=page.waitForResponse(r=>r.url().includes('/rest/v1/rpc/rpc_my_account')&&r.ok(),{timeout:20000});
+    await page.evaluate(async ({email,password,profile})=>{const {signInWithEmail}=await import('/src/domains/d01_auth/api.ts');const user=await signInWithEmail(email,password);if(user.id!==profile)throw Error('Unexpected authenticated profile');},{email:a.email,password:pass,profile:a.profile});
+    await accountReady;
+  }
   async function openVibe(page) {await page.getByRole('button',{name:'Vibe',exact:true}).click();await page.getByRole('tab',{name:'DRIFT',exact:true}).waitFor({timeout:20000});}
-  async function room(page) {await page.getByRole('tab',{name:'DRIFT',exact:true}).click();await page.getByText('Chill Vibes',{exact:true}).click();await page.getByPlaceholder('Message anonymously...').waitFor({timeout:20000});}
+  async function room(page,a) {
+    await page.getByRole('tab',{name:'DRIFT',exact:true}).click();
+    await page.getByText('Chill Vibes',{exact:true}).click();
+    const composer=page.getByPlaceholder('Message anonymously...'), alias=page.getByPlaceholder('e.g. @velvet_nomad');
+    await composer.or(alias).first().waitFor({timeout:20000});
+    if(await alias.isVisible()) {await alias.fill('@'+a.email.split('@')[0]);await page.getByRole('button',{name:'Apply Drift Identity'}).click();}
+    await composer.waitFor({timeout:20000});
+  }
   const av=await open(A), bv=await open(B);
   await openVibe(av.page);await openVibe(bv.page);
   await bv.page.getByText('R01 legacy Share fixture',{exact:true}).waitFor({timeout:20000});
   await eventually(()=>bv.page.getByAltText('Scene').first().evaluate(el=>el.complete&&el.naturalWidth>0),'browser legacy Share image');
-  await room(av.page);await room(bv.page);
+  await room(av.page,A);await room(bv.page,B);
   await bv.page.getByText('R01 legacy Drift fixture',{exact:true}).waitFor({timeout:20000});
   await eventually(()=>bv.page.getByAltText('Drift snapshot').first().evaluate(el=>el.complete&&el.naturalWidth>0),'browser legacy Drift image');
   await av.page.getByPlaceholder('Message anonymously...').fill('R01 browser real message');
@@ -181,11 +214,11 @@ try {
   await signIn(bv.page,C);
   await bv.page.getByText('R01 private runtime secret',{exact:true}).waitFor({state:'detached',timeout:20000});
   assert.equal(await bv.page.getByText('R01 private runtime secret',{exact:true}).count(),0);
-  await room(bv.page);
+  await room(bv.page,C);
   assert.equal(await bv.page.getByText('R01 private runtime secret',{exact:true}).count(),0);
   console.log('PASS browser: actual legacy Share and Drift images, two-account message/photo delivery, private view cleared on account switch');
   await av.context.close();await bv.context.close();
-  } catch(e) {failures.push('Browser: '+e.message);console.error('FAIL Browser',e.message);}
+  } catch(e) {failures.push('Browser: '+e.message);console.error('FAIL Browser',e.message);for(const context of browser?.contexts()??[])for(const page of context.pages())console.error('Browser visible state', (await page.locator('body').innerText().catch(()=>'' )).slice(0,2000));}
   finally {await browser?.close();browser=undefined;}
 
   // Block and report behavior with actual HTTP signing. Already-issued links are bearer tokens until expiry.
