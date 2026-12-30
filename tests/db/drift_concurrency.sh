@@ -98,7 +98,6 @@ done
 commit_first
 wait "$second_pid"
 second_pid=
-grep -q '^false
- "$tmp/second.log" || { cat "$tmp/second.log"; exit 1; }
+grep -q '^false$' "$tmp/second.log" || { cat "$tmp/second.log"; exit 1; }
 [[ "$(q -c "select count(*) from public.drift_bottles where id='$bottle'")" == 1 ]]
 echo 'DRIFT CONCURRENCY PASSED'

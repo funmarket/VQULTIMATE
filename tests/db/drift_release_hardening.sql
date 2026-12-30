@@ -15,7 +15,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a0500000-0000-4000-8000-000000000002',true);
 select public.rpc_confirm_adult('1990-01-01');
-do $$ declare a jsonb; b jsonb; ref text; thread uuid; bottle uuid; begin
+do $$ declare a jsonb; b jsonb; reply jsonb; ref text; thread uuid; bottle uuid; begin
  a:=public.rpc_drift_read('messages','r01-legacy-a')->0;
  b:=public.rpc_drift_read('messages','r01-legacy-b')->0;
  assert a->>'media_url'='drift-legacy:drift_uploads/photo_123_drift.jpg';
@@ -30,6 +30,14 @@ do $$ declare a jsonb; b jsonb; ref text; thread uuid; bottle uuid; begin
  assert (public.rpc_drift_read('threads',null,thread)->0->>'user_1_id')='self';
  perform public.rpc_drift_write('reaction',jsonb_build_object('message_id',a->>'id','emoji','👍','alias_handle','@spoofed'));
  perform public.rpc_report('drift_message',a->>'id','spam','test');
+ reply:=public.rpc_drift_write('message',jsonb_build_object('room_id','r01-legacy-a','content','reply','reply_to_id',a->>'id'));
+ assert reply->>'sender_user_id'='self';
+ perform set_config('request.jwt.claim.sub','a0500000-0000-4000-8000-000000000001',true);
+ perform public.rpc_confirm_adult('1990-01-01');
+ perform public.rpc_drift_write('reaction',jsonb_build_object('message_id',reply->>'id','emoji','👍','alias_handle','@spoofed'));
+ perform set_config('request.jwt.claim.sub','a0500000-0000-4000-8000-000000000002',true);
+ assert (select item->'reactions'->>'👍' from jsonb_array_elements(public.rpc_drift_read('messages','r01-legacy-a')) item where item->>'id'=reply->>'id')='1';
+
 
  begin perform public.rpc_drift_write('presence','{"room_id":"r01-legacy-a","expected_actor":"usr_a0500000-0000-4000-8000-000000000001"}'); raise exception 'stale account mutation allowed'; exception when insufficient_privilege then null; end;
  bottle:=(public.rpc_drift_read('bottles')->0->>'id')::uuid;
@@ -37,6 +45,8 @@ do $$ declare a jsonb; b jsonb; ref text; thread uuid; bottle uuid; begin
  perform public.rpc_set_block(ref,'mute','@lega');
  assert (select blocked_key from public.rpc_hidden_people())<>ref;
  assert cardinality(public.rpc_drift_legacy_media_paths(array['drift_uploads/photo_123_drift.jpg']))=0;
+ assert (select item->>'reply_to_handle' from jsonb_array_elements(public.rpc_drift_read('messages','r01-legacy-a')) item where item->>'id'=reply->>'id') is null;
+ assert (select item->'reactions' from jsonb_array_elements(public.rpc_drift_read('messages','r01-legacy-a')) item where item->>'id'=reply->>'id')='{}'::jsonb;
  assert cardinality(public.rpc_share_legacy_media_paths(array['drift_uploads/photo_123_share.jpg']))=0;
  assert not (public.rpc_pickup_drift_bottle(bottle,'@picker')->>'success')::boolean;
  perform public.rpc_set_block((select blocked_key from public.rpc_hidden_people()),null,'');
@@ -48,4 +58,21 @@ do $$ begin
  assert not exists(select 1 from public.drift_read_signals where scope='thread:'||current_setting('r01.hardening.thread'));
 end $$;
 reset role;
+-- Mixed historical participant ids still produce the canonical D17 match exactly once.
+insert into public.drift_private_threads(room_id,user_1_id,alias_1_handle,user_2_id,alias_2_handle,pair_low,pair_high)
+values('r01-legacy-a','a0500000-0000-4000-8000-000000000001','@mixeda','usr_a0500000-0000-4000-8000-000000000003','@mixedc',
+'a0500000-0000-4000-8000-000000000001','a0500000-0000-4000-8000-000000000003');
+select set_config('r01.mixed',(select id::text from public.drift_private_threads where pair_high='a0500000-0000-4000-8000-000000000003'),true);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a0500000-0000-4000-8000-000000000001',true);
+do $$ begin assert not (public.rpc_request_drift_reveal(current_setting('r01.mixed')::uuid)->>'mutual')::boolean; end $$;
+select set_config('request.jwt.claim.sub','a0500000-0000-4000-8000-000000000003',true);
+do $$ begin
+ assert (public.rpc_request_drift_reveal(current_setting('r01.mixed')::uuid)->>'mutual')::boolean;
+ assert (public.rpc_request_drift_reveal(current_setting('r01.mixed')::uuid)->>'mutual')::boolean;
+end $$;
+reset role;
+do $$ begin
+ assert (select count(*) from public.confirmed_vibes where least(user_1_id,user_2_id)='usr_a0500000-0000-4000-8000-000000000001' and greatest(user_1_id,user_2_id)='usr_a0500000-0000-4000-8000-000000000003')=1;
+end $$;
 rollback;

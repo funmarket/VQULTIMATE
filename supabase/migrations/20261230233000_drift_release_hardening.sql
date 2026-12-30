@@ -10,6 +10,10 @@ create table safety.drift_legacy_share_refs(post_id text not null,path text not 
 revoke all on safety.drift_legacy_share_refs from public,anon,authenticated;
 -- Reject ambiguous existing ownership rather than silently making anonymous media public.
 do $$ begin
+ if exists(select 1 from public.vibe_posts p cross join lateral unnest(array[p.image_url,p.selfie_url,p.avatar_url]) u(url)
+ where u.url like '%/storage/v1/object/public/drift_media/%' and
+ (safety.drift_legacy_path(u.url) is null or not exists(select 1 from storage.objects o where o.bucket_id='drift_media' and o.name=safety.drift_legacy_path(u.url))))
+ then raise exception 'Unresolved legacy Share media reference; reconcile before cutover'; end if;
  if exists (
    select 1 from public.vibe_posts p cross join lateral unnest(array[p.image_url,p.selfie_url,p.avatar_url]) u(url)
    join storage.objects o on o.bucket_id='drift_media' and o.name=safety.drift_legacy_path(u.url)
