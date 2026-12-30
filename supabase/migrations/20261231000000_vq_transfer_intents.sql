@@ -1,6 +1,23 @@
 -- R02: reuse the canonical ledger row as the durable transfer receipt.
 -- No historical data rewrite, new balance source or Karma changes.
 begin;
+-- Existing account erasure removes names and original keys. Retain only a one-way,
+-- sender-scoped retired key when the recipient is erased, so the surviving sender
+-- cannot accidentally replay that already-debited intent to a new recipient.
+create function safety.vq_retire_transfer_key() returns trigger
+language plpgsql set search_path='' as $$
+begin
+ if old.type in ('transfer','tip') and old.from_user_id is not null and
+    new.from_user_id=old.from_user_id and old.to_user_id is not null and new.to_user_id is null and
+    left(old.idempotency_key,37)=old.from_user_id::text||':' and new.idempotency_key='erased-'||old.id then
+   new.idempotency_key:='erased-intent:'||encode(sha256(convert_to(old.idempotency_key,'UTF8')),'hex');
+ end if;
+ return new;
+end $$;
+revoke execute on function safety.vq_retire_transfer_key() from public,anon,authenticated;
+create trigger vq_retire_transfer_key before update of to_user_id,idempotency_key on public.vq_transactions
+ for each row execute function safety.vq_retire_transfer_key();
+
 create or replace function public.execute_vq_transfer(
  p_idempotency_key text, p_to_user_id uuid, p_amount numeric, p_type text, p_description text default null
 ) returns void language plpgsql security definer set search_path='' as $$
@@ -19,7 +36,7 @@ begin
 
  -- Serialize the intent, not the HTTP request. Replays precede balance and recipient eligibility.
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_idempotency_key, 0));
- select * into v_existing from public.vq_transactions where idempotency_key=p_idempotency_key for share;
+ select * into v_existing from public.vq_transactions where idempotency_key in (p_idempotency_key, 'erased-intent:'||encode(sha256(convert_to(p_idempotency_key,'UTF8')),'hex')) for share;
  if found then
    if v_existing.from_user_id is distinct from v_sender or v_existing.to_user_id is distinct from p_to_user_id or
       v_existing.amount is distinct from p_amount or v_existing.type is distinct from p_type or
@@ -44,7 +61,9 @@ begin
  if v_balance is null or v_balance<p_amount then
    raise exception 'Insufficient available VQ balance.' using errcode='P2002';
  end if;
- if not exists(select 1 from public.vq_accounts where user_id=p_to_user_id) then
+ if not exists(select 1 from public.vq_accounts where user_id=p_to_user_id) or
+    not exists(select 1 from public.profiles where id=any(safety.id_forms(array[p_to_user_id::text]))) or
+    not exists(select 1 from public.profiles where id=any(safety.id_forms(array[v_sender::text]))) then
    raise exception 'Invalid recipient.' using errcode='P2003';
  end if;
  update public.vq_accounts set available_balance=available_balance-p_amount,updated_at=now() where user_id=v_sender;
@@ -101,7 +120,7 @@ begin
  if auth.uid() is null or p_actor is distinct from auth.uid() then
    raise exception 'Account changed. Sign in again.' using errcode='42501';
  end if;
- if not exists(select 1 from public.profiles where id=p_profile_id) then return null; end if;
+ if not exists(select 1 from public.profiles where id=p_profile_id) or safety.blocked_pair(p_actor::text,p_profile_id) then return null; end if;
  v_key:=safety.key(p_profile_id);
  if v_key !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then return null; end if;
  if not exists(select 1 from auth.users where id=v_key::uuid) then return null; end if;

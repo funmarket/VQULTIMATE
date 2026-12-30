@@ -45,5 +45,25 @@ do $$ begin
  assert (select available_balance from public.vq_accounts where user_id='b0200000-0000-4000-8000-000000000002')=50;
  assert (select count(*) from public.vq_transactions where from_user_id='b0200000-0000-4000-8000-000000000001')=1;
 end $$;
+-- Erasure preserves anonymization and must not re-enable an already spent key.
+set request.jwt.claim.sub='';
+select public.vq_erase_account('b0200000-0000-4000-8000-000000000002');
+update public.vq_accounts set available_balance=50 where user_id='b0200000-0000-4000-8000-000000000001';
+set role authenticated;
+set request.jwt.claim.sub='b0200000-0000-4000-8000-000000000001';
+do $$
+declare result jsonb;
+begin
+ result:=public.rpc_send_vq('r02other',50,'transfer','R02 note','r02-intent');
+ assert result->>'code'='intent_conflict','erasure enabled reuse of an already spent intent';
+ result:=public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000001','b0200000-0000-4000-8000-000000000002',50,'tip','erased','b0200000-0000-4000-8000-000000000099');
+ assert not (result->>'success')::bool,'erased recipient received a new transfer';
+end $$;
+reset role;
+do $$ begin
+ assert (select available_balance from public.vq_accounts where user_id='b0200000-0000-4000-8000-000000000001')=50;
+ assert (select count(*) from public.vq_transactions where from_user_id='b0200000-0000-4000-8000-000000000001')=1;
+ assert exists(select 1 from public.vq_transactions where from_user_id='b0200000-0000-4000-8000-000000000001' and to_user_id is null and description is null and idempotency_key like 'erased-intent:%');
+end $$;
 rollback;
 select 'R02 replay receipt assertions passed';

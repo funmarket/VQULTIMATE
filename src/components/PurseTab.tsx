@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Wallet, Coins, ArrowUpRight, ArrowDownLeft, Shield, Sparkles, TrendingUp, CheckCircle2, Send, QrCode, PlusCircle, X } from 'lucide-react';
-import { fetchUserTransactions, fetchVqAccount, VQTransaction } from '../domains/d20_vq_ledger';
+import { fetchUserTransactions, fetchVqAccount, VQTransaction, VqTransferForm } from '../domains/d20_vq_ledger';
 import { UserProfile } from '../domains/d01_auth';
 import { askForAccount } from '../domains/d01_auth';
 import { KarmaScore } from './karma/KarmaScore';
 import { KARMA } from '../lib/features';
-import { VqTransferForm } from '../domains/d20_vq_ledger/VqTransferForm';
 
 interface PurseTabProps {
   user: UserProfile | null;

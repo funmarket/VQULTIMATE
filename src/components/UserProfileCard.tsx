@@ -6,7 +6,7 @@ import { X, Award, Shield, MapPin, Check, AlertCircle, Send, Users, Mail } from 
 import { UserProfile } from '../domains/d02_profiles';
 import { followUser, unfollowUser, checkIsFollowing } from '../domains/d03_social_graph';
 import { sendConnectionPull } from '../domains/d17_matching';
-import { VqTransferForm } from '../domains/d20_vq_ledger/VqTransferForm';
+import { VqTransferForm } from '../domains/d20_vq_ledger';
 import { fetchMeetupsByUser } from '../domains/d10_activities';
 import { PlaceMeetup } from '../domains/d10_activities';
 import { MeetupCard } from './MeetupCard';
