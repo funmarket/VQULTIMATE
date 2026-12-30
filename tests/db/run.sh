@@ -48,4 +48,6 @@ run -At -f tests/db/edge_rate_limits.sql
 bash tests/db/edge_rate_concurrency.sh
 run -f supabase/migrations/20261230014000_place_freshness_validation_truth.sql
 run -At -f tests/db/place_freshness_validations.sql
+run -f supabase/migrations/20261230230000_drift_private_lifecycle.sql
+run -At -f tests/db/drift_private_lifecycle.sql
 bash tests/db/release_gate.sh

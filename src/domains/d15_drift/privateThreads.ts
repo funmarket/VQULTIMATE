@@ -14,43 +14,12 @@ export async function createOrGetPrivateThread(payload: {
   }
 
   try {
-    const now = new Date().toISOString();
-    // Check existing active thread between these two users
-    const { data: existing, error } = await supabase
-      .from('drift_private_threads')
-      .select('*')
-      .or(`and(user_1_id.eq.${payload.user1Id},user_2_id.eq.${payload.user2Id}),and(user_1_id.eq.${payload.user2Id},user_2_id.eq.${payload.user1Id})`)
-      .gt('expires_at', now)
-      .maybeSingle();
-
-    if (!error && existing) {
-      return { success: true, thread: existing as DriftPrivateThread };
-    }
-
-    // Insert new thread with 3-hour expiry
-    const expiresAt = new Date(Date.now() + 3 * 3600 * 1000).toISOString();
-    const { data: created, error: insertErr } = await supabase
-      .from('drift_private_threads')
-      .insert([
-        {
-          room_id: payload.roomId,
-          alias_1_handle: payload.alias1Handle,
-          user_1_id: payload.user1Id,
-          alias_2_handle: payload.alias2Handle,
-          user_2_id: payload.user2Id,
-          status: 'active',
-          created_at: now,
-          expires_at: expiresAt
-        }
-      ])
-      .select()
-      .single();
-
-    if (insertErr) {
-      return { success: false, error: insertErr.message };
-    }
-
-    return { success: true, thread: created as DriftPrivateThread };
+    const { data, error } = await supabase.rpc('rpc_open_drift_thread', {
+      p_room_id: payload.roomId ?? null, p_peer_id: payload.user2Id,
+      p_my_handle: payload.alias1Handle, p_peer_handle: payload.alias2Handle
+    });
+    if (error || !data) return { success: false, error: error?.message || 'Private Drift unavailable' };
+    return { success: true, thread: data as DriftPrivateThread };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Failed to start private Drift' };
   }
@@ -83,6 +52,7 @@ export async function fetchUserPrivateThreads(userId: string): Promise<DriftPriv
       .select('*')
       .or(`user_1_id.eq.${userId},user_2_id.eq.${userId}`)
       .gt('expires_at', now)
+      .eq('status', 'active')
       .order('created_at', { ascending: false })
       .limit(50);
 
