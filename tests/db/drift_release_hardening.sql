@@ -28,6 +28,9 @@ do $$ declare a jsonb; b jsonb; ref text; thread uuid; bottle uuid; begin
  assert exists(select 1 from public.drift_read_signals where scope='thread:'||thread);
  perform set_config('r01.hardening.thread',thread::text,true);
  assert (public.rpc_drift_read('threads',null,thread)->0->>'user_1_id')='self';
+ perform public.rpc_drift_write('reaction',jsonb_build_object('message_id',a->>'id','emoji','👍','alias_handle','@spoofed'));
+ perform public.rpc_report('drift_message',a->>'id','spam','test');
+
  begin perform public.rpc_drift_write('presence','{"room_id":"r01-legacy-a","expected_actor":"usr_a0500000-0000-4000-8000-000000000001"}'); raise exception 'stale account mutation allowed'; exception when insufficient_privilege then null; end;
  bottle:=(public.rpc_drift_read('bottles')->0->>'id')::uuid;
  assert not (public.rpc_pickup_drift_bottle(bottle,'@spoofed')->>'success')::boolean;
