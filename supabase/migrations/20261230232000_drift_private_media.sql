@@ -24,10 +24,10 @@ create policy drift_private_media_read on storage.objects for select to authenti
 -- Only the authenticated edge signer consumes this bounded boolean/path projection.
 -- Other users never receive storage object owner metadata.
 create function public.rpc_drift_media_paths(p_paths text[]) returns text[]
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $$
   select coalesce(array_agg(p), '{}') from (select distinct p from unnest(p_paths) p limit 200) x
   where auth.uid() is not null and (safety.drift_media_read_allowed(p) or exists(select 1 from storage.objects o where o.bucket_id='drift-private-media' and o.name=p and o.owner_id=auth.uid()::text))
-$;
+$$;
 revoke all on function public.rpc_drift_media_paths(text[]) from public,anon;
 grant execute on function public.rpc_drift_media_paths(text[]) to authenticated;
 create function safety.drift_media_guard() returns trigger

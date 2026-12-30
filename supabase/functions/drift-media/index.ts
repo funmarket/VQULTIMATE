@@ -4,7 +4,7 @@ import { browserRequest } from '../_shared/browser-origins.ts';
 
 Deno.serve(async (request: Request) => {
   const { allowed, headers: cors } = browserRequest(request, Deno.env.get('ALLOWED_ORIGINS'));
-  const reply = (status: number, body: Record<string, unknown>) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Cache-Control': 'no-store' } });
+  const reply = (status: number, body: Record<string, unknown>) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Cache-Control': 'no-store', 'Content-Type': 'application/json' } });
   if (!allowed) return reply(403,{error:'origin_not_allowed'});
   if (request.method === 'OPTIONS') return new Response(null,{status:204,headers:cors});
   if (request.method !== 'POST') return reply(405,{error:'method'});

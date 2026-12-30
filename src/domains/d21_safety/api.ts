@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase';
-import { resolveDriftMedia } from '../d15_drift/media';
+import { resolveDriftMedia } from '../d15_drift';
 import { forgetRequests } from '../../lib/requests';
 import type { AccountStatus, HiddenPerson, ModerationItem, PlaceReportReason, ReportReason, ReportSubject, SafetyError, SafetyPerson, SafetyResult, SuspendedAccount } from './types';
 
