@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { resolveDriftMedia } from '../d15_drift/media';
 import { forgetRequests } from '../../lib/requests';
 import type { AccountStatus, HiddenPerson, ModerationItem, PlaceReportReason, ReportReason, ReportSubject, SafetyError, SafetyPerson, SafetyResult, SuspendedAccount } from './types';
 
@@ -67,7 +68,9 @@ export async function deleteMyAccount(): Promise<SafetyResult> {
 export async function fetchModerationQueue(): Promise<ModerationItem[] | null> {
   const { data, error } = await supabase.rpc('rpc_moderation_queue');
   if (error || !data) return null;
-  return (data as any[]).map(row => ({
+  const rows = (data as any[]).map(row => ({ ...row, media_url: row.evidence?.image }));
+  const resolved = await resolveDriftMedia(rows);
+  return resolved.map(row => ({
     subject: { type: row.subject_type, id: row.subject_id },
     authorHandle: row.author_handle,
     canSuspend: row.author_can_be_suspended,
@@ -76,7 +79,7 @@ export async function fetchModerationQueue(): Promise<ModerationItem[] | null> {
     details: row.details ?? [],
     text: row.evidence?.text ?? '',
     dmAttachment: row.subject_type === 'direct_message' ? row.evidence?.attachment : undefined,
-    mediaUrl: typeof row.evidence?.image === 'string' && row.evidence.image.startsWith('https://') ? row.evidence.image : null,
+    mediaUrl: typeof row.media_url === 'string' && row.media_url.startsWith('https://') ? row.media_url : null,
     reportCount: Number(row.report_count),
     firstReportedAt: row.first_reported_at,
   }));

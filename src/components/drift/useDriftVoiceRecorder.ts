@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { uploadDriftMedia, sendRoomMessage, DriftMessage, DriftAlias } from '../../domains/d15_drift';
+import { uploadPrivateDriftMedia, sendRoomMessage, DriftMessage, DriftAlias } from '../../domains/d15_drift';
 
 export function useDriftVoiceRecorder(
   roomId: string,
@@ -31,7 +31,7 @@ export function useDriftVoiceRecorder(
         stream.getTracks().forEach((track) => track.stop());
 
         setUploading(true);
-        const res = await uploadDriftMedia(audioBlob, 'voice');
+        const res = await uploadPrivateDriftMedia(audioBlob, 'voice');
         setUploading(false);
 
         if (res.success && res.url) {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { uploadDriftMedia, sendRoomMessage, DriftMessage, DriftAlias } from '../../domains/d15_drift';
+import { uploadPrivateDriftMedia, sendRoomMessage, DriftMessage, DriftAlias } from '../../domains/d15_drift';
 
 export function useDriftMediaUpload(
   roomId: string,
@@ -15,7 +15,7 @@ export function useDriftMediaUpload(
     if (!file) return;
 
     setUploading(true);
-    const res = await uploadDriftMedia(file, 'photo');
+    const res = await uploadPrivateDriftMedia(file, 'photo');
     setUploading(false);
 
     if (res.success && res.url) {

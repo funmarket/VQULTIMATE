@@ -52,4 +52,7 @@ run -f supabase/migrations/20261230230000_drift_private_lifecycle.sql
 run -At -f tests/db/drift_private_lifecycle.sql
 run -f supabase/migrations/20261230231000_drift_anonymous_projection.sql
 run -At -f tests/db/drift_anonymous_projection.sql
+run -f supabase/migrations/20261230232000_drift_private_media.sql
+run -At -f tests/db/drift_private_media.sql
+bash tests/db/drift_concurrency.sh
 bash tests/db/release_gate.sh

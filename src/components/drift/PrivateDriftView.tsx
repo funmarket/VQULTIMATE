@@ -23,7 +23,7 @@ import {
   sendPrivateMessage,
   requestVibeReveal,
   fetchRevealRequest,
-  uploadDriftMedia
+  uploadPrivateDriftMedia
 } from '../../domains/d15_drift';
 import { DriftEmojiPicker } from './DriftEmojiPicker';
 
@@ -146,7 +146,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
         stream.getTracks().forEach((track) => track.stop());
 
         setUploading(true);
-        const res = await uploadDriftMedia(audioBlob, 'voice');
+        const res = await uploadPrivateDriftMedia(audioBlob, 'voice');
         setUploading(false);
 
         if (res.success && res.url) {
@@ -208,7 +208,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
     if (!file) return;
 
     setUploading(true);
-    const res = await uploadDriftMedia(file, 'photo');
+    const res = await uploadPrivateDriftMedia(file, 'photo');
     setUploading(false);
 
     if (res.success && res.url) {

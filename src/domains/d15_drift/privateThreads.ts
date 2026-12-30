@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { resolveDriftMedia } from './media';
 import type { DriftPrivateThread, DriftPrivateMessage, DriftRevealRequest } from './types';
 
 // Private Drift Conversations (1:1 Anonymous Chat with 3-Hour Expiry)
@@ -35,7 +36,7 @@ export async function fetchUserPrivateThreads(_userId: string): Promise<DriftPri
 }
 export async function fetchPrivateMessages(threadId: string): Promise<DriftPrivateMessage[]> {
   const { data, error } = await supabase.rpc('rpc_drift_read', { p_kind: 'private_messages', p_thread: threadId });
-  return error || !data ? [] : data as DriftPrivateMessage[];
+  return error || !data ? [] : resolveDriftMedia(data as DriftPrivateMessage[]);
 }
 export async function sendPrivateMessage(payload: {
   threadId: string;
@@ -52,7 +53,7 @@ export async function sendPrivateMessage(payload: {
       media_type: payload.mediaType, voice_duration: payload.voiceDuration
     } });
     return error || !data ? { success: false, error: error?.message || 'Private Drift unavailable' } :
-      { success: true, message: data as DriftPrivateMessage };
+      { success: true, message: (await resolveDriftMedia([data as DriftPrivateMessage]))[0] };
   } catch (err) { return { success: false, error: err instanceof Error ? err.message : 'Failed to send message' }; }
 }
 export async function fetchRevealRequest(threadId: string): Promise<DriftRevealRequest[]> {

@@ -1,9 +1,10 @@
 import { supabase } from '@/lib/supabase';
+import { resolveDriftMedia } from './media';
 import type { DriftMessage } from './types';
 
 export async function fetchRoomMessages(roomId: string): Promise<DriftMessage[]> {
   const { data, error } = await supabase.rpc('rpc_drift_read', { p_kind: 'messages', p_room: roomId });
-  return error || !data ? [] : data as DriftMessage[];
+  return error || !data ? [] : resolveDriftMedia(data as DriftMessage[]);
 }
 
 export async function sendRoomMessage(payload: {
@@ -28,7 +29,7 @@ export async function sendRoomMessage(payload: {
       reply_to_handle: payload.replyToHandle, reply_to_snippet: payload.replyToSnippet
     } });
     return error || !data ? { success: false, error: error?.message || 'Message unavailable' } :
-      { success: true, message: data as DriftMessage };
+      { success: true, message: (await resolveDriftMedia([data as DriftMessage]))[0] };
   } catch (err) { return { success: false, error: err instanceof Error ? err.message : 'Failed to send message' }; }
 }
 export async function toggleMessageReaction(messageId: string, aliasHandle: string, emoji: string): Promise<boolean | null> {
