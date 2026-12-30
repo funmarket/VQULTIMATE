@@ -26,6 +26,13 @@ export function generateRandomHandle(): { handle: string; color: string } {
   return { handle: `@${p}_${s}`, color };
 }
 
+// Preserve the existing no-@ normalization and allow the optional @ prefix.
+export function normalizeDriftHandle(input: string): string | null {
+  const raw = input.trim();
+  const handle = raw.startsWith('@') ? raw : '@' + raw.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+  return /^@[A-Za-z0-9_]{1,24}$/.test(handle) ? handle : null;
+}
+
 // Aliases (Temporary 3-hour Identity with Gender selection)
 export async function getOrCreateDriftAlias(
   roomId: string,
@@ -50,9 +57,8 @@ export async function getOrCreateDriftAlias(
     }
 
     // Otherwise create a new alias
-    const chosenHandle = customHandle?.trim().startsWith('@')
-      ? customHandle.trim()
-      : customHandle ? `@${customHandle.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_')}` : generateRandomHandle().handle;
+    const chosenHandle = customHandle ? normalizeDriftHandle(customHandle) : generateRandomHandle().handle;
+    if (!chosenHandle) return null;
     const chosenColor = avatarColor || generateRandomHandle().color;
     const expiresAt = new Date(Date.now() + 3 * 3600 * 1000).toISOString();
 
@@ -92,9 +98,8 @@ export async function updateDriftAlias(payload: {
   try {
     const now = new Date().toISOString();
     const expiresAt = new Date(Date.now() + 3 * 3600 * 1000).toISOString();
-    const cleanHandle = payload.handle.trim().startsWith('@')
-      ? payload.handle.trim()
-      : `@${payload.handle.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_')}`;
+    const cleanHandle = normalizeDriftHandle(payload.handle);
+    if (!cleanHandle) return { success: false, error: 'Use 1–24 letters, numbers or underscores.' };
 
     const upsertData: any = {
       room_id: payload.roomId,

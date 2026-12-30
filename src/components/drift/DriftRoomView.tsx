@@ -14,8 +14,7 @@ import {
   fetchPrivateThreadById,
   recordRoomPresence,
   createOrGetPrivateThread,
-  fetchFloatingBottles,
-  fetchRoomAnnouncement
+  fetchFloatingBottles
 } from '../../domains/d15_drift';
 import { DriftRoomHeader } from './DriftRoomHeader';
 import { DriftMessageItem } from './DriftMessageItem';
@@ -35,6 +34,7 @@ import { useDriftPresence } from './useDriftPresence';
 import { useDriftVoiceRecorder } from './useDriftVoiceRecorder';
 import { useDriftMediaUpload } from './useDriftMediaUpload';
 import { useDriftModeration } from './useDriftModeration';
+import { useDriftAnnouncement } from './useDriftAnnouncement';
 
 interface DriftRoomViewProps {
   room: DriftRoom;
@@ -57,10 +57,7 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
   const [identityModalOpen, setIdentityModalOpen] = useState(false);
   const [soulsDrawerOpen, setSoulsDrawerOpen] = useState(false);
   const [soulsSearchQuery, setSoulsSearchQuery] = useState('');
-  const [pinnedAnnouncement, setPinnedAnnouncement] = useState<string | null>(
-    room.pinned_announcement || 'Welcome to ' + room.name + '! Keep it respectful, keep it anonymous, and enjoy the energy!'
-  );
-  const [pinnedBannerDismissed, setPinnedBannerDismissed] = useState(false);
+  const { pinnedAnnouncement, pinnedBannerDismissed, setPinnedBannerDismissed, applySavedAnnouncement } = useDriftAnnouncement(room);
 
   // Composer state
   const [inputText, setInputText] = useState('');
@@ -154,10 +151,11 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
     room.id,
     currentUserId,
     room.name,
-    showToast
+    showToast,
+    applySavedAnnouncement
   );
 
-  // 3-Hour session countdown & Announcement Realtime Sync
+  // 3-Hour session countdown
   useEffect(() => {
     const expiresTimestamp = new Date(currentAlias.expires_at || Date.now() + 3 * 3600 * 1000).getTime();
     const countdownInterval = setInterval(() => {
@@ -174,26 +172,6 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
       clearInterval(countdownInterval);
     };
   }, [currentAlias]);
-
-  useEffect(() => {
-    void fetchRoomAnnouncement(room.id).then(text => {
-      if (text !== null) setPinnedAnnouncement(text);
-    });
-
-    const announcementChannel = supabase
-      .channel(`drift_announcements_sync_${room.id}`)
-      .on('broadcast', { event: 'pinned_announcement_updated' }, ({ payload }) => {
-        if (payload?.roomId === 'all' || payload?.roomId === room.id) {
-          setPinnedAnnouncement(payload.announcement || null);
-          setPinnedBannerDismissed(false);
-        }
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(announcementChannel);
-    };
-  }, [room.id]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -433,7 +411,7 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
           isModerator={isPlatformAdmin}
           onSendPrivateDrift={handleStartPrivateDrift}
           onCastBottleToUser={() => setBottleModalOpen(true)}
-          onPinMessage={(msg, scope) => pinMessage(msg, scope, setPinnedAnnouncement, setPinnedBannerDismissed)}
+          onPinMessage={(msg, scope) => pinMessage(msg, scope)}
           onDeleteMessage={(msg) => deleteMessage(msg, setMessages)}
           onReport={selectedActionSoul.userId && selectedActionSoul.userId !== currentUserId ? () => {
             setSafetyTarget({
@@ -515,8 +493,8 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
           currentPinnedAnnouncement={pinnedAnnouncement}
           initialMessageText={adminPinInitialText}
           isPlatformAdmin={isPlatformAdmin}
-          onConfirmPin={(text, scope) => adminSetAnnouncement(text, scope, setPinnedAnnouncement, setPinnedBannerDismissed)}
-          onConfirmUnpin={(scope) => adminUnpinAnnouncement(scope, setPinnedAnnouncement)}
+          onConfirmPin={(text, scope) => adminSetAnnouncement(text, scope)}
+          onConfirmUnpin={(scope) => adminUnpinAnnouncement(scope)}
           onClose={() => setAdminPinModalOpen(false)}
         />
       )}

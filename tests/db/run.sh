@@ -41,4 +41,6 @@ run -At -f tests/db/pulse_dm_media.sql
 run -f supabase/migrations/20261229230800_handshake_decisions_and_pending_pair.sql
 run -At -f tests/db/handshake_decisions.sql
 bash tests/db/handshake_concurrency.sh
+run -f supabase/migrations/20261230001000_drift_announcements_alias_validation.sql
+run -At -f tests/db/drift_announcements.sql
 bash tests/db/release_gate.sh

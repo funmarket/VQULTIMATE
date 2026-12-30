@@ -1,63 +1,35 @@
 import { deleteRoomMessage, logModerationAction, updateRoomAnnouncement, DriftMessage } from '../../domains/d15_drift';
 
-export function useDriftModeration(roomId: string, currentUserId: string, roomName: string, showToast: (msg: string) => void) {
-  const pinMessage = async (
-    msg: DriftMessage,
-    scope: 'room' | 'all' = 'room',
-    setPinnedAnnouncement: (text: string | null) => void,
-    setPinnedBannerDismissed: (dismissed: boolean) => void
-  ) => {
+export function useDriftModeration(
+  roomId: string,
+  currentUserId: string,
+  roomName: string,
+  showToast: (msg: string) => void,
+  applySavedAnnouncement: (value: string | null) => void
+) {
+  const saveAnnouncement = async (announcement: string | null, scope: 'room' | 'all') => {
+    const res = await updateRoomAnnouncement({ roomId, announcement, scope });
+    if (!res.success) throw new Error(res.error);
+    applySavedAnnouncement(res.announcement);
+    if (announcement === null) {
+      showToast(scope === 'all' ? `Announcement unpinned from all ${res.updatedCount} rooms.` : `Announcement unpinned from ${roomName}.`);
+    } else {
+      showToast(scope === 'all' ? `Announcement pinned across all ${res.updatedCount} rooms!` : `Announcement pinned to ${roomName}.`);
+    }
+  };
+
+  const pinMessage = async (msg: DriftMessage, scope: 'room' | 'all' = 'room') => {
     if (!msg.content) return;
-    const res = await updateRoomAnnouncement({
-      roomId,
-      announcement: msg.content,
-      moderatorUserId: currentUserId,
-      scope
-    });
-    if (res.success) {
-      setPinnedAnnouncement(msg.content);
-      setPinnedBannerDismissed(false);
-      showToast(scope === 'all' ? 'Announcement pinned across all 12 rooms!' : `Announcement pinned to ${roomName}.`);
-    } else {
-      showToast(res.error || 'Failed to pin announcement.');
+    try {
+      await saveAnnouncement(msg.content, scope);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Failed to pin announcement.');
     }
   };
 
-  const adminSetAnnouncement = async (
-    text: string,
-    scope: 'room' | 'all',
-    setPinnedAnnouncement: (text: string | null) => void,
-    setPinnedBannerDismissed: (dismissed: boolean) => void
-  ) => {
-    const res = await updateRoomAnnouncement({
-      roomId,
-      announcement: text,
-      moderatorUserId: currentUserId,
-      scope
-    });
-    if (res.success) {
-      setPinnedAnnouncement(text);
-      setPinnedBannerDismissed(false);
-      showToast(scope === 'all' ? 'Announcement broadcast across all 12 rooms!' : `Announcement pinned to ${roomName}.`);
-    } else {
-      showToast(res.error || 'Failed to update announcement.');
-    }
-  };
-
-  const adminUnpinAnnouncement = async (scope: 'room' | 'all', setPinnedAnnouncement: (text: string | null) => void) => {
-    const res = await updateRoomAnnouncement({
-      roomId,
-      announcement: null,
-      moderatorUserId: currentUserId,
-      scope
-    });
-    if (res.success) {
-      setPinnedAnnouncement(null);
-      showToast(scope === 'all' ? 'Announcement unpinned from all 12 rooms.' : `Announcement unpinned from ${roomName}.`);
-    } else {
-      showToast(res.error || 'Failed to unpin announcement.');
-    }
-  };
+  // Reject so the admin modal stays open with its existing error message and draft.
+  const adminSetAnnouncement = (text: string, scope: 'room' | 'all') => saveAnnouncement(text, scope);
+  const adminUnpinAnnouncement = (scope: 'room' | 'all') => saveAnnouncement(null, scope);
 
   const deleteMessage = async (msg: DriftMessage, setMessages: React.Dispatch<React.SetStateAction<DriftMessage[]>>) => {
     setMessages((prev) => prev.filter((m) => m.id !== msg.id));
