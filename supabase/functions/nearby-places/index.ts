@@ -1,36 +1,7 @@
+import { browserRequest } from '../_shared/browser-origins.ts';
+import { consumeEdgeBudget } from '../_shared/edge-rate-limit.ts';
+
 const MAX_PLACES = 200;
-// Best effort and per running instance: enough to stop one client hammering the database.
-const RATE_LIMIT = 120;
-const RATE_WINDOW_MS = 60_000;
-const hits = new Map<string, { count: number; resetAt: number }>();
-
-function rateLimited(request: Request): boolean {
-  const key = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  const now = Date.now();
-  const entry = hits.get(key);
-  if (!entry || now >= entry.resetAt) {
-    if (hits.size >= 5000) hits.clear();
-    hits.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > RATE_LIMIT;
-}
-
-// Set ALLOWED_ORIGINS (comma separated) on the function to restrict browsers to the app's own addresses.
-function corsFor(request: Request): Record<string, string> {
-  const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map((value) => value.trim()).filter(Boolean);
-  const headers: Record<string, string> = {
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  };
-  if (allowed.length === 0) return { ...headers, 'Access-Control-Allow-Origin': '*' };
-  const origin = request.headers.get('origin') ?? '';
-  headers.Vary = 'Origin';
-  if (allowed.includes(origin)) headers['Access-Control-Allow-Origin'] = origin;
-  return headers;
-}
-
 type VibeCategory = 'Food' | 'Art' | 'Spots' | 'Culture' | 'Night Owl';
 
 
@@ -297,16 +268,16 @@ function readBounds(raw: any): Bounds | null | undefined {
 }
 
 Deno.serve(async (request: Request) => {
-  const cors = corsFor(request);
+  const { allowed, headers: cors } = browserRequest(request, Deno.env.get('ALLOWED_ORIGINS'), 'GET, POST, OPTIONS');
   const json = (body: unknown, init: { status: number; headers?: Record<string, string> }) =>
     new Response(JSON.stringify(body), { status: init.status, headers: { ...cors, ...init.headers, 'Content-Type': 'application/json' } });
 
+  if (!allowed) return json({ error: 'Origin not allowed.' }, { status: 403 });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (request.method === 'GET') {
     return json({ error: 'The former venue photo proxy has been retired.', code: 'PHOTO_PROXY_RETIRED' }, { status: 410 });
   }
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, { status: 405 });
-  if (rateLimited(request)) return json({ error: 'Too many requests. Try again in a minute.' }, { status: 429, headers: { 'Retry-After': '60' } });
 
   try {
     const body = await request.json().catch(() => ({}));
@@ -319,6 +290,12 @@ Deno.serve(async (request: Request) => {
       return json({ places: [], error: 'Valid lat and lng required' }, { status: 400 });
     }
     if (bounds === undefined) return json({ places: [], error: 'Invalid bounds' }, { status: 400 });
+
+    let retry: number;
+    try { retry = await consumeEdgeBudget(request, 'nearby', { url: Deno.env.get('SUPABASE_URL'), serviceKey: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') }); }
+    catch { return json({ places: [], error: 'Place service temporarily unavailable. Please try again.' }, { status: 503 }); }
+    if (retry > 0) return json({ error: 'Too many requests. Please try again shortly.' }, { status: 429, headers: { 'Retry-After': String(retry) } });
+
 
     // D03 discovery reads the existing, RLS-governed community place catalog.
     // The D05 OSM/Photon link resolver is intentionally a separate read-only flow.

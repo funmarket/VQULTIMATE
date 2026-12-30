@@ -43,4 +43,7 @@ run -At -f tests/db/handshake_decisions.sql
 bash tests/db/handshake_concurrency.sh
 run -f supabase/migrations/20261230001000_drift_announcements_alias_validation.sql
 run -At -f tests/db/drift_announcements.sql
+run -f supabase/migrations/20261230003000_edge_request_rate_limits.sql
+run -At -f tests/db/edge_rate_limits.sql
+bash tests/db/edge_rate_concurrency.sh
 bash tests/db/release_gate.sh

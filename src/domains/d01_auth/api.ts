@@ -78,6 +78,8 @@ export async function signInWithEmail(identifier: string, password: string): Pro
     if (!/^[a-z0-9_]{3,32}$/.test(username)) throw new Error('Invalid username.');
     const { data, error } = await supabase.functions.invoke('sign-in-by-username', { body: { username, password } });
     if (error || !data?.access_token || !data?.refresh_token) {
+      const status = (error as { context?: { status?: number } } | null)?.context?.status;
+      if (status === 429) throw new Error('Too many sign-in attempts. Please wait a few minutes and try again.');
       throw new Error('Invalid username or password, or username sign-in is unavailable.');
     }
     const { error: sessionError } = await supabase.auth.setSession({

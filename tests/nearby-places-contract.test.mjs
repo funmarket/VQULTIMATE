@@ -1,33 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { webcrypto } from 'node:crypto';
 
 const require = createRequire(import.meta.url);
-const { transformSync } = require('esbuild');
-const source = readFileSync(new URL('../supabase/functions/nearby-places/index.ts', import.meta.url), 'utf8');
-const js = transformSync(source, { loader: 'ts', target: 'es2022', format: 'cjs' }).code;
+const { buildSync } = require('esbuild');
+const js = buildSync({ entryPoints:[fileURLToPath(new URL('../supabase/functions/nearby-places/index.ts',import.meta.url))],bundle:true,write:false,target:'es2022',format:'cjs',platform:'neutral' }).outputFiles[0].text;
 const row = (id, name, category, lat, lng) => ({ id, name, category, lat, lng, image_url: null, description: null });
 const entries = [row('1', 'Near cafe', 'Food', 0.002, 0), row('2', 'Far park', 'Spots', 1, 0), row('3', 'Gallery', 'Art', 0.01, 0), row('4', 'Not leisure', 'Bank', 0, 0)];
-function fixture(rows, status = 200, env = {}) {
+function fixture(rows, status = 200, env = {}, budgets = new Map()) {
   let handler;
-  const calls = [];
-  const values = { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_ANON_KEY: 'public-anon', ...env };
+  const calls = [], limiterCalls = [];
+  const values = { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_ANON_KEY: 'public-anon', SUPABASE_SERVICE_ROLE_KEY:'local-test-only', ...env };
   const Deno = { env: { get(key) { return values[key]; } }, serve(fn) { handler = fn; } };
   // Stands in for vq_places_page; its own behaviour is tested in tests/db/places_in_view.sql.
   const fetch = async (input, options) => {
     const url = new URL(String(input));
     const args = JSON.parse(options.body);
+    if (url.pathname.endsWith('/rpc_vq_edge_rate_limit')) {
+      limiterCalls.push({args,headers:options.headers});
+      if(env.LIMITER_DOWN) return new Response('unavailable',{status:503});
+      const count=(budgets.get(args.p_client_key)??0)+1;
+      budgets.set(args.p_client_key,count);
+      return Response.json(count>120?30:0);
+    }
     calls.push({ url, headers: options.headers, args });
     if (status !== 200) return new Response('error', { status });
     return Response.json(rows.filter(r => !args.p_category || r.category === args.p_category)
       .map(r => ({ ...r, distance_meters: Math.round(Math.hypot(r.lat - args.p_lat, r.lng - args.p_lng) * 111000) }))
       .slice(0, args.p_limit));
   };
-  runInNewContext(js, { Deno, fetch, Request, Response, URL, Set, Map, Date, Number, Math, String, console: { error() {} } });
+  runInNewContext(js, { Deno, fetch, Request, Response, URL, Set, Map, Date, Number, Math, String, TextEncoder, crypto:webcrypto, console: { error() {} } });
   assert.equal(typeof handler, 'function');
-  return { handler, calls };
+  return { handler, calls, limiterCalls };
 }
 function request(category = 'All', lat = 0, lng = 0, extra = {}, headers = {}) {
   return new Request('https://example.supabase.co/functions/v1/nearby-places', {
@@ -70,17 +77,18 @@ test('bad bounds are rejected before data fetch', async () => {
 });
 test('one client is rate limited', async () => {
   const { handler } = fixture(entries);
-  const from = { 'x-forwarded-for': '203.0.113.7' };
+  const from = { 'cf-connecting-ip': '203.0.113.7' };
   let status = 0;
   for (let i = 0; i < 121; i += 1) status = (await handler(request('All', 0, 0, {}, from))).status;
   assert.equal(status, 429);
-  assert.equal((await handler(request('All', 0, 0, {}, { 'x-forwarded-for': '203.0.113.8' }))).status, 200);
+  assert.equal((await handler(request('All', 0, 0, {}, { 'cf-connecting-ip': '203.0.113.8' }))).status, 200);
 });
 test('configured origins are the only ones a browser may use', async () => {
   const { handler } = fixture(entries, 200, { ALLOWED_ORIGINS: 'https://app.example' });
   const ok = await handler(request('All', 0, 0, {}, { origin: 'https://app.example' }));
   assert.equal(ok.headers.get('access-control-allow-origin'), 'https://app.example');
   const other = await handler(request('All', 0, 0, {}, { origin: 'https://other.example' }));
+  assert.equal(other.status,403);
   assert.equal(other.headers.get('access-control-allow-origin'), null);
 });
 test('provider errors are surfaced, not represented as empty successful search', async () => {
@@ -95,4 +103,32 @@ test('invalid coordinates are rejected before data fetch', async () => {
   const result = await handler(request('All', 99, 0));
   assert.equal(result.status, 400);
   assert.equal(calls.length, 0);
+});
+
+test('default origin policy permits VQ and its scoped previews, rejects other browser origins before database calls', async () => {
+  const {handler,calls,limiterCalls}=fixture(entries);
+  for(const origin of ['https://vqultimate.vercel.app','https://vqultimate-test-crypt-templar-s-projects.vercel.app','https://vqultimate-git-main-crypt-templar-s-projects.vercel.app']){
+    const r=await handler(request('All',0,0,{}, {origin}));
+    assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),origin);
+  }
+  for(const origin of ['https://evil.vercel.app','https://vqultimate.vercel.app.evil.example','https://vqultimate-other-team.vercel.app','null']){
+    const r=await handler(request('All',0,0,{}, {origin}));
+    assert.equal(r.status,403);assert.equal(r.headers.get('access-control-allow-origin'),null);
+  }
+  assert.equal(calls.length,3);assert.equal(limiterCalls.length,3);
+});
+test('shared limiter stays effective across handler instances and ignores spoofed forwarding headers',async()=>{
+  const shared=new Map();
+  const one=fixture(entries,200,{},shared),two=fixture(entries,200,{},shared);
+  const headers={'cf-connecting-ip':'203.0.113.7','x-forwarded-for':'198.51.100.1'};
+  for(let i=0;i<120;i++) assert.equal((await one.handler(request('All',0,0,{},headers))).status,200);
+  const response=await two.handler(request('All',0,0,{}, {...headers,'x-forwarded-for':'198.51.100.2'}));
+  assert.equal(response.status,429);assert.equal(response.headers.get('retry-after'),'30');assert.equal(two.calls.length,0);
+  assert.equal(one.limiterCalls[0].args.p_client_key,two.limiterCalls[0].args.p_client_key);
+  assert.match(two.limiterCalls[0].args.p_client_key,/^[a-f0-9]{64}$/);
+  assert.doesNotMatch(JSON.stringify(two.limiterCalls[0].args),/203\.0\.113/);
+});
+test('limiter outage fails closed without querying the catalog',async()=>{
+  const {handler,calls}=fixture(entries,200,{LIMITER_DOWN:'1'});
+  assert.equal((await handler(request())).status,503);assert.equal(calls.length,0);
 });
