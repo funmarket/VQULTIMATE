@@ -32,8 +32,8 @@ export function useDriftModeration(
   const adminUnpinAnnouncement = (scope: 'room' | 'all') => saveAnnouncement(null, scope);
 
   const deleteMessage = async (msg: DriftMessage, setMessages: React.Dispatch<React.SetStateAction<DriftMessage[]>>) => {
+    if (!await deleteRoomMessage(msg.id,currentUserId)) { showToast('Message could not be removed.'); return; }
     setMessages((prev) => prev.filter((m) => m.id !== msg.id));
-    await deleteRoomMessage(msg.id);
     await logModerationAction({
       roomId,
       actionType: 'delete_message',

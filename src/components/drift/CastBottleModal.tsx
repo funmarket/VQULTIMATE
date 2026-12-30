@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Wine, Waves, Clock, X, Sparkles, Globe } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
-import { spreadOut } from '../../lib/requests';
+import { pollWhileVisible } from '../../lib/requests';
+import { onHiddenPeopleChanged } from '../../domains/d21_safety';
 import {
   DriftBottle,
   DriftRoom,
   castDriftBottle,
+  subscribeDriftInvalidation,
   fetchFloatingBottles,
   pickupDriftBottle,
   CANONICAL_WAVELENGTH_ROOMS
@@ -52,30 +53,21 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
   // Global fetch & Realtime subscription across all 12 rooms
   useEffect(() => {
     let isMounted = true;
-    fetchFloatingBottles().then((bottles) => {
-      if (isMounted) setFloatingBottles(bottles);
-    });
-
-    const live = spreadOut(() => {
-      void fetchFloatingBottles().then((bottles) => {
-        if (isMounted) setFloatingBottles(bottles);
-      });
-    });
-    const channel = supabase
-      .channel('drift_global_bottles_realtime')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'drift_bottles' },
-        live.trigger
-      )
-      .subscribe();
-
-    return () => {
-      isMounted = false;
-      live.cancel();
-      supabase.removeChannel(channel);
+    let busy = false;
+    let revision=0, pending=false;
+    const refresh = async () => {
+      if (busy) { pending=true; return; }
+      busy = true;
+      const requested=revision;
+      try { const rows = await fetchFloatingBottles(); if (isMounted && requested===revision) setFloatingBottles(rows); }
+      finally { busy = false; if (isMounted && pending) { pending=false; void refresh(); } }
     };
-  }, []);
+    void refresh();
+    const stop = pollWhileVisible(refresh, 15000);
+    const unsubscribe = subscribeDriftInvalidation('bottles',refresh);
+    const hidden=onHiddenPeopleChanged(()=>{ revision++; setFloatingBottles([]); void refresh(); });
+    return () => { isMounted = false; stop(); unsubscribe(); hidden(); };
+  }, [currentUserId]);
 
   const handleCast = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,7 +98,7 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
   };
 
   const handlePickup = async (bottle: DriftBottle) => {
-    if (bottle.sender_user_id === currentUserId) {
+    if (bottle.sender_user_id === 'self') {
       setStatusMessage('You cannot pick up your own bottle.');
       return;
     }
@@ -260,7 +252,7 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
                       <Waves className="w-3 h-3" />
                       <span>Floating in Global Drift</span>
                     </span>
-                    {b.sender_user_id === currentUserId ? (
+                    {b.sender_user_id === 'self' ? (
                       <span className="text-xs text-[#65676B] dark:text-neutral-400 italic px-2 py-1 rounded bg-[#EFEFEF] dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800">
                         Your bottle
                       </span>

@@ -74,7 +74,7 @@ export const DriftMessagesModal: React.FC<DriftMessagesModalProps> = ({
             </div>
           ) : threads.length > 0 ? (
             threads.map((thread) => {
-              const partnerHandle = thread.user_1_id === currentUserId ? thread.alias_2_handle : thread.alias_1_handle;
+              const partnerHandle = thread.user_1_id === 'self' ? thread.alias_2_handle : thread.alias_1_handle;
               return (
                 <div
                   key={thread.id}

@@ -15,15 +15,18 @@ import {
   X,
   Smile
 } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { pollWhileVisible } from '../../lib/requests';
+import { onHiddenPeopleChanged } from '../../domains/d21_safety';
 import {
   DriftPrivateThread,
   DriftPrivateMessage,
+  subscribeDriftInvalidation,
+  fetchPrivateThreadById,
   fetchPrivateMessages,
   sendPrivateMessage,
   requestVibeReveal,
   fetchRevealRequest,
-  uploadDriftMedia
+  uploadPrivateDriftMedia
 } from '../../domains/d15_drift';
 import { DriftEmojiPicker } from './DriftEmojiPicker';
 
@@ -44,6 +47,8 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
 }) => {
   const [messages, setMessages] = useState<DriftPrivateMessage[]>([]);
   const [inputText, setInputText] = useState('');
+  const [sendError,setSendError]=useState<string|null>(null);
+  const [sending,setSending]=useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingDuration, setRecordingDuration] = useState(0);
   const [revealState, setRevealState] = useState<'idle' | 'pending' | 'accepted'>('idle');
@@ -76,14 +81,29 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const streamRef=useRef<MediaStream|null>(null);
+  const activeRef=useRef(false);
+  useEffect(() => {
+    activeRef.current=true;
+    return () => {
+      activeRef.current=false;
+      clearInterval(recordingTimerRef.current);
+      audioPlayerRef.current?.pause();
+      const recorder=mediaRecorderRef.current;
+      if (recorder) { recorder.onstop=null; if (recorder.state!=='inactive') recorder.stop(); }
+      streamRef.current?.getTracks().forEach(track=>track.stop());
+    };
+  }, [thread.id,currentUserId]);
 
-  const partnerHandle = thread.user_1_id === currentUserId ? thread.alias_2_handle : thread.alias_1_handle;
-  const partnerUserId = thread.user_1_id === currentUserId ? thread.user_2_id : thread.user_1_id;
+  const partnerHandle = thread.user_1_id === 'self' ? thread.alias_2_handle : thread.alias_1_handle;
+  const partnerUserId = thread.user_1_id === 'self' ? thread.user_2_id : thread.user_1_id;
   // A report from here is about the newest message received.
   const lastReceived = messages.filter(message => message.sender_user_id === partnerUserId).at(-1);
 
   // Calculate 3-hour expiry remaining time
   const [timeLeft, setTimeLeft] = useState('02:59:59');
+  const [serverStatus, setServerStatus] = useState<DriftPrivateThread['status']>(thread.status);
+  const canWrite = serverStatus === 'active' && timeLeft !== '00:00:00';
 
   useEffect(() => {
     const updateCountdown = () => {
@@ -104,38 +124,30 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
 
   // Load messages and reveal status
   useEffect(() => {
-    fetchPrivateMessages(thread.id).then(setMessages);
-    fetchRevealRequest(thread.id).then((reqs) => {
-      const myReq = reqs.find((r) => r.requester_user_id === currentUserId);
-      if (myReq) {
-        if (myReq.status === 'accepted') setRevealState('accepted');
-        else setRevealState('pending');
-      }
-      const isBothAccepted = reqs.some(r => r.status === 'accepted');
-      if (isBothAccepted) {
-        setRevealState('accepted');
-      }
-    });
-
-    // Realtime subscription on this thread
-    const channel = supabase
-      .channel(`drift_private_${thread.id}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'drift_private_messages', filter: `thread_id=eq.${thread.id}` },
-        (payload) => {
-          const newMsg = payload.new as DriftPrivateMessage;
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === newMsg.id)) return prev;
-            return [...prev, newMsg];
-          });
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
+    let active = true;
+    let busy = false;
+    let revision=0, pending=false;
+    setMessages([]);
+    setRevealState('idle');
+    const refresh = async () => {
+      if (busy) { pending=true; return; }
+      busy = true;
+      const requested=revision;
+      try {
+        const [rows, reqs, status] = await Promise.all([fetchPrivateMessages(thread.id), fetchRevealRequest(thread.id), fetchPrivateThreadById(thread.id)]);
+        if (!active || requested!==revision) return;
+        setMessages(rows);
+        setServerStatus(status?.status ?? 'closed');
+        if (reqs.some(r => r.status === 'accepted')) setRevealState('accepted');
+        else if (reqs.some(r => r.requester_user_id === 'self')) setRevealState('pending');
+        else setRevealState('idle');
+      } finally { busy = false; if (active && pending) { pending=false; void refresh(); } }
     };
+    void refresh();
+    const stop = pollWhileVisible(refresh, 15000);
+    const unsubscribe = subscribeDriftInvalidation('thread:'+thread.id,refresh);
+    const hidden=onHiddenPeopleChanged(()=>{ revision++; setMessages([]); void refresh(); });
+    return () => { active = false; stop(); unsubscribe(); hidden(); };
   }, [thread.id, currentUserId]);
 
   useEffect(() => {
@@ -144,8 +156,11 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
 
   // Audio recording handlers
   const startRecording = async () => {
+    if (!canWrite) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!activeRef.current) { stream.getTracks().forEach(track=>track.stop()); return; }
+      streamRef.current=stream;
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
@@ -158,12 +173,14 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         stream.getTracks().forEach((track) => track.stop());
 
+        if (!activeRef.current) return;
         setUploading(true);
-        const res = await uploadDriftMedia(audioBlob, 'voice');
+        const res = await uploadPrivateDriftMedia(audioBlob, 'voice',currentUserId);
+        if (!activeRef.current) return;
         setUploading(false);
 
         if (res.success && res.url) {
-          await sendPrivateMessage({
+          const result=await sendPrivateMessage({
             threadId: thread.id,
             senderUserId: currentUserId,
             senderAliasHandle: currentHandle,
@@ -172,6 +189,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
             mediaType: 'voice',
             voiceDuration: recordingDuration || 5
           });
+          if (!result.success) setSendError(result.error || 'Voice message was not sent.');
         }
       };
 
@@ -197,9 +215,9 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
 
   const handleSendText = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim()) return;
+    if (!canWrite || sending || !inputText.trim()) return;
     const text = inputText.trim();
-    setInputText('');
+    setSending(true); setSendError(null);
 
     const res = await sendPrivateMessage({
       threadId: thread.id,
@@ -208,24 +226,26 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
       content: text
     });
 
+    setSending(false);
     if (res.success && res.message) {
+      setInputText(current=>current.trim()===text?'':current);
       setMessages((prev) => {
         if (prev.some((m) => m.id === res.message!.id)) return prev;
         return [...prev, res.message!];
       });
-    }
+    } else setSendError(res.error || 'Message was not sent.');
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!canWrite || !file) return;
 
     setUploading(true);
-    const res = await uploadDriftMedia(file, 'photo');
+    const res = await uploadPrivateDriftMedia(file, 'photo',currentUserId);
     setUploading(false);
 
     if (res.success && res.url) {
-      await sendPrivateMessage({
+      const result=await sendPrivateMessage({
         threadId: thread.id,
         senderUserId: currentUserId,
         senderAliasHandle: currentHandle,
@@ -233,6 +253,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
         mediaUrl: res.url,
         mediaType: 'photo'
       });
+      if (!result.success) setSendError(result.error || 'Photo message was not sent.');
     }
   };
 
@@ -251,6 +272,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
   };
 
   const handleRevealRequest = async () => {
+    if (!canWrite) return;
     const res = await requestVibeReveal(thread.id, currentUserId, partnerUserId);
     if (res.success) {
       if (res.mutualAccepted) {
@@ -292,13 +314,13 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
           {/* 3-Hour Expiry badge */}
           <div className="px-2.5 py-1 rounded-full bg-[#F0F2F5] dark:bg-neutral-950 border border-pink-300 dark:border-pink-500/40 text-pink-700 dark:text-pink-400 font-mono text-xs flex items-center space-x-1">
             <Clock className="w-3 h-3" />
-            <span>{timeLeft}</span>
+            <span>{serverStatus === 'blocked' ? 'Blocked' : !canWrite ? 'Closed' : timeLeft}</span>
           </div>
 
           {/* Reveal Vibe Handle button */}
           <button
             onClick={handleRevealRequest}
-            disabled={revealState === 'accepted'}
+            disabled={!canWrite || revealState === 'accepted'}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center space-x-1 cursor-pointer ${
               revealState === 'accepted'
                 ? 'bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
@@ -324,7 +346,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
       {/* Messages Stream */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {messages.map((msg) => {
-          const isMine = msg.sender_user_id === currentUserId;
+          const isMine = msg.sender_user_id === 'self';
           return (
             <div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
               <div
@@ -385,6 +407,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
         <div ref={messagesEndRef} />
       </div>
 
+      {sendError && <p role="alert" className="px-4 py-2 text-sm text-red-600 dark:text-red-400">{sendError}</p>}
       {/* Recording bar if mic active */}
       {isRecording && (
         <div className="bg-rose-50 dark:bg-rose-500/20 border-t border-rose-200 dark:border-rose-500/40 p-3 flex items-center justify-between text-xs text-rose-700 dark:text-rose-300">
@@ -414,7 +437,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
+          disabled={!canWrite || uploading}
           className="p-2.5 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 hover:bg-[#E4E6EB] dark:hover:bg-neutral-700 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white transition cursor-pointer"
           title="Attach Photo"
         >
@@ -459,7 +482,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
 
         <button aria-label="Send"
           type="submit"
-          disabled={!inputText.trim() || uploading}
+          disabled={!canWrite || sending || !inputText.trim() || uploading}
           className="p-2.5 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] dark:bg-gradient-to-r dark:from-purple-500 dark:to-pink-500 text-white hover:opacity-90 transition disabled:opacity-40 cursor-pointer"
         >
           <Send className="w-4 h-4" />

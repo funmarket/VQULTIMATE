@@ -80,6 +80,13 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
   }, [activeSubTab]);
 
   const effectiveUserId = user?.id || '';
+  const accountRef=useRef(effectiveUserId);
+  accountRef.current=effectiveUserId;
+  const driftOwner=useRef(effectiveUserId);
+  useEffect(() => {
+    driftOwner.current=effectiveUserId;
+    setActiveDriftRoom(null); setCurrentDriftAlias(null); setPendingIdentityRoom(null);
+  }, [effectiveUserId]);
 
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
   useEffect(() => {
@@ -92,6 +99,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
     if (!pendingIdentityRoom) return;
     const room = pendingIdentityRoom;
     const alias = await getOrCreateDriftAlias(room.id, effectiveUserId, handle, color);
+    if (accountRef.current!==effectiveUserId) return;
     if (!alias) {
       showToast('Could not join this Drift room. Please try again.');
       return;
@@ -367,9 +375,9 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
         user={user}
         showToast={showToast}
         effectiveUserId={effectiveUserId}
-        setCurrentDriftAlias={setCurrentDriftAlias}
-        setActiveDriftRoom={setActiveDriftRoom}
-        setPendingIdentityRoom={setPendingIdentityRoom}
+        setCurrentDriftAlias={value => { if (accountRef.current===effectiveUserId) setCurrentDriftAlias(value); }}
+        setActiveDriftRoom={value => { if (accountRef.current===effectiveUserId) setActiveDriftRoom(value); }}
+        setPendingIdentityRoom={value => { if (accountRef.current===effectiveUserId) setPendingIdentityRoom(value); }}
         activeSubTab={activeSubTab}
         roomSoulCounts={roomSoulCounts}
         driftRooms={driftRooms}
@@ -454,8 +462,9 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
       )}
 
       {/* Full-Screen Drift Room Modal View */}
-      {activeDriftRoom && currentDriftAlias && (
+      {effectiveUserId && driftOwner.current===effectiveUserId && activeDriftRoom && currentDriftAlias?.user_id===effectiveUserId && (
         <DriftRoomView
+          key={effectiveUserId}
           room={activeDriftRoom}
           currentUserId={effectiveUserId}
           alias={currentDriftAlias}
@@ -469,7 +478,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
       )}
 
       {/* Drift Temporary Identity Picker Modal */}
-      {pendingIdentityRoom && (
+      {effectiveUserId && driftOwner.current===effectiveUserId && pendingIdentityRoom && (
         <DriftIdentityModal
           room={pendingIdentityRoom}
           onConfirm={handleConfirmAliasAndEnter}

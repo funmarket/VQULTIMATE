@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { resolveDriftMedia } from '../d15_drift';
 import { forgetRequests } from '../../lib/requests';
 import type { AccountStatus, HiddenPerson, ModerationItem, PlaceReportReason, ReportReason, ReportSubject, SafetyError, SafetyPerson, SafetyResult, SuspendedAccount } from './types';
 
@@ -52,10 +53,9 @@ export async function setPersonHidden(person: SafetyPerson, kind: 'block' | 'mut
 
 /** Null means the list could not be loaded, which is different from an empty list. */
 export async function fetchHiddenPeople(): Promise<HiddenPerson[] | null> {
-  const { data, error } = await supabase.from('user_blocks')
-    .select('blocked_key, label, kind').order('created_at', { ascending: false }).limit(500);
+  const { data, error } = await supabase.rpc('rpc_hidden_people');
   if (error || !data) return null;
-  return data.map(row => ({ key: row.blocked_key, label: row.label, kind: row.kind as HiddenPerson['kind'] }));
+  return data.map((row: { blocked_key: string; label: string; kind: string }) => ({ key: row.blocked_key, label: row.label, kind: row.kind as HiddenPerson['kind'] }));
 }
 
 export async function deleteMyAccount(): Promise<SafetyResult> {
@@ -68,7 +68,9 @@ export async function deleteMyAccount(): Promise<SafetyResult> {
 export async function fetchModerationQueue(): Promise<ModerationItem[] | null> {
   const { data, error } = await supabase.rpc('rpc_moderation_queue');
   if (error || !data) return null;
-  return (data as any[]).map(row => ({
+  const rows = (data as any[]).map(row => ({ ...row, media_url: ['drift_message','drift_private_message'].includes(row.subject_type) && typeof row.evidence?.image==='string' ? row.evidence.image.replace(/^https:\/\/[^/]+\/storage\/v1\/object\/public\/drift_media\//,'drift-legacy:') : row.evidence?.image }));
+  const resolved = await resolveDriftMedia(rows);
+  return resolved.map(row => ({
     subject: { type: row.subject_type, id: row.subject_id },
     authorHandle: row.author_handle,
     canSuspend: row.author_can_be_suspended,
@@ -77,7 +79,7 @@ export async function fetchModerationQueue(): Promise<ModerationItem[] | null> {
     details: row.details ?? [],
     text: row.evidence?.text ?? '',
     dmAttachment: row.subject_type === 'direct_message' ? row.evidence?.attachment : undefined,
-    mediaUrl: typeof row.evidence?.image === 'string' && row.evidence.image.startsWith('https://') ? row.evidence.image : null,
+    mediaUrl: typeof row.media_url === 'string' && row.media_url.startsWith('https://') ? row.media_url : null,
     reportCount: Number(row.report_count),
     firstReportedAt: row.first_reported_at,
   }));

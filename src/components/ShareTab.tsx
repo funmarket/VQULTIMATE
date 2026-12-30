@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Zap, Clock3, Video, X, RefreshCw, Share2, SwitchCamera, Circle, Square, AlertCircle, ArrowLeft } from 'lucide-react';
 import type { UserProfile } from '../domains/d01_auth';
 import { createVibePost, VibePostItem } from '../domains/d12_social';
-import { uploadDriftMedia } from '../domains/d15_drift';
+import { uploadVibeMedia } from '../domains/d12_social';
 import { askForAccount } from '../domains/d01_auth';
 
 type Mode = 'shot' | 'check' | 'flash' | 'snap' | 'dual';
@@ -38,7 +38,7 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, initial
       const extension = mode === 'snap' ? (capture.type.includes('mp4') ? 'mp4' : 'webm') : 'jpg';
       const file = new File([capture], 'vibequest-' + mode + '-' + Date.now() + '.' + extension, { type: capture.type });
       
-      const uploadRes = await uploadDriftMedia(file, mode === 'snap' ? 'voice' : 'photo');
+      const uploadRes = await uploadVibeMedia(file);
       if (!uploadRes.success || !uploadRes.url) {
         throw new Error(uploadRes.error || 'Media upload to storage failed. Cannot publish post without permanent media.');
       }

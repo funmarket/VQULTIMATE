@@ -1,39 +1,29 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
-import { DriftMessage, fetchRoomMessages, sendRoomMessage, toggleMessageReaction, DriftAlias } from '../../domains/d15_drift';
+import { pollWhileVisible } from '../../lib/requests';
+import { onHiddenPeopleChanged } from '../../domains/d21_safety';
+import { subscribeDriftInvalidation, DriftMessage, fetchRoomMessages, sendRoomMessage, toggleMessageReaction, DriftAlias } from '../../domains/d15_drift';
 
 export function useDriftRoomMessages(roomId: string, currentAlias: DriftAlias, currentUserId: string) {
   const [messages, setMessages] = useState<DriftMessage[]>([]);
 
   useEffect(() => {
-    fetchRoomMessages(roomId).then(setMessages);
-
-    const channel = supabase
-      .channel(`drift_room_${roomId}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'drift_messages', filter: `room_id=eq.${roomId}` },
-        (payload) => {
-          const newMsg = payload.new as DriftMessage;
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === newMsg.id)) return prev;
-            return [...prev, { ...newMsg, reactions: {} }];
-          });
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: 'DELETE', schema: 'public', table: 'drift_messages', filter: `room_id=eq.${roomId}` },
-        (payload) => {
-          setMessages((prev) => prev.filter((m) => m.id !== payload.old.id));
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
+    let active = true;
+    let busy = false;
+    let revision=0, pending=false;
+    setMessages([]);
+    const refresh = async () => {
+      if (busy) { pending=true; return; }
+      busy = true;
+      const requested=revision;
+      try { const rows = await fetchRoomMessages(roomId); if (active && requested===revision) setMessages(rows); }
+      finally { busy = false; if (active && pending) { pending=false; void refresh(); } }
     };
-  }, [roomId]);
+    void refresh();
+    const stop = pollWhileVisible(refresh, 15000);
+    const unsubscribe = subscribeDriftInvalidation('room:'+roomId,refresh);
+    const hidden=onHiddenPeopleChanged(()=>{ revision++; setMessages([]); void refresh(); });
+    return () => { active = false; stop(); unsubscribe(); hidden(); };
+  }, [roomId, currentUserId]);
 
   const sendMessage = async (content: string, replyingTo?: DriftMessage | null) => {
     const res = await sendRoomMessage({
@@ -59,7 +49,7 @@ export function useDriftRoomMessages(roomId: string, currentAlias: DriftAlias, c
   };
 
   const toggleReaction = async (messageId: string, emoji: string) => {
-    const isNowReacted = await toggleMessageReaction(messageId, currentAlias.handle, emoji);
+    const isNowReacted = await toggleMessageReaction(messageId, currentAlias.handle, emoji, currentUserId);
     if (isNowReacted === null) return;
     setMessages((prev) =>
       prev.map((m) => {
