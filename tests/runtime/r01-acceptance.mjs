@@ -158,8 +158,8 @@ try {
     return {context,page};
   }
   async function signIn(page,a) {await page.evaluate(async ({email,password})=>{const {supabase}=await import('/src/lib/supabase.ts');const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw Error(error.message);},{email:a.email,password:pass});}
-  async function openVibe(page) {await page.getByRole('button',{name:'Vibe',exact:true}).click();await page.getByRole('button',{name:'DRIFT',exact:true}).waitFor({timeout:20000});}
-  async function room(page) {await page.getByRole('button',{name:'DRIFT',exact:true}).click();await page.getByText('Chill Vibes',{exact:true}).click();await page.getByPlaceholder('Message anonymously...').waitFor({timeout:20000});}
+  async function openVibe(page) {await page.getByRole('button',{name:'Vibe',exact:true}).click();await page.getByRole('tab',{name:'DRIFT',exact:true}).waitFor({timeout:20000});}
+  async function room(page) {await page.getByRole('tab',{name:'DRIFT',exact:true}).click();await page.getByText('Chill Vibes',{exact:true}).click();await page.getByPlaceholder('Message anonymously...').waitFor({timeout:20000});}
   const av=await open(A), bv=await open(B);
   await openVibe(av.page);await openVibe(bv.page);
   await bv.page.getByText('R01 legacy Share fixture',{exact:true}).waitFor({timeout:20000});
