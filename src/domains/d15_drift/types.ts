@@ -4,7 +4,7 @@ export interface DriftRoom {
   description: string;
   color: string;
   banner_url?: string;
-  pinned_announcement?: string;
+  pinned_announcement?: string | null;
   created_at?: string;
 }
 

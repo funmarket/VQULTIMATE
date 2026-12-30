@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Sparkles, RefreshCw, Shield, Check, X } from 'lucide-react';
-import { generateRandomHandle, DriftRoom } from '../../domains/d15_drift';
+import { generateRandomHandle, normalizeDriftHandle, DriftRoom } from '../../domains/d15_drift';
 
 interface DriftIdentityModalProps {
   room: DriftRoom;
@@ -41,13 +41,10 @@ export const DriftIdentityModal: React.FC<DriftIdentityModalProps> = ({
     setCustomHandle('');
   };
 
-  const currentHandle = customHandle.trim()
-    ? (customHandle.trim().startsWith('@') ? customHandle.trim() : `@${customHandle.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_')}`)
-    : generated.handle;
-
+  const currentHandle = normalizeDriftHandle(customHandle.trim() || generated.handle);
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onConfirm(currentHandle, selectedColor, gender);
+    if (currentHandle) onConfirm(currentHandle, selectedColor, gender);
   };
 
   return (
@@ -93,7 +90,7 @@ export const DriftIdentityModal: React.FC<DriftIdentityModalProps> = ({
                 </span>
               </div>
               <h4 className="font-bold text-base text-[#050505] dark:text-white tracking-wide truncate" style={{ color: selectedColor }}>
-                {currentHandle}
+                {currentHandle ?? customHandle}
               </h4>
             </div>
           </div>
@@ -119,8 +116,11 @@ export const DriftIdentityModal: React.FC<DriftIdentityModalProps> = ({
               onChange={(e) => setCustomHandle(e.target.value)}
               placeholder="e.g. @velvet_nomad"
               maxLength={24}
+              aria-invalid={!currentHandle}
+              aria-describedby={!currentHandle ? "drift-handle-error" : undefined}
               className="w-full bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
             />
+            {!currentHandle && <p id="drift-handle-error" role="alert" className="text-xs text-rose-600 dark:text-rose-400">Use 1–24 letters, numbers or underscores.</p>}
           </div>
 
           {/* Gender Selector: M or F */}
@@ -185,7 +185,8 @@ export const DriftIdentityModal: React.FC<DriftIdentityModalProps> = ({
 
           <button
             type="submit"
-            className="w-full py-3 rounded-2xl bg-gradient-to-r from-teal-500 via-cyan-500 to-emerald-500 text-neutral-950 font-black text-sm shadow-xl shadow-teal-500/20 hover:opacity-95 transition flex items-center justify-center space-x-2 cursor-pointer"
+            disabled={!currentHandle}
+            className="w-full py-3 rounded-2xl bg-gradient-to-r from-teal-500 via-cyan-500 to-emerald-500 text-neutral-950 font-black text-sm shadow-xl shadow-teal-500/20 hover:opacity-95 disabled:opacity-50 transition flex items-center justify-center space-x-2 cursor-pointer"
           >
             <Check className="w-4 h-4" />
             <span>Apply Drift Identity</span>

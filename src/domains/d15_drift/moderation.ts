@@ -1,9 +1,9 @@
 import { supabase } from '@/lib/supabase';
 
-// Moderation actions (Pin / Delete / Report)
+// Moderation actions (Delete / Report)
 export async function logModerationAction(payload: {
   roomId: string;
-  actionType: 'pin' | 'unpin' | 'delete_message' | 'mute' | 'ban' | 'report';
+  actionType: 'delete_message' | 'mute' | 'ban' | 'report';
   targetId: string;
   reason?: string;
   moderatorUserId: string;
