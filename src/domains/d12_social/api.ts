@@ -4,6 +4,25 @@ import { storedUrl } from '../../lib/mediaUrl';
 
 export const VIBE_POSTS_PAGE = 50;
 
+// New Share uploads use the existing public Share bucket, never anonymous Drift storage.
+export async function uploadVibeMedia(file: Blob | File): Promise<{success: boolean; url?: string; error?: string}> {
+  const ext = file.type.includes('mp4') ? 'mp4' : file.type.includes('webm') ? 'webm' : 'jpg';
+  const path = 'share/' + crypto.randomUUID() + '.' + ext;
+  const {error} = await supabase.storage.from('vibe-media').upload(path,file,{upsert:false,contentType:file.type});
+  if (error) return {success:false,error:error.message};
+  return {success:true,url:supabase.storage.from('vibe-media').getPublicUrl(path).data.publicUrl};
+}
+const legacyPath = (url?: string) => url?.match(/^https:\/\/[^/]+\/storage\/v1\/object\/public\/drift_media\/(drift_uploads\/(?:photo|voice)_[0-9]+_[a-z0-9]*\.(?:jpg|webm))$/)?.[1];
+async function resolveLegacyShareMedia(rows: VibePostItem[]): Promise<VibePostItem[]> {
+  const paths = [...new Set(rows.flatMap(row => [row.image_url,row.selfie_url,row.avatar_url].map(legacyPath).filter((path): path is string => !!path)))];
+  if (!paths.length) return rows;
+  const {data} = await supabase.functions.invoke('drift-media',{body:{sharePaths:paths}});
+  const urls = new Map<string,string>((data?.urls ?? []).map((row: {path:string;signedUrl:string}) => [row.path,row.signedUrl]));
+  const resolve = (url?: string) => { const path=legacyPath(url); return path ? urls.get(path) ?? '' : url; };
+  return rows.map(row => ({...row,image_url:resolve(row.image_url) ?? '',selfie_url:resolve(row.selfie_url),avatar_url:resolve(row.avatar_url) ?? ''}));
+}
+
+
 /** Newest first. Pass the oldest loaded post's date to read the page before it. */
 export async function fetchVibePosts(before?: string): Promise<VibePostItem[]> {
   let remotePosts: VibePostItem[] = [];
@@ -37,7 +56,7 @@ export async function fetchVibePosts(before?: string): Promise<VibePostItem[]> {
     console.warn('Error fetching vibe posts from Supabase:', err);
   }
 
-  return remotePosts;
+  return resolveLegacyShareMedia(remotePosts);
 }
 
 export async function createVibePost(post: VibePostItem): Promise<boolean> {

@@ -49,7 +49,7 @@ export async function sendPrivateMessage(payload: {
 }): Promise<{ success: boolean; message?: DriftPrivateMessage; error?: string }> {
   try {
     const { data, error } = await supabase.rpc('rpc_drift_write', { p_action: 'private_message', p_data: {
-      thread_id: payload.threadId, content: payload.content, media_url: payload.mediaUrl,
+      thread_id: payload.threadId, expected_actor: payload.senderUserId, content: payload.content, media_url: payload.mediaUrl,
       media_type: payload.mediaType, voice_duration: payload.voiceDuration
     } });
     return error || !data ? { success: false, error: error?.message || 'Private Drift unavailable' } :

@@ -146,11 +146,11 @@ export async function recordRoomPresence(
   gender?: 'M' | 'F' | null
 ): Promise<void> {
   if (!roomId || !userId) return;
-  await supabase.rpc('rpc_drift_write', { p_action: 'presence', p_data: { room_id: roomId } });
+  await supabase.rpc('rpc_drift_write', { p_action: 'presence', p_data: { room_id: roomId, expected_actor: userId } });
 }
 export async function leaveRoomPresence(roomId: string, userId: string): Promise<void> {
   if (!roomId || !userId) return;
-  await supabase.rpc('rpc_drift_write', { p_action: 'leave', p_data: { room_id: roomId } });
+  await supabase.rpc('rpc_drift_write', { p_action: 'leave', p_data: { room_id: roomId, expected_actor: userId } });
 }
 
 // The server authorizes, saves and audits room/global changes atomically.
@@ -174,4 +174,18 @@ export async function updateRoomAnnouncement(payload: {
   } catch {
     return { success: false, error: 'Announcement was not saved. Please try again.' };
   }
+}
+
+/** Realtime transports a scope and revision only. Authorization is rechecked by every read. */
+export function subscribeDriftInvalidation(scope: string, invalidate: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const schedule = () => {
+    if (timer !== undefined) return;
+    timer = setTimeout(() => { timer=undefined; invalidate(); }, 100);
+  };
+  const channel = supabase.channel('drift-signal-' + crypto.randomUUID())
+    .on('postgres_changes', {event:'INSERT',schema:'public',table:'drift_read_signals',filter:'scope=eq.'+scope},schedule)
+    .on('postgres_changes', {event:'UPDATE',schema:'public',table:'drift_read_signals',filter:'scope=eq.'+scope},schedule)
+    .subscribe(status => { if (status==='SUBSCRIBED') schedule(); });
+  return () => { if (timer!==undefined) clearTimeout(timer); void supabase.removeChannel(channel); };
 }

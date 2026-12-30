@@ -5,14 +5,17 @@ export function useDriftPresence(roomId: string, currentUserId: string, currentA
   const [activeSouls, setActiveSouls] = useState<DriftPresence[]>([]);
 
   useEffect(() => {
+    let active=true;
+    setActiveSouls([]);
     fetchRoomPresenceSouls(roomId).then((souls) => {
-      const hasSelf = souls.some((s) => s.user_id === currentUserId);
+      if (!active) return;
+      const hasSelf = souls.some((s) => s.user_id === 'self');
       if (!hasSelf) {
         setActiveSouls([
           {
             id: 'self',
             room_id: roomId,
-            user_id: currentUserId,
+            user_id: 'self',
             alias_id: currentAlias.id,
             alias_handle: currentAlias.handle,
             avatar_color: currentAlias.avatar_color,
@@ -31,10 +34,11 @@ export function useDriftPresence(roomId: string, currentUserId: string, currentA
 
     const heartbeatInterval = setInterval(() => {
       recordRoomPresence(roomId, currentUserId, currentAlias.id, currentAlias.handle, currentAlias.avatar_color, currentAlias.gender);
-      fetchRoomPresenceSouls(roomId).then(setActiveSouls);
+      fetchRoomPresenceSouls(roomId).then(souls => { if (active) setActiveSouls(souls); });
     }, 45000);
 
     return () => {
+      active=false;
       clearInterval(heartbeatInterval);
       leaveRoomPresence(roomId, currentUserId);
     };

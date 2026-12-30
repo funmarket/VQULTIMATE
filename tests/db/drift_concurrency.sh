@@ -60,7 +60,7 @@ commit_first() {
 
 q -c "insert into public.drift_rooms(id,name,description,color) values ('r01-race-a','Race A','test','teal'),('r01-race-b','Race B','test','teal');
 insert into public.drift_aliases(room_id,user_id,handle) values ('r01-race-a','usr_$a','@racea'),('r01-race-a','usr_$b','@raceb'),('r01-race-b','usr_$a','@racea'),('r01-race-b','usr_$b','@raceb');
-insert into safety.drift_person_refs(viewer,target,token) values ('$a','$b','a0400000-0000-4000-8000-0000000000a1'),('$b','$a','a0400000-0000-4000-8000-0000000000b1');"
+insert into safety.drift_person_refs(viewer,target,token,scope) values ('$a','$b','a0400000-0000-4000-8000-0000000000a1','room:r01-race-a'),('$b','$a','a0400000-0000-4000-8000-0000000000b1','room:r01-race-b');"
 refb=drift:a0400000-0000-4000-8000-0000000000a1
 refa=drift:a0400000-0000-4000-8000-0000000000b1
 start_first "$a" "select public.rpc_open_drift_thread('r01-race-a','$refb','@racea','@raceb')->>'id';"
@@ -77,4 +77,28 @@ if wait "$second_pid"; then echo "blocked send succeeded"; exit 1; fi
 second_pid=
 grep -q '42501' "$tmp/second.log" || { cat "$tmp/second.log"; exit 1; }
 [[ "$(q -c "select count(*) from public.drift_private_messages where thread_id='$thread'")" == 0 ]]
+# Close and a waiting send share the same pair lock.
+q -c "set role authenticated; set request.jwt.claim.sub = '$a'; select public.rpc_set_block('$refb',null,'')" >/dev/null
+thread=$(q -c "set role authenticated; set request.jwt.claim.sub = '$a'; select public.rpc_open_drift_thread('r01-race-a','$refb','@racea','@raceb')->>'id'")
+start_first "$a" "select public.rpc_close_drift_thread('$thread');"
+start_second "$b" "select public.rpc_drift_write('private_message',jsonb_build_object('thread_id','$thread','content','closed send'));"
+commit_first
+if wait "$second_pid"; then echo "closed send succeeded"; exit 1; fi
+second_pid=
+grep -q '42501' "$tmp/second.log" || { cat "$tmp/second.log"; exit 1; }
+# Pickup must recheck the bottle deadline AFTER waiting on the pair lock.
+bottle=$(q -c "insert into public.drift_bottles(room_id,sender_alias_handle,sender_user_id,content,expires_at) values('r01-race-a','@racea','usr_$a','race bottle',clock_timestamp()+interval '5 seconds') returning id")
+start_first "$a" "select public.rpc_open_drift_thread('r01-race-a','$refb','@racea','@raceb')->>'id';"
+start_second "$b" "select public.rpc_pickup_drift_bottle('$bottle','@raceb')->>'success';"
+deadline=$((SECONDS+10))
+until [[ "$(q -c "select expires_at<=clock_timestamp() from public.drift_bottles where id='$bottle'")" == t ]]; do
+  ((SECONDS < deadline)) || { echo "bottle deadline never arrived"; exit 1; }
+  sleep 0.05
+done
+commit_first
+wait "$second_pid"
+second_pid=
+grep -q '^false
+ "$tmp/second.log" || { cat "$tmp/second.log"; exit 1; }
+[[ "$(q -c "select count(*) from public.drift_bottles where id='$bottle'")" == 1 ]]
 echo 'DRIFT CONCURRENCY PASSED'

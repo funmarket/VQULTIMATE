@@ -13,6 +13,7 @@ import {
   fetchPrivateThreadById,
   recordRoomPresence,
   createOrGetPrivateThread,
+  subscribeDriftInvalidation,
   fetchFloatingBottles
 } from '../../domains/d15_drift';
 import { DriftRoomHeader } from './DriftRoomHeader';
@@ -82,14 +83,16 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
     });
 
     let busy = false;
-    const stop = pollWhileVisible(async () => {
+    const refresh = async () => {
       if (busy) return;
       busy = true;
       try { const rows = await fetchFloatingBottles(room.id); if (isMounted) setFloatingBottles(rows); }
       finally { busy = false; }
-    }, 10000);
-    return () => { isMounted = false; stop(); };
-  }, [room.id]);
+    };
+    const stop = pollWhileVisible(refresh, 15000);
+    const unsubscribe = subscribeDriftInvalidation('bottles',refresh);
+    return () => { isMounted = false; stop(); unsubscribe(); };
+  }, [room.id, currentUserId]);
 
   // Telegram-style Emoji Picker State
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
@@ -199,7 +202,7 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
     await recordRoomPresence(room.id, currentUserId, currentAlias.id, updated.handle, updated.avatar_color, updated.gender);
     setActiveSouls((prev) =>
       prev.map((s) =>
-        s.user_id === currentUserId
+        s.user_id === 'self'
           ? { ...s, alias_handle: updated.handle, avatar_color: updated.avatar_color, gender: updated.gender }
           : s
       )
@@ -235,7 +238,7 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
 
   // Start 1:1 Private Drift
   const handleStartPrivateDrift = async (targetHandle: string, targetUserId?: string) => {
-    if (!targetUserId || targetUserId === currentUserId) {
+    if (!targetUserId || targetUserId === 'self') {
       showToast('Cannot start a private Drift with yourself.');
       return;
     }
@@ -370,7 +373,7 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
         }}
         onOpenBottleModal={() => setBottleModalOpen(true)}
         onRevealVibeHandle={() => {
-          const firstOther = activeSouls.find((s) => s.user_id !== currentUserId);
+          const firstOther = activeSouls.find((s) => s.user_id !== 'self');
           if (firstOther) {
             handleStartPrivateDrift(firstOther.alias_handle, firstOther.user_id);
           } else {
@@ -401,7 +404,7 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
           onCastBottleToUser={() => setBottleModalOpen(true)}
           onPinMessage={(msg, scope) => pinMessage(msg, scope)}
           onDeleteMessage={(msg) => deleteMessage(msg, setMessages)}
-          onReport={selectedActionSoul.userId && selectedActionSoul.userId !== currentUserId ? () => {
+          onReport={selectedActionSoul.userId && selectedActionSoul.userId !== 'self' ? () => {
             setSafetyTarget({
               subject: selectedActionMessage ? { type: 'drift_message', id: selectedActionMessage.id } : { type: 'drift_person', id: selectedActionSoul.userId! },
               person: { id: selectedActionSoul.userId!, label: selectedActionSoul.handle },

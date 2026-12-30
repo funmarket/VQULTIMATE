@@ -19,6 +19,8 @@ import { pollWhileVisible } from '../../lib/requests';
 import {
   DriftPrivateThread,
   DriftPrivateMessage,
+  subscribeDriftInvalidation,
+  fetchPrivateThreadById,
   fetchPrivateMessages,
   sendPrivateMessage,
   requestVibeReveal,
@@ -77,13 +79,15 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const partnerHandle = thread.user_1_id === currentUserId ? thread.alias_2_handle : thread.alias_1_handle;
-  const partnerUserId = thread.user_1_id === currentUserId ? thread.user_2_id : thread.user_1_id;
+  const partnerHandle = thread.user_1_id === 'self' ? thread.alias_2_handle : thread.alias_1_handle;
+  const partnerUserId = thread.user_1_id === 'self' ? thread.user_2_id : thread.user_1_id;
   // A report from here is about the newest message received.
   const lastReceived = messages.filter(message => message.sender_user_id === partnerUserId).at(-1);
 
   // Calculate 3-hour expiry remaining time
   const [timeLeft, setTimeLeft] = useState('02:59:59');
+  const [serverStatus, setServerStatus] = useState<DriftPrivateThread['status']>(thread.status);
+  const canWrite = serverStatus === 'active' && timeLeft !== '00:00:00';
 
   useEffect(() => {
     const updateCountdown = () => {
@@ -112,17 +116,19 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
       if (busy) return;
       busy = true;
       try {
-        const [rows, reqs] = await Promise.all([fetchPrivateMessages(thread.id), fetchRevealRequest(thread.id)]);
+        const [rows, reqs, status] = await Promise.all([fetchPrivateMessages(thread.id), fetchRevealRequest(thread.id), fetchPrivateThreadById(thread.id)]);
         if (!active) return;
         setMessages(rows);
+        setServerStatus(status?.status ?? 'closed');
         if (reqs.some(r => r.status === 'accepted')) setRevealState('accepted');
-        else if (reqs.some(r => r.requester_user_id === currentUserId)) setRevealState('pending');
+        else if (reqs.some(r => r.requester_user_id === 'self')) setRevealState('pending');
         else setRevealState('idle');
       } finally { busy = false; }
     };
     void refresh();
-    const stop = pollWhileVisible(refresh, 5000);
-    return () => { active = false; stop(); };
+    const stop = pollWhileVisible(refresh, 15000);
+    const unsubscribe = subscribeDriftInvalidation('thread:'+thread.id,refresh);
+    return () => { active = false; stop(); unsubscribe(); };
   }, [thread.id, currentUserId]);
 
   useEffect(() => {
@@ -131,6 +137,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
 
   // Audio recording handlers
   const startRecording = async () => {
+    if (!canWrite) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mediaRecorder = new MediaRecorder(stream);
@@ -184,7 +191,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
 
   const handleSendText = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim()) return;
+    if (!canWrite || !inputText.trim()) return;
     const text = inputText.trim();
     setInputText('');
 
@@ -205,7 +212,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!canWrite || !file) return;
 
     setUploading(true);
     const res = await uploadPrivateDriftMedia(file, 'photo');
@@ -238,6 +245,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
   };
 
   const handleRevealRequest = async () => {
+    if (!canWrite) return;
     const res = await requestVibeReveal(thread.id, currentUserId, partnerUserId);
     if (res.success) {
       if (res.mutualAccepted) {
@@ -279,13 +287,13 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
           {/* 3-Hour Expiry badge */}
           <div className="px-2.5 py-1 rounded-full bg-[#F0F2F5] dark:bg-neutral-950 border border-pink-300 dark:border-pink-500/40 text-pink-700 dark:text-pink-400 font-mono text-xs flex items-center space-x-1">
             <Clock className="w-3 h-3" />
-            <span>{timeLeft}</span>
+            <span>{serverStatus === 'blocked' ? 'Blocked' : !canWrite ? 'Closed' : timeLeft}</span>
           </div>
 
           {/* Reveal Vibe Handle button */}
           <button
             onClick={handleRevealRequest}
-            disabled={revealState === 'accepted'}
+            disabled={!canWrite || revealState === 'accepted'}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center space-x-1 cursor-pointer ${
               revealState === 'accepted'
                 ? 'bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
@@ -311,7 +319,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
       {/* Messages Stream */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {messages.map((msg) => {
-          const isMine = msg.sender_user_id === currentUserId;
+          const isMine = msg.sender_user_id === 'self';
           return (
             <div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
               <div
@@ -401,7 +409,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
+          disabled={!canWrite || uploading}
           className="p-2.5 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 hover:bg-[#E4E6EB] dark:hover:bg-neutral-700 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white transition cursor-pointer"
           title="Attach Photo"
         >
@@ -446,7 +454,7 @@ export const PrivateDriftView: React.FC<PrivateDriftViewProps> = ({
 
         <button aria-label="Send"
           type="submit"
-          disabled={!inputText.trim() || uploading}
+          disabled={!canWrite || !inputText.trim() || uploading}
           className="p-2.5 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] dark:bg-gradient-to-r dark:from-purple-500 dark:to-pink-500 text-white hover:opacity-90 transition disabled:opacity-40 cursor-pointer"
         >
           <Send className="w-4 h-4" />

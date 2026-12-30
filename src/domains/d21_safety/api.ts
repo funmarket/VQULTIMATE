@@ -68,7 +68,7 @@ export async function deleteMyAccount(): Promise<SafetyResult> {
 export async function fetchModerationQueue(): Promise<ModerationItem[] | null> {
   const { data, error } = await supabase.rpc('rpc_moderation_queue');
   if (error || !data) return null;
-  const rows = (data as any[]).map(row => ({ ...row, media_url: row.evidence?.image }));
+  const rows = (data as any[]).map(row => ({ ...row, media_url: ['drift_message','drift_private_message'].includes(row.subject_type) && typeof row.evidence?.image==='string' ? row.evidence.image.replace(/^https:\/\/[^/]+\/storage\/v1\/object\/public\/drift_media\//,'drift-legacy:') : row.evidence?.image }));
   const resolved = await resolveDriftMedia(rows);
   return resolved.map(row => ({
     subject: { type: row.subject_type, id: row.subject_id },

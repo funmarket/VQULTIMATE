@@ -13,7 +13,7 @@ export async function castDriftBottle(payload: {
     return { success: false, error: 'Bottle message must be between 1 and 240 characters.' };
   }
 
-  const { data, error } = await supabase.rpc('rpc_drift_write', { p_action: 'bottle', p_data: { room_id: payload.roomId, content: payload.content } });
+  const { data, error } = await supabase.rpc('rpc_drift_write', { p_action: 'bottle', p_data: { room_id: payload.roomId, expected_actor: payload.senderUserId, content: payload.content } });
   return error || !data ? { success: false, error: error?.message || 'Bottle unavailable' } : { success: true, bottle: data as DriftBottle };
 }
 

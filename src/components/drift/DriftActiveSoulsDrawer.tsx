@@ -99,7 +99,7 @@ export const DriftActiveSoulsDrawer: React.FC<DriftActiveSoulsDrawerProps> = ({
       <div className="p-3 bg-[#FAFAFA] dark:bg-transparent border-t border-[#E4E6EB] dark:border-neutral-800">
         <button
           onClick={() => {
-            const firstOther = activeSouls.find((s) => s.user_id !== currentUserId);
+            const firstOther = activeSouls.find((s) => s.user_id !== 'self');
             if (firstOther) {
               onStartPrivateDrift(firstOther.alias_handle, firstOther.user_id);
             } else {

@@ -5,6 +5,7 @@ import {
   DriftBottle,
   DriftRoom,
   castDriftBottle,
+  subscribeDriftInvalidation,
   fetchFloatingBottles,
   pickupDriftBottle,
   CANONICAL_WAVELENGTH_ROOMS
@@ -56,14 +57,16 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
     });
 
     let busy = false;
-    const stop = pollWhileVisible(async () => {
+    const refresh = async () => {
       if (busy) return;
       busy = true;
       try { const rows = await fetchFloatingBottles(); if (isMounted) setFloatingBottles(rows); }
       finally { busy = false; }
-    }, 10000);
-    return () => { isMounted = false; stop(); };
-  }, []);
+    };
+    const stop = pollWhileVisible(refresh, 15000);
+    const unsubscribe = subscribeDriftInvalidation('bottles',refresh);
+    return () => { isMounted = false; stop(); unsubscribe(); };
+  }, [currentUserId]);
 
   const handleCast = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,7 +97,7 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
   };
 
   const handlePickup = async (bottle: DriftBottle) => {
-    if (bottle.sender_user_id === currentUserId) {
+    if (bottle.sender_user_id === 'self') {
       setStatusMessage('You cannot pick up your own bottle.');
       return;
     }
@@ -248,7 +251,7 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
                       <Waves className="w-3 h-3" />
                       <span>Floating in Global Drift</span>
                     </span>
-                    {b.sender_user_id === currentUserId ? (
+                    {b.sender_user_id === 'self' ? (
                       <span className="text-xs text-[#65676B] dark:text-neutral-400 italic px-2 py-1 rounded bg-[#EFEFEF] dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800">
                         Your bottle
                       </span>

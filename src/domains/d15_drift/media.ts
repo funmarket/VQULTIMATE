@@ -1,39 +1,5 @@
 import { supabase } from '@/lib/supabase';
 
-// Media & Voice Upload to dedicated `drift_media` bucket
-export async function uploadDriftMedia(
-  file: Blob | File,
-  type: 'photo' | 'voice'
-): Promise<{ success: boolean; url?: string; error?: string }> {
-  try {
-    const ext = type === 'voice' ? 'webm' : 'jpg';
-    const fileName = `${type}_${Date.now()}_${Math.random().toString(36).substring(7)}.${ext}`;
-    const filePath = `drift_uploads/${fileName}`;
-
-    const { error } = await supabase.storage
-      .from('drift_media')
-      .upload(filePath, file, {
-        cacheControl: '3600',
-        upsert: false
-      });
-
-    if (error) {
-      return { success: false, error: 'Media upload failed: ' + error.message };
-    }
-
-    const { data: publicUrlData } = supabase.storage
-      .from('drift_media')
-      .getPublicUrl(filePath);
-
-    return { success: true, url: publicUrlData.publicUrl };
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Media upload encountered an unexpected error.' };
-  }
-}
-
-
-// Share's existing public post upload stays unchanged. Anonymous Drift uses a
-// different, private bucket and an opaque object path with no account ids.
 const PRIVATE_BUCKET = 'drift-private-media';
 const PRIVATE_PREFIX = 'drift-private:';
 export async function uploadPrivateDriftMedia(file: Blob | File, type: 'photo' | 'voice'): Promise<{ success: boolean; url?: string; error?: string }> {
@@ -48,9 +14,18 @@ export async function uploadPrivateDriftMedia(file: Blob | File, type: 'photo' |
   return error ? { success:false,error:error.message } : { success:true,url:PRIVATE_PREFIX+path };
 }
 export async function resolveDriftMedia<T extends {media_url?: string | null}>(rows: T[]): Promise<T[]> {
-  const paths = [...new Set(rows.flatMap(row => row.media_url?.startsWith(PRIVATE_PREFIX) ? [row.media_url.slice(PRIVATE_PREFIX.length)] : []))];
-  if (!paths.length) return rows;
-  const { data } = await supabase.functions.invoke('drift-media', { body: { paths } });
-  const urls = new Map<string,string>((data?.urls ?? []).map((row: {path: string; signedUrl: string}) => [row.path,row.signedUrl]));
-  return rows.map(row => row.media_url?.startsWith(PRIVATE_PREFIX) ? { ...row, media_url: urls.get(row.media_url.slice(PRIVATE_PREFIX.length)) || null } : row);
+  const legacyPrefix = 'drift-legacy:';
+  const requests = [
+    {prefix: PRIVATE_PREFIX, field: 'paths'},
+    {prefix: legacyPrefix, field: 'legacyPaths'}
+  ];
+  let result = rows;
+  for (const {prefix, field} of requests) {
+    const paths = [...new Set(rows.flatMap(row => row.media_url?.startsWith(prefix) ? [row.media_url.slice(prefix.length)] : []))];
+    if (!paths.length) continue;
+    const { data } = await supabase.functions.invoke('drift-media', { body: { [field]: paths } });
+    const urls = new Map<string,string>((data?.urls ?? []).map((row: {path: string; signedUrl: string}) => [row.path,row.signedUrl]));
+    result = result.map(row => row.media_url?.startsWith(prefix) ? { ...row, media_url: urls.get(row.media_url.slice(prefix.length)) || null } : row);
+  }
+  return result;
 }

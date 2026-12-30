@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { pollWhileVisible } from '../../lib/requests';
-import { DriftMessage, fetchRoomMessages, sendRoomMessage, toggleMessageReaction, DriftAlias } from '../../domains/d15_drift';
+import { subscribeDriftInvalidation, DriftMessage, fetchRoomMessages, sendRoomMessage, toggleMessageReaction, DriftAlias } from '../../domains/d15_drift';
 
 export function useDriftRoomMessages(roomId: string, currentAlias: DriftAlias, currentUserId: string) {
   const [messages, setMessages] = useState<DriftMessage[]>([]);
@@ -16,8 +16,9 @@ export function useDriftRoomMessages(roomId: string, currentAlias: DriftAlias, c
       finally { busy = false; }
     };
     void refresh();
-    const stop = pollWhileVisible(refresh, 5000);
-    return () => { active = false; stop(); };
+    const stop = pollWhileVisible(refresh, 15000);
+    const unsubscribe = subscribeDriftInvalidation('room:'+roomId,refresh);
+    return () => { active = false; stop(); unsubscribe(); };
   }, [roomId, currentUserId]);
 
   const sendMessage = async (content: string, replyingTo?: DriftMessage | null) => {
@@ -44,7 +45,7 @@ export function useDriftRoomMessages(roomId: string, currentAlias: DriftAlias, c
   };
 
   const toggleReaction = async (messageId: string, emoji: string) => {
-    const isNowReacted = await toggleMessageReaction(messageId, currentAlias.handle, emoji);
+    const isNowReacted = await toggleMessageReaction(messageId, currentAlias.handle, emoji, currentUserId);
     if (isNowReacted === null) return;
     setMessages((prev) =>
       prev.map((m) => {
