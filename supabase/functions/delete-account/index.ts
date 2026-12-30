@@ -4,24 +4,12 @@
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 
-// Set ALLOWED_ORIGINS (comma separated) to restrict browsers to the app's own addresses.
-function corsFor(request: Request): Record<string, string> {
-  const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map((value) => value.trim()).filter(Boolean);
-  const headers: Record<string, string> = {
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Content-Type': 'application/json',
-  };
-  if (allowed.length === 0) return { ...headers, 'Access-Control-Allow-Origin': '*' };
-  const origin = request.headers.get('origin') ?? '';
-  headers.Vary = 'Origin';
-  if (allowed.includes(origin)) headers['Access-Control-Allow-Origin'] = origin;
-  return headers;
-}
+import { browserRequest } from '../_shared/browser-origins.ts';
 
 Deno.serve(async (request: Request) => {
-  const cors = corsFor(request);
+  const { allowed, headers: cors } = browserRequest(request, Deno.env.get('ALLOWED_ORIGINS'));
   const reply = (status: number, body: Record<string, unknown>) => new Response(JSON.stringify(body), { status, headers: cors });
+  if (!allowed) return reply(403, { error: 'origin_not_allowed' });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (request.method !== 'POST') return reply(405, { error: 'method' });
 
