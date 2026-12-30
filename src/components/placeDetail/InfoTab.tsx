@@ -30,7 +30,7 @@ export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidat
         <span className="text-[#65676B] dark:text-neutral-400 text-xs font-medium ml-1">
           ({reviews ? `${reviews} review${reviews === 1 ? '' : 's'}` : `${displayCheckins} check-ins`})
         </span>
-        {typeof place.open_now === 'boolean' && (
+        {!FRESHNESS && typeof place.open_now === 'boolean' && (
           <span
             className={`ml-auto text-xs font-bold px-2.5 py-0.5 rounded-full ${
               place.open_now
@@ -56,7 +56,7 @@ export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidat
         </span>
       </div>
 
-      {FRESHNESS && <PlaceFreshness key={place.id} place={place} />}
+      {FRESHNESS && <PlaceFreshness key={place.id} place={place} refreshVersion={detail.freshnessVersion} />}
 
       {KARMA && <PlaceKarma key={`karma-${place.id}`} placeId={place.id} onHere={onValidate} version={confirmationsCount} />}
 

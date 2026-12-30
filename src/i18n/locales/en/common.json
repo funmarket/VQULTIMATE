@@ -270,6 +270,11 @@
     "later": "Keep browsing"
   },
   "freshness": {
+    "hoursUnavailable": "Opening hours unknown",
+    "confirmationUnavailable": "Confirmation unavailable",
+    "changeReported": "Change reported {{when}}",
+    "nearbyEstimate": "Within {{distance}}m (estimated)",
+    "presenceRequired": "Validation requires location within {{distance}}m",
     "open": "Open now",
     "openUntil": "Open until {{time}}",
     "closed": "Closed now",

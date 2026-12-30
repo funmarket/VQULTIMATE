@@ -23,7 +23,7 @@ test('hours past midnight carry into the next day, also over the weekend', () =>
 });
 test('always open, and a later rule replacing an earlier one', () => {
   assert.deepEqual(openStatus('24/7', at(2, 4)), { open: true });
-  assert.deepEqual(openStatus('10:00-20:00; We off; PH off', at(2, 11)), { open: false });
+  assert.deepEqual(openStatus('10:00-20:00; We off', at(2, 11)), { open: false });
   assert.deepEqual(openStatus('10:00-20:00', at(3, 11)), { open: true, until: '20:00' });
 });
 test('anything not fully understood says nothing', () => {
@@ -41,4 +41,18 @@ test('the new database reads and writes happen only with the feature on', () => 
   assert.match(source('src/domains/d05_places/api.ts'), /FRESHNESS && placeIds\.length > 0 \? await fetchConfirmedDates/);
   assert.match(source('src/components/placeDetail/InfoTab.tsx'), /FRESHNESS && <PlaceFreshness/);
   assert.match(source('src/components/AddPlaceCard.tsx'), /FRESHNESS && draft\.hours\.trim\(\)/);
+});
+
+test('ambiguous holiday and invalid midnight hours stay unknown', () => {
+  assert.equal(openStatus('Mo-Fr 08:00-18:00; PH off', at(0, 9)), null);
+  assert.equal(openStatus('Mo 24:15-02:00', at(0, 9)), null);
+  assert.equal(openStatus(' ; ', at(0, 9)), null);
+});
+
+test('validation uses canonical proximity and refreshes freshness from the database', () => {
+  assert.match(source('src/components/VibeValidateModal.tsx'), /MAX_PRESENCE_METERS/);
+  assert.doesNotMatch(source('src/components/VibeValidateModal.tsx'), /Within 200m|isWithin200m/);
+  assert.match(source('src/components/placeDetail/usePlaceDetail.ts'), /setFreshnessVersion\(version => version \+ 1\)/);
+  assert.match(source('src/components/freshness/PlaceFreshness.tsx'), /\[place.id, refreshVersion\]/);
+  assert.match(source('src/components/freshness/PlaceFreshness.tsx'), /freshness.changeReported/);
 });

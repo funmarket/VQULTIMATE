@@ -31,4 +31,6 @@ export interface VibePlace {
   opening_hours?: string | null;
   /** Last visit that confirmed the place; null means none yet, undefined means unknown. */
   confirmed_at?: string | null;
+  /** Latest negative validation; null means none, undefined means unavailable. */
+  reported_at?: string | null;
 }

@@ -115,7 +115,8 @@ async function loadPlaces(
       vibe_confidence: activity?.confidence ?? undefined,
       confirmations_count: Number(activity?.confirmations ?? 0),
       checkins_count: Number(activity?.checkins ?? 0),
-      confirmed_at: confirmed ? confirmed.get(String(p.id)) ?? null : undefined
+      confirmed_at: confirmed?.get(String(p.id))?.confirmed_at,
+      reported_at: confirmed?.get(String(p.id))?.reported_at
     };
   });
 

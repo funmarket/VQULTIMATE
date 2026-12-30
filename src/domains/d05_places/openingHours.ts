@@ -1,7 +1,7 @@
 /**
  * Reads the common part of OpenStreetMap's opening_hours text. Anything it does not fully
  * understand gives null: showing nothing is better than sending someone to a closed door.
- * Public holidays are not known, so a "PH off" rule is left out.
+ * Public holidays are not known; rules depending on them remain unknown.
  */
 export interface OpenStatus { open: boolean; until?: string }
 
@@ -14,8 +14,9 @@ const SPAN = /^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/;
 function readWeek(text: string): [number, number][][] | null {
   const week: [number, number][][] = DAYS.map(() => []);
   if (text === '24/7') return week.map(() => [[0, 1440]]);
-  for (const part of text.split(';').map(value => value.trim()).filter(Boolean)) {
-    if (/^PH\s+(off|closed)$/.test(part)) continue;
+  const parts = text.split(';').map(value => value.trim()).filter(Boolean);
+  if (parts.length === 0) return null;
+  for (const part of parts) {
     const rule = part.match(RULE);
     if (!rule) return null;
     const [, days, times] = rule;
@@ -25,9 +26,10 @@ function readWeek(text: string): [number, number][][] | null {
         const span = piece.trim().match(SPAN);
         if (!span) return null;
         const [, h1, m1, h2, m2] = span.map(Number);
-        if (h1 > 24 || h2 > 24 || m1 > 59 || m2 > 59) return null;
+        if (h1 >= 24 || h2 > 24 || m1 > 59 || m2 > 59 || (h2 === 24 && m2 !== 0)) return null;
         const start = h1 * 60 + m1;
         const end = h2 * 60 + m2;
+        if (start === end) return null;
         spans.push([start, end > start ? end : end + 1440]);
       }
     }

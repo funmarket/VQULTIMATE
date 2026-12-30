@@ -270,6 +270,11 @@
     "later": "متابعة التصفح"
   },
   "freshness": {
+    "hoursUnavailable": "مواعيد العمل غير معروفة",
+    "confirmationUnavailable": "التأكيد غير متاح",
+    "changeReported": "تم الإبلاغ عن تغيير {{when}}",
+    "nearbyEstimate": "ضمن {{distance}} م (تقديريًا)",
+    "presenceRequired": "يتطلب التأكيد موقعًا ضمن {{distance}} م",
     "open": "مفتوح الآن",
     "openUntil": "مفتوح حتى {{time}}",
     "closed": "مغلق الآن",
