@@ -122,6 +122,8 @@ try {
   const threadId=thread.id;
   const refA=legacy.sender_user_id;
   const failures=[];
+  // Reused populated threads predate the new read-signal relation; establish a real candidate write before measuring its next revision.
+  await write(A,'private_message',{thread_id:threadId,content:'R01 candidate private signal seed'});
   for(const a of [A,B,C]) {const session=ok(await a.c.auth.getSession(),'session').session;await a.c.realtime.setAuth(session.access_token);}
   const member=watch(B.c,'drift_read_signals','scope=eq.thread:'+threadId), outsider=watch(C.c,'drift_read_signals','scope=eq.thread:'+threadId), barrier=watch(C.c,'drift_read_signals','scope=eq.room:chill');
   const control=watch(B.c,'drift_read_signals');
