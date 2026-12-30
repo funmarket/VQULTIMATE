@@ -3,6 +3,7 @@ import { SafetySheet } from '../safety/SafetySheet';
 import type { ReportSubject, SafetyPerson } from '../../domains/d21_safety';
 import { CheckCircle2 } from 'lucide-react';
 import { pollWhileVisible } from '../../lib/requests';
+import { onHiddenPeopleChanged } from '../../domains/d21_safety';
 import {
   DriftRoom,
   DriftAlias,
@@ -78,20 +79,20 @@ export const DriftRoomView: React.FC<DriftRoomViewProps> = ({
 
   useEffect(() => {
     let isMounted = true;
-    fetchFloatingBottles(room.id).then((bottles) => {
-      if (isMounted) setFloatingBottles(bottles);
-    });
-
     let busy = false;
+    let revision=0, pending=false;
     const refresh = async () => {
-      if (busy) return;
+      if (busy) { pending=true; return; }
       busy = true;
-      try { const rows = await fetchFloatingBottles(room.id); if (isMounted) setFloatingBottles(rows); }
-      finally { busy = false; }
+      const requested=revision;
+      try { const rows = await fetchFloatingBottles(room.id); if (isMounted && requested===revision) setFloatingBottles(rows); }
+      finally { busy = false; if (isMounted && pending) { pending=false; void refresh(); } }
     };
+    void refresh();
     const stop = pollWhileVisible(refresh, 15000);
     const unsubscribe = subscribeDriftInvalidation('bottles',refresh);
-    return () => { isMounted = false; stop(); unsubscribe(); };
+    const hidden=onHiddenPeopleChanged(()=>{ revision++; setFloatingBottles([]); void refresh(); });
+    return () => { isMounted = false; stop(); unsubscribe(); hidden(); };
   }, [room.id, currentUserId]);
 
   // Telegram-style Emoji Picker State

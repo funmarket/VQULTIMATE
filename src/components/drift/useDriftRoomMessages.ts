@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { pollWhileVisible } from '../../lib/requests';
+import { onHiddenPeopleChanged } from '../../domains/d21_safety';
 import { subscribeDriftInvalidation, DriftMessage, fetchRoomMessages, sendRoomMessage, toggleMessageReaction, DriftAlias } from '../../domains/d15_drift';
 
 export function useDriftRoomMessages(roomId: string, currentAlias: DriftAlias, currentUserId: string) {
@@ -8,17 +9,20 @@ export function useDriftRoomMessages(roomId: string, currentAlias: DriftAlias, c
   useEffect(() => {
     let active = true;
     let busy = false;
+    let revision=0, pending=false;
     setMessages([]);
     const refresh = async () => {
-      if (busy) return;
+      if (busy) { pending=true; return; }
       busy = true;
-      try { const rows = await fetchRoomMessages(roomId); if (active) setMessages(rows); }
-      finally { busy = false; }
+      const requested=revision;
+      try { const rows = await fetchRoomMessages(roomId); if (active && requested===revision) setMessages(rows); }
+      finally { busy = false; if (active && pending) { pending=false; void refresh(); } }
     };
     void refresh();
     const stop = pollWhileVisible(refresh, 15000);
     const unsubscribe = subscribeDriftInvalidation('room:'+roomId,refresh);
-    return () => { active = false; stop(); unsubscribe(); };
+    const hidden=onHiddenPeopleChanged(()=>{ revision++; setMessages([]); void refresh(); });
+    return () => { active = false; stop(); unsubscribe(); hidden(); };
   }, [roomId, currentUserId]);
 
   const sendMessage = async (content: string, replyingTo?: DriftMessage | null) => {

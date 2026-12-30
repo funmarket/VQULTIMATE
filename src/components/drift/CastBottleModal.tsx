@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Wine, Waves, Clock, X, Sparkles, Globe } from 'lucide-react';
 import { pollWhileVisible } from '../../lib/requests';
+import { onHiddenPeopleChanged } from '../../domains/d21_safety';
 import {
   DriftBottle,
   DriftRoom,
@@ -52,20 +53,20 @@ export const CastBottleModal: React.FC<CastBottleModalProps> = ({
   // Global fetch & Realtime subscription across all 12 rooms
   useEffect(() => {
     let isMounted = true;
-    fetchFloatingBottles().then((bottles) => {
-      if (isMounted) setFloatingBottles(bottles);
-    });
-
     let busy = false;
+    let revision=0, pending=false;
     const refresh = async () => {
-      if (busy) return;
+      if (busy) { pending=true; return; }
       busy = true;
-      try { const rows = await fetchFloatingBottles(); if (isMounted) setFloatingBottles(rows); }
-      finally { busy = false; }
+      const requested=revision;
+      try { const rows = await fetchFloatingBottles(); if (isMounted && requested===revision) setFloatingBottles(rows); }
+      finally { busy = false; if (isMounted && pending) { pending=false; void refresh(); } }
     };
+    void refresh();
     const stop = pollWhileVisible(refresh, 15000);
     const unsubscribe = subscribeDriftInvalidation('bottles',refresh);
-    return () => { isMounted = false; stop(); unsubscribe(); };
+    const hidden=onHiddenPeopleChanged(()=>{ revision++; setFloatingBottles([]); void refresh(); });
+    return () => { isMounted = false; stop(); unsubscribe(); hidden(); };
   }, [currentUserId]);
 
   const handleCast = async (e: React.FormEvent) => {

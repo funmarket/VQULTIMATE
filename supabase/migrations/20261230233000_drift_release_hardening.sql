@@ -6,7 +6,7 @@ language sql immutable set search_path='' as $$
  select substring(p_url from '^https://[^/]+/storage/v1/object/public/drift_media/(drift_uploads/(?:photo|voice)_[0-9]+_[a-z0-9]*\.(?:jpg|webm))$')
 $$;
 revoke all on function safety.drift_legacy_path(text) from public,anon,authenticated;
-create table safety.drift_legacy_share_refs(post_id text not null,path text not null,primary key(post_id,path));
+create table safety.drift_legacy_share_refs(post_id text not null references public.vibe_posts(id) on delete cascade,path text not null,primary key(post_id,path));
 revoke all on safety.drift_legacy_share_refs from public,anon,authenticated;
 -- Reject ambiguous existing ownership rather than silently making anonymous media public.
 do $$ begin

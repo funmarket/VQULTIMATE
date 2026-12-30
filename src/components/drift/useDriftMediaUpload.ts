@@ -15,7 +15,7 @@ export function useDriftMediaUpload(
     if (!file) return;
 
     setUploading(true);
-    const res = await uploadPrivateDriftMedia(file, 'photo');
+    const res = await uploadPrivateDriftMedia(file, 'photo',currentUserId);
     setUploading(false);
 
     if (res.success && res.url) {
@@ -33,7 +33,7 @@ export function useDriftMediaUpload(
 
       if (sendRes.success && sendRes.message) {
         onMessageSent(sendRes.message);
-      }
+      } else { showToast(sendRes.error || 'Photo message was not sent.'); }
     } else {
       showToast('Photo upload failed. Try again.');
     }

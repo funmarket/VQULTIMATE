@@ -58,6 +58,7 @@ do $$ begin
  assert not exists(select 1 from public.drift_read_signals where scope='thread:'||current_setting('r01.hardening.thread'));
 end $$;
 reset role;
+select set_config('request.jwt.claim.sub','',true);
 -- Mixed historical participant ids still produce the canonical D17 match exactly once.
 insert into public.drift_private_threads(room_id,user_1_id,alias_1_handle,user_2_id,alias_2_handle,pair_low,pair_high)
 values('r01-legacy-a','a0500000-0000-4000-8000-000000000001','@mixeda','usr_a0500000-0000-4000-8000-000000000003','@mixedc',
@@ -67,6 +68,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','a0500000-0000-4000-8000-000000000001',true);
 do $$ begin assert not (public.rpc_request_drift_reveal(current_setting('r01.mixed')::uuid)->>'mutual')::boolean; end $$;
 select set_config('request.jwt.claim.sub','a0500000-0000-4000-8000-000000000003',true);
+select public.rpc_confirm_adult('1990-01-01');
 do $$ begin
  assert (public.rpc_request_drift_reveal(current_setting('r01.mixed')::uuid)->>'mutual')::boolean;
  assert (public.rpc_request_drift_reveal(current_setting('r01.mixed')::uuid)->>'mutual')::boolean;

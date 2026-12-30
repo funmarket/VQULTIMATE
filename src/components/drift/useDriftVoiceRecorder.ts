@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { uploadPrivateDriftMedia, sendRoomMessage, DriftMessage, DriftAlias } from '../../domains/d15_drift';
 
 export function useDriftVoiceRecorder(
@@ -14,10 +14,24 @@ export function useDriftVoiceRecorder(
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recordingIntervalRef = useRef<any>(null);
+  const streamRef=useRef<MediaStream|null>(null);
+  const active=useRef(false);
+  useEffect(() => {
+    active.current=true;
+    return () => {
+      active.current=false;
+      clearInterval(recordingIntervalRef.current);
+      const recorder=mediaRecorderRef.current;
+      if (recorder) { recorder.onstop=null; if (recorder.state!=='inactive') recorder.stop(); }
+      streamRef.current?.getTracks().forEach(track=>track.stop());
+    };
+  }, [roomId,currentUserId]);
 
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!active.current) { stream.getTracks().forEach(track=>track.stop()); return; }
+      streamRef.current=stream;
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
@@ -30,8 +44,10 @@ export function useDriftVoiceRecorder(
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         stream.getTracks().forEach((track) => track.stop());
 
+        if (!active.current) return;
         setUploading(true);
-        const res = await uploadPrivateDriftMedia(audioBlob, 'voice');
+        const res = await uploadPrivateDriftMedia(audioBlob, 'voice',currentUserId);
+        if (!active.current) return;
         setUploading(false);
 
         if (res.success && res.url) {
@@ -50,8 +66,9 @@ export function useDriftVoiceRecorder(
 
           if (sendRes.success && sendRes.message) {
             onMessageSent(sendRes.message);
-          }
+          } else { showToast(sendRes.error || 'Voice message was not sent.'); }
         }
+        else { showToast(res.error || 'Voice upload failed.'); }
       };
 
       mediaRecorder.start();
