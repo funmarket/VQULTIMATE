@@ -28,6 +28,17 @@ begin
  refused:=public.rpc_send_vq('r02recipient',50,'transfer','R02 note','r02-new');
  assert not (refused->>'success')::bool and refused->>'code'='insufficient_balance','new intent overspent';
 end $$;
+-- Canonical endpoint: expected actor and canonical profile resolution.
+do $$
+begin
+ assert public.rpc_vq_recipient('b0200000-0000-4000-8000-000000000001','usr_b0200000-0000-4000-8000-000000000002')='b0200000-0000-4000-8000-000000000002';
+ begin
+   perform public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000003','b0200000-0000-4000-8000-000000000002',1,'tip','forged','b0200000-0000-4000-8000-000000000099');
+   raise exception 'spoofed actor accepted';
+ exception when insufficient_privilege then null;
+ end;
+ assert not (public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000001','b0200000-0000-4000-8000-000000000002',1,'tip','new','b0200000-0000-4000-8000-000000000099')->>'success')::bool;
+end $$;
 reset role;
 do $$ begin
  assert (select available_balance from public.vq_accounts where user_id='b0200000-0000-4000-8000-000000000001')=0;

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Wallet, Coins, ArrowUpRight, ArrowDownLeft, Shield, Sparkles, TrendingUp, CheckCircle2, Send, QrCode, PlusCircle, X, AlertCircle } from 'lucide-react';
-import { fetchUserTransactions, fetchVqAccount, executeVqTransfer, lookupUserByHandle, VQTransaction } from '../domains/d20_vq_ledger';
+import { Wallet, Coins, ArrowUpRight, ArrowDownLeft, Shield, Sparkles, TrendingUp, CheckCircle2, Send, QrCode, PlusCircle, X } from 'lucide-react';
+import { fetchUserTransactions, fetchVqAccount, VQTransaction } from '../domains/d20_vq_ledger';
 import { UserProfile } from '../domains/d01_auth';
 import { askForAccount } from '../domains/d01_auth';
 import { KarmaScore } from './karma/KarmaScore';
 import { KARMA } from '../lib/features';
+import { VqTransferForm } from '../domains/d20_vq_ledger/VqTransferForm';
 
 interface PurseTabProps {
   user: UserProfile | null;
@@ -22,13 +23,6 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
   const [isSendOpen, setIsSendOpen] = useState(false);
   const [isReceiveOpen, setIsReceiveOpen] = useState(false);
   const [isBuyOpen, setIsBuyOpen] = useState(false);
-
-  // Send form state
-  const [recipientHandle, setRecipientHandle] = useState('');
-  const [sendAmount, setSendAmount] = useState('');
-  const [sendMsg, setSendMsg] = useState('');
-  const [transferLoading, setTransferLoading] = useState(false);
-  const [transferError, setTransferError] = useState<string | null>(null);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -58,51 +52,6 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
   useEffect(() => {
     void loadWalletData();
   }, [user?.id]);
-
-  const handleSendSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setTransferError(null);
-    const amt = Number(sendAmount);
-    if (!recipientHandle.trim() || isNaN(amt) || amt <= 0) {
-      setTransferError('Please enter a valid recipient handle and amount.');
-      return;
-    }
-
-    setTransferLoading(true);
-    const recipient = await lookupUserByHandle(recipientHandle);
-    if (!recipient) {
-      setTransferError(`Recipient @${recipientHandle.replace(/^@/, '')} was not found.`);
-      setTransferLoading(false);
-      return;
-    }
-
-    if (recipient.id === user?.id) {
-      setTransferError('You cannot transfer VQ tokens to yourself.');
-      setTransferLoading(false);
-      return;
-    }
-
-    const result = await executeVqTransfer({
-      toUserId: recipient.id,
-      amount: amt,
-      type: 'transfer',
-      description: sendMsg ? `Transfer to @${recipient.username}: ${sendMsg}` : `Transfer to @${recipient.username}`
-    });
-
-    setTransferLoading(false);
-
-    if (!result.success) {
-      setTransferError(result.error || 'Transfer failed.');
-      return;
-    }
-
-    showToast(`Successfully transferred ${amt} VQ to @${recipient.username}!`);
-    setIsSendOpen(false);
-    setRecipientHandle('');
-    setSendAmount('');
-    setSendMsg('');
-    await loadWalletData();
-  };
 
   return (
     <div className="space-y-6 pb-24 text-[#050505] dark:text-white max-w-md mx-auto box-border overflow-x-hidden relative">
@@ -291,67 +240,13 @@ export const PurseTab: React.FC<PurseTabProps> = ({ user }) => {
               </button>
             </div>
 
-            <form onSubmit={handleSendSubmit} className="space-y-3">
-              {transferError && (
-                <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-400 flex items-center space-x-1.5">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                  <span>{transferError}</span>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-bold text-[#262626] dark:text-neutral-300 mb-1">Recipient @Username *</label>
-                <input
-                  type="text"
-                  required
-                  value={recipientHandle}
-                  onChange={(e) => setRecipientHandle(e.target.value)}
-                  placeholder="e.g. tariq"
-                  className="w-full bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-3 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#262626] dark:text-neutral-300 mb-1">Amount (VQ) *</label>
-                <input
-                  type="number"
-                  min="1"
-                  required
-                  value={sendAmount}
-                  onChange={(e) => setSendAmount(e.target.value)}
-                  placeholder="e.g. 50"
-                  className="w-full bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-3 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#262626] dark:text-neutral-300 mb-1">Optional Message</label>
-                <input
-                  type="text"
-                  value={sendMsg}
-                  onChange={(e) => setSendMsg(e.target.value)}
-                  placeholder="Great exploration vibe!"
-                  className="w-full bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-3 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
-                />
-              </div>
-
-              <div className="pt-2 flex items-center justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setIsSendOpen(false)}
-                  className="px-4 py-2.5 rounded-xl bg-[#E4E6EB] text-xs font-bold text-[#050505] hover:bg-[#D8DADF] dark:bg-neutral-800 dark:text-neutral-300 dark:hover:text-white cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={transferLoading}
-                  className="px-5 py-2.5 rounded-xl bg-[#0866FF] text-white dark:bg-gradient-to-r dark:from-teal-500 dark:to-cyan-600 dark:text-neutral-950 font-black text-xs hover:opacity-95 transition cursor-pointer shadow-sm dark:shadow-lg disabled:opacity-50"
-                >
-                  {transferLoading ? 'Sending…' : 'Transfer VQ'}
-                </button>
-              </div>
-            </form>
+            {user && <VqTransferForm key={user.id} senderProfileId={user.id}
+              onClose={() => setIsSendOpen(false)}
+              onComplete={(receipt, intent) => {
+                showToast(`Successfully sent ${receipt.amount} VQ to @${intent.username}!`);
+                setIsSendOpen(false);
+                void loadWalletData();
+              }} />}
           </div>
         </div>
       )}

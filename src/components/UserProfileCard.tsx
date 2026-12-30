@@ -6,7 +6,7 @@ import { X, Award, Shield, MapPin, Check, AlertCircle, Send, Users, Mail } from 
 import { UserProfile } from '../domains/d02_profiles';
 import { followUser, unfollowUser, checkIsFollowing } from '../domains/d03_social_graph';
 import { sendConnectionPull } from '../domains/d17_matching';
-import { executeVqTransfer } from '../domains/d20_vq_ledger';
+import { VqTransferForm } from '../domains/d20_vq_ledger/VqTransferForm';
 import { fetchMeetupsByUser } from '../domains/d10_activities';
 import { PlaceMeetup } from '../domains/d10_activities';
 import { MeetupCard } from './MeetupCard';
@@ -35,11 +35,6 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
 
   // Send VQ modal state
   const [isTransferOpen, setIsTransferOpen] = useState(false);
-  const [transferAmount, setTransferAmount] = useState('50');
-  const [transferMsg, setTransferMsg] = useState('');
-  const [transferLoading, setTransferLoading] = useState(false);
-  const [transferError, setTransferError] = useState<string | null>(null);
-
   const [userMeetups, setUserMeetups] = useState<PlaceMeetup[]>([]);
 
   const isSelf = currentUser?.id === profile.id || (currentUser?.username && currentUser.username === profile.username);
@@ -124,43 +119,6 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
     onMessage?.(profile);
   };
 
-  const handleSendVqSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setTransferError(null);
-    if (!currentUser) {
-      askForAccount();
-      return;
-    }
-    if (isSelf) {
-      setTransferError('You cannot send VQ to yourself.');
-      return;
-    }
-    const amt = Number(transferAmount);
-    if (isNaN(amt) || amt <= 0) {
-      setTransferError('Please enter a valid positive VQ amount.');
-      return;
-    }
-
-    setTransferLoading(true);
-    const result = await executeVqTransfer({
-      toUserId: profile.id,
-      amount: amt,
-      type: 'tip',
-      description: transferMsg ? `Tip to @${profile.username}: ${transferMsg}` : `Tip to @${profile.username}`
-    });
-    setTransferLoading(false);
-
-    if (!result.success) {
-      setTransferError(result.error || 'Transfer failed.');
-      return;
-    }
-
-    if (onToast) onToast(`Successfully sent ${amt} VQ to @${profile.username}!`);
-    setIsTransferOpen(false);
-    setTransferAmount('50');
-    setTransferMsg('');
-    onClose();
-  };
 
   const avatar = profile.avatar_url && profile.avatar_url.trim() !== '' ? profile.avatar_url.trim() : null;
 
@@ -357,62 +315,21 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
             <div className="flex items-center justify-between border-b border-[#E4E6EB] dark:border-neutral-800 pb-3">
               <h3 className="font-bold text-sm flex items-center space-x-2">
                 <Send className="w-4 h-4 text-[#075CE5] dark:text-teal-400" />
-                <span>Send VQ to @{profile.username}</span>
+                <span>Send VQ</span>
               </h3>
               <button aria-label="Close" onClick={() => setIsTransferOpen(false)} className="p-1.5 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSendVqSubmit} className="space-y-3">
-              {transferError && (
-                <div className="p-2 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-xs text-red-700 dark:text-red-400 flex items-center space-x-1.5">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                  <span>{transferError}</span>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-bold text-[#262626] dark:text-neutral-300 mb-1">Amount (VQ) *</label>
-                <input
-                  type="number"
-                  min="1"
-                  required
-                  value={transferAmount}
-                  onChange={(e) => setTransferAmount(e.target.value)}
-                  placeholder="e.g. 50"
-                  className="w-full bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#262626] dark:text-neutral-300 mb-1">Optional Message</label>
-                <input
-                  type="text"
-                  value={transferMsg}
-                  onChange={(e) => setTransferMsg(e.target.value)}
-                  placeholder="Great exploration vibe!"
-                  className="w-full bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-3.5 py-2.5 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
-                />
-              </div>
-
-              <div className="pt-2 flex items-center justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setIsTransferOpen(false)}
-                  className="px-3.5 py-2 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-xs font-bold text-[#050505] dark:text-neutral-300 hover:bg-[#E4E6EB] dark:hover:text-white cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={transferLoading}
-                  className="px-4 py-2 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] dark:bg-gradient-to-r dark:from-teal-500 dark:to-cyan-600 text-white dark:text-neutral-950 font-black text-xs hover:opacity-95 transition cursor-pointer shadow-sm dark:shadow-lg disabled:opacity-50"
-                >
-                  {transferLoading ? 'Transferring...' : 'Send VQ'}
-                </button>
-              </div>
-            </form>
+            {currentUser && <VqTransferForm key={currentUser.id + ':' + profile.id} senderProfileId={currentUser.id}
+              recipient={{ id: profile.id, username: profile.username }}
+              onClose={() => setIsTransferOpen(false)}
+              onComplete={(receipt, intent) => {
+                onToast?.(`Successfully sent ${receipt.amount} VQ to @${intent.username}!`);
+                setIsTransferOpen(false);
+                onClose();
+              }} />}
           </div>
         </div>
       )}
