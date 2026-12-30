@@ -17,14 +17,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
       - uses: supabase/setup-cli@v3
         with:
           version: 2.84.2
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
       - run: bun install --frozen-lockfile
-      - run: npm install --no-save --package-lock=false playwright@1.56.1
-      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/r01-browser" --no-save --package-lock=false playwright@1.56.1
+          ln -s "$RUNNER_TEMP/r01-browser/node_modules/playwright" node_modules/playwright
+          node "$RUNNER_TEMP/r01-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Real local Supabase, cutover and browser
         run: bash tests/runtime/r01-isolated.sh

@@ -155,7 +155,7 @@ try {
   await bv.page.getByTitle('Action for @r01alice').first().click();
   await bv.page.getByText('Send Private Drift',{exact:true}).click();
   await bv.page.getByText('R01 private runtime secret',{exact:true}).waitFor({timeout:20000});
-  await bv.page.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.ts');await supabase.auth.signOut();});
+  await bv.page.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.ts');await supabase.auth.signOut({scope:'local'});});
   await signIn(bv.page,C);
   await bv.page.getByText('R01 private runtime secret',{exact:true}).waitFor({state:'detached',timeout:20000});
   assert.equal(await bv.page.getByText('R01 private runtime secret',{exact:true}).count(),0);
