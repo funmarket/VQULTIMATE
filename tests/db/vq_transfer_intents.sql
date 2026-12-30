@@ -9,7 +9,8 @@ update public.vq_accounts set available_balance=case when user_id='b0200000-0000
  where user_id::text like 'b020%';
 set role authenticated;
 set request.jwt.claim.sub='b0200000-0000-4000-8000-000000000001';
-do $$
+select public.rpc_confirm_adult('1990-01-01');
+do $
 declare first_receipt jsonb; replay jsonb; refused jsonb;
 begin
  first_receipt:=public.rpc_send_vq('r02recipient',50,'transfer','R02 note','r02-intent');
