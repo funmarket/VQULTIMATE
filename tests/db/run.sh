@@ -58,4 +58,5 @@ run -At -f tests/db/drift_private_media.sql
 run -f supabase/migrations/20261230233000_drift_release_hardening.sql
 run -At -f tests/db/drift_release_hardening.sql
 bash tests/db/drift_concurrency.sh
+run -At -f tests/db/vq_transfer_intents.sql
 bash tests/db/release_gate.sh
