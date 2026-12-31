@@ -107,3 +107,26 @@ test('stale accepted display is not review authority',async()=>{
  await waitFor(()=>view.host.textContent.includes('Review eligibility unavailable.'),'missing stale restriction');
  assert.equal(view.host.querySelector('form'),null);view.unmount();
 });
+
+test('a delayed pre-save review list cannot erase the saved review',async()=>{
+ resetMockState();
+ mockState.handshakes=[{id:'hs',user_id:user.id,guardian_id:guardian.id,status:'active'}];
+ let release;mockState.reviewListDelay=new Promise(r=>release=r);
+ const view=mount(React.createElement(GuardianReviews,{guardian,currentUser:user,actor:'usr_me',eligible:true,handshakeStatus:'accepted'}));
+ try {
+  await waitFor(()=>view.host.querySelector('form'),'review form missing while list is still loading');
+  const textarea=view.host.querySelector('textarea');
+  await act(async()=>{
+   Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype,'value').set.call(textarea,'Persisted review');
+   textarea.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
+  });
+  const submit=view.host.querySelector('button[type="submit"]');
+  assert.equal(submit.disabled,false,'review text did not reach input state');
+  await act(async()=>submit.click());
+  await waitFor(()=>mockState.guardianReviews.length===1,'review was not saved');
+  mockState.reviewListDelay=null;
+  await act(async()=>release());
+  await waitFor(()=>view.host.textContent.includes('Persisted review'),'stale list erased the saved review');
+  assert.equal(mockState.guardianReviews.length,1);
+ } finally {release();view.unmount();}
+});

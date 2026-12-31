@@ -6,6 +6,7 @@ export const mockState = {
   handshakePairError:false,
   handshakePairDelay:null,
   reviewStateError:false,
+  reviewListDelay:null,
   dmCountError: false,
   notificationReads: 0,
   notificationDelay: null,
@@ -34,7 +35,7 @@ export function resetMockState() {
   mockState.authListeners.clear();
   mockState.notificationError=false;
   mockState.handshakeCountError=false;
-  mockState.handshakePairError=false;mockState.handshakePairDelay=null;mockState.reviewStateError=false;
+  mockState.handshakePairError=false;mockState.handshakePairDelay=null;mockState.reviewStateError=false;mockState.reviewListDelay=null;
   mockState.dmCountError=false;
   mockState.notificationReads=0;
   mockState.notificationDelay=null;
@@ -99,6 +100,7 @@ function query(table) {
       }
       const rows = tableRows(table).filter(row => filters.every(fn => fn(row)));
       if (api._update) for (const row of rows) Object.assign(row, api._update);
+      if(table==='guardian_reviews' && mockState.reviewListDelay) await mockState.reviewListDelay;
       return { data: rows, error: null, count: rows.length };
     }
   };
@@ -141,6 +143,14 @@ export const supabase = {
       const target=args.p_accept?'active':'declined';
       if(row.status!=='pending'&&row.status!==target)return {data:null,error:null};
       row.status=target;return {data:{...row},error:null};
+    }
+    if(name==='rpc_guardian_review_submit'){
+      const ids=mockState.notificationOwnerIds||[mockState.me];
+      if(args.p_actor!==mockState.me||!ids.includes(args.p_profile)||mockState.guardianReviews.some(r=>ids.includes(r.user_id)&&r.guardian_id===args.p_guardian))return {data:null,error:{message:'review refused'}};
+      const proof=mockState.handshakes.find(h=>['active','accepted'].includes(h.status)&&((ids.includes(h.user_id)&&h.guardian_id===args.p_guardian)||(ids.includes(h.guardian_id)&&h.user_id===args.p_guardian)));
+      if(!proof)return {data:null,error:{message:'Handshake required'}};
+      const row={id:args.p_id,guardian_id:args.p_guardian,user_id:args.p_profile,user_name:'Me',handshake_id:proof.id,rating:args.p_rating,comment:args.p_comment,created_at:new Date().toISOString()};
+      mockState.guardianReviews.push(row);return {data:{...row},error:null};
     }
     if(name==='rpc_guardian_reviewed'){
       const ids=mockState.notificationOwnerIds||[mockState.me];
