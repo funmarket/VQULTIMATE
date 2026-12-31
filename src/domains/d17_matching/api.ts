@@ -21,9 +21,14 @@ export async function sendConnectionPull(
 async function answerPull(pullId: string, accept: boolean, recipientId: string): Promise<PullActionResult> {
   if (!recipientId) return { success: false, error: 'Sign in to answer a Pull.' };
   try {
-    const { data, error } = await supabase.rpc('rpc_respond_connection_pull', {
+    const invoke = () => supabase.rpc('rpc_respond_connection_pull', {
       p_pull_id: pullId, p_accept: accept, p_recipient: recipientId,
     });
+    let response = await invoke();
+    // A lost transport response can hide a committed decision. Reconcile once with
+    // the exact same recipient/id/intent; the canonical RPC returns the saved result.
+    if (response.error && response.status === 0) response = await invoke();
+    const { data, error } = response;
     if (error || !data?.success || !data.pull || (accept && !data.vibeId)) {
       return { success: false, error: error?.message || unavailable };
     }

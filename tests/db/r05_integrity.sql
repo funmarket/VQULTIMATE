@@ -123,8 +123,9 @@ end $$;
 -- Existing mutual Drift reveal through a different profile ID must not create another Vibe.
 reset role;
 select set_config('request.jwt.claim.sub','',true);
+insert into public.drift_rooms(id,name,description,color) values ('r05-local-room','R05 isolated room','Fixture only','teal');
 insert into public.drift_private_threads(room_id,user_1_id,alias_1_handle,user_2_id,alias_2_handle,pair_low,pair_high)
- values('chill','a0505000-0000-4000-8000-000000000001','@r05a','usr_a0505000-0000-4000-8000-000000000002','@r05b',
+ values('r05-local-room','a0505000-0000-4000-8000-000000000001','@r05a','usr_a0505000-0000-4000-8000-000000000002','@r05b',
  'a0505000-0000-4000-8000-000000000001','a0505000-0000-4000-8000-000000000002');
 select set_config('r05.thread',(select id::text from public.drift_private_threads where pair_low='a0505000-0000-4000-8000-000000000001' and pair_high='a0505000-0000-4000-8000-000000000002'),true);
 set local role authenticated;

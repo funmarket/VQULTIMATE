@@ -68,7 +68,12 @@ try {
  assert.equal(await q.getByRole('heading',{name:'No pending connection pulls'}).count(),0);
  await two.context.unroute('**/rest/v1/rpc/rpc_matching_snapshot');
  await q.getByRole('button',{name:'Retry',exact:true}).click();
+ // A decision acknowledgement may also be lost after the atomic write.
+ await two.context.route('**/rest/v1/rpc/rpc_respond_connection_pull',async route=>{
+   const response=await route.fetch();assert.ok(response.ok());assert.equal((await response.json()).success,true);await route.abort('failed');
+ },{times:1});
  await q.getByRole('button',{name:'ACCEPT',exact:true}).click();
+ await q.getByText('Pull accepted. You now have a confirmed Vibe.',{exact:true}).waitFor();
  await q.getByRole('heading',{name:'No pending connection pulls'}).waitFor();
  assert.equal(sql("select status from public.connection_pulls where id='"+request+"'"),'accepted');
  assert.equal(sql("select count(*) from public.confirmed_vibes where origin_pull_id='"+request+"'"),'1');
