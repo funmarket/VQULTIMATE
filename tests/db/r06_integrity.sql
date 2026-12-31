@@ -26,6 +26,14 @@ values('a0606000-0000-4000-8000-000000000013','Active Flash','','Flash Meetup','
 do $$ begin
  assert (select lat=34.74 and lng=10.76 and place_title='R06 Sfax venue' from public.place_meetups where id='a0606000-0000-4000-8000-000000000012');
  assert (select lat=34.74 and lng=10.76 and venue_name='R06 Sfax venue' from public.vibe_flash_events where id='a0606000-0000-4000-8000-000000000013');
+ begin
+  insert into public.place_meetups(place_id,place_title,host_user_id,host_name,title,description,starts_at,expires_at,max_capacity,attendee_ids)
+  values('a0606000-0000-4000-8000-000000000010','Wrong',auth.uid(),'host','duplicate seat','',now(),now()+interval '1 hour',5,array[auth.uid(),auth.uid()]);
+  raise exception 'duplicate initial attendance';exception when invalid_parameter_value then null;end;
+ begin
+  insert into public.vibe_flash_events(title,description,vibe_type,place_id,venue_name,lat,lng,creator_id,creator_name,starts_at,expires_at,max_capacity,going_ids,interested_ids)
+  values('duplicate RSVP','','Flash Meetup','a0606000-0000-4000-8000-000000000010','Wrong',36.8,10.1,auth.uid(),'host',now(),now()+interval '1 hour',5,array[auth.uid()],array[auth.uid()]);
+  raise exception 'duplicate initial Flash RSVP';exception when invalid_parameter_value then null;end;
 end $$;
 set local request.jwt.claim.sub='a0606000-0000-4000-8000-000000000002';
 do $$ declare res jsonb;begin

@@ -103,6 +103,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                   place={place}
                   user={user}
                   meetups={detail.meetups}
+                  meetupStatus={detail.meetupStatus}
                   onHost={() => setShowCreateMeetupModal(true)}
                   onRsvp={detail.handleRsvp}
                   rsvpPending={detail.rsvpPending}

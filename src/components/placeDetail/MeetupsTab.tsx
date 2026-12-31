@@ -4,10 +4,11 @@ import type { VibePlace } from '../../domains/d05_places';
 import type { PlaceMeetup } from '../../domains/d10_activities';
 import { CloseDetails } from './CloseDetails';
 
-export function MeetupsTab({ place, user, meetups, onHost, onRsvp, rsvpPending, rsvpError, onClose }: {
+export function MeetupsTab({ place, user, meetups, meetupStatus, onHost, onRsvp, rsvpPending, rsvpError, onClose }: {
   place: VibePlace;
   user: UserProfile | null;
   meetups: PlaceMeetup[];
+  meetupStatus: 'ready'|'loading'|'unavailable';
   onHost: () => void;
   onRsvp: (meetupId: string, attending: boolean) => void;
   rsvpPending: string | null;
@@ -30,7 +31,7 @@ export function MeetupsTab({ place, user, meetups, onHost, onRsvp, rsvpPending, 
       </div>
 
       {rsvpError && <p role="alert">{rsvpError}</p>}
-      {meetups.length === 0 ? (
+      {meetupStatus==='loading' ? <p>Loading gatherings…</p> : meetupStatus==='unavailable' && meetups.length===0 ? <p role="alert">Gatherings unavailable.</p> : meetups.length === 0 ? (
         <div className="rounded-2xl bg-[#FAFAFA] dark:bg-neutral-900/60 border border-[#E4E6EB] dark:border-neutral-800/80 p-6 text-center space-y-3">
           <Users className="w-8 h-8 text-[#65676B] dark:text-neutral-400 mx-auto" />
           <h4 className="font-bold text-sm text-[#050505] dark:text-white">No active meetups scheduled</h4>
@@ -47,6 +48,7 @@ export function MeetupsTab({ place, user, meetups, onHost, onRsvp, rsvpPending, 
         </div>
       ) : (
         <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+          {meetupStatus==='unavailable' && <p role="alert">Gatherings unavailable. Last saved view shown.</p>}
           {meetups.map((m) => {
             const isAttending = user?.id ? m.attendee_ids.includes(user.id) : false;
             const isHost = user?.id && m.host_user_id === user.id;
@@ -95,7 +97,7 @@ export function MeetupsTab({ place, user, meetups, onHost, onRsvp, rsvpPending, 
                           : 'bg-[#0866FF] dark:bg-blue-600 text-white hover:bg-[#075CE5] dark:hover:bg-blue-500 shadow-sm'
                       }`}
                     >
-                      {isAttending ? 'Leave' : 'RSVP / Join'}
+                      {isAttending ? 'Leave' : Date.parse(m.expires_at)<=Date.now() ? 'Ended' : 'RSVP / Join'}
                     </button>
                   )}
                 </div>

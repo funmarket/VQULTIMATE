@@ -100,7 +100,7 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
                 ⚡ VIBE FLASH BOARD
               </h3>
               <span className="px-2 py-0.5 rounded-full bg-[#E7F3FF] dark:bg-fuchsia-500/20 text-[#075CE5] dark:text-fuchsia-300 border border-[#0866FF]/20 dark:border-fuchsia-500/40 text-xs font-black uppercase tracking-wider">
-                {visible.length} Active
+                {loadedOwner !== owner ? (error ? 'Unavailable' : 'Loading') : error ? `${visible.length} Last saved` : `${visible.length} Active`}
               </span>
             </div>
             <p className="text-xs text-[#65676B] dark:text-neutral-400">
@@ -146,7 +146,7 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
       {error && <p role="alert">{error} <button onClick={loadFlashes}>Retry</button></p>}
       {loading || (loadedOwner !== owner && !error) ? (
         <div className="py-8 text-center text-xs text-[#65676B] dark:text-neutral-400">Scanning for active vibe flashes...</div>
-      ) : error && loadedOwner !== owner ? null : visible.length === 0 ? (
+      ) : error && visible.length===0 ? null : visible.length === 0 ? (
         <div className="rounded-2xl bg-[#FAFAFA] dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800 p-6 text-center space-y-2">
           <Compass className="w-8 h-8 text-[#075CE5]/60 dark:text-fuchsia-400/60 mx-auto animate-spin-slow" />
           <h4 className="font-bold text-sm text-[#050505] dark:text-white">No active vibe flashes nearby</h4>

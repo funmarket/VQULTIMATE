@@ -153,7 +153,7 @@ export const MeetupCard: React.FC<MeetupCardProps> = ({
             ) : (
               <>
                 <UserPlus className="w-3 h-3" />
-                <span>RSVP / Join</span>
+                <span>{Date.parse(meetup.expires_at)<=Date.now() ? 'Ended' : 'RSVP / Join'}</span>
               </>
             )}
           </button>

@@ -14,7 +14,7 @@ export function usePlaceDetail(place:VibePlace,user:UserProfile|null){
  const [freshnessVersion,setFreshnessVersion]=useState(0);
  const [rsvpPending,setRsvpPending]=useState<string|null>(null);
  const [rsvpError,setRsvpError]=useState<string|null>(null);
- const [meetupView,setMeetupView]=useState<{scope:string;rows:PlaceMeetup[]}|null>(null);
+ const [meetupView,setMeetupView]=useState<{scope:string;rows:PlaceMeetup[];status:'ready'|'unavailable'}|null>(null);
  useLayoutEffect(()=>{
   current.current=scope;++generation.current;++meetupGeneration.current;setChecked(null);setStats(null);setMeetupView(null);setRsvpPending(null);setRsvpError(null);
  },[scope]);
@@ -29,8 +29,8 @@ export function usePlaceDetail(place:VibePlace,user:UserProfile|null){
  useEffect(()=>{
   let active=true;
   const load=()=>{const run=++meetupGeneration.current;void fetchMeetupsByPlaceId(place.id).then(rows=>{
-   if(active&&run===meetupGeneration.current&&live.current&&current.current===scope)setMeetupView({scope,rows});
-  }).catch(()=>{});};
+   if(active&&run===meetupGeneration.current&&live.current&&current.current===scope)setMeetupView({scope,rows,status:'ready'});
+  }).catch(()=>{if(active&&run===meetupGeneration.current&&live.current&&current.current===scope)setMeetupView(old=>({scope,rows:old?.scope===scope?old.rows:[],status:'unavailable'}));});};
   load();const unsubscribe=subscribeToMeetupUpdates(load);
   return()=>{active=false;unsubscribe();};
  },[place.id,scope]);
@@ -46,7 +46,7 @@ export function usePlaceDetail(place:VibePlace,user:UserProfile|null){
    try{
     const run=++meetupGeneration.current;
     const rows=await fetchMeetupsByPlaceId(place.id);
-    if(live.current&&current.current===scope&&run===meetupGeneration.current)setMeetupView({scope,rows});
+    if(live.current&&current.current===scope&&run===meetupGeneration.current)setMeetupView({scope,rows,status:'ready'});
    }catch{if(live.current&&current.current===scope)setRsvpError('Attendance saved; refresh unavailable.');}
   }else setRsvpError(res.error);
   if(live.current&&current.current===scope)setRsvpPending(null);
@@ -57,8 +57,8 @@ export function usePlaceDetail(place:VibePlace,user:UserProfile|null){
   void refresh();
  };
  const setPromotion=(_promotion:PlacePromotion|null)=>{if(live.current&&current.current===scope)void refresh();};
- const addMeetup=(newMeetup:PlaceMeetup)=>{if(live.current&&current.current===scope)setMeetupView(old=>({scope,rows:[newMeetup,...(old?.scope===scope?old.rows:[])]}));};
+ const addMeetup=(newMeetup:PlaceMeetup)=>{if(live.current&&current.current===scope)setMeetupView(old=>({scope,rows:[newMeetup,...(old?.scope===scope?old.rows:[])],status:old?.scope===scope?old.status:'unavailable'}));};
  return {place,isCheckedIn:checked===scope,freshnessVersion,isActivelyPromoted,rewardPerCheckin,remainingPool,
   refreshStats:refresh,statsStatus:summary.status,checkins:summary.checkins,confidence:summary.averageConfidence,confirmations:summary.count,
-  meetups:meetupView?.scope===scope?meetupView.rows:[],setPromotion,handleRsvp,rsvpPending,rsvpError,handleValidationSuccess,addMeetup};
+  meetups:meetupView?.scope===scope?meetupView.rows:[],meetupStatus:meetupView?.scope===scope?meetupView.status:'loading' as const,setPromotion,handleRsvp,rsvpPending,rsvpError,handleValidationSuccess,addMeetup};
 }

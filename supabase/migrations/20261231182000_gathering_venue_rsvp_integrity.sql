@@ -57,6 +57,14 @@ begin
  if auth.uid() is null then return new;end if;
  if tg_table_name='place_meetups' then seats:=cardinality(new.attendee_ids);
  else seats:=cardinality(new.going_ids);end if;
+ if tg_op='INSERT' then
+   if tg_table_name='place_meetups' then
+     if seats>1 or array_position(new.attendee_ids,null) is not null then
+       raise exception 'Invalid initial Meetup attendance' using errcode='22023';end if;
+   elsif seats+cardinality(new.interested_ids)>1 or array_position(new.going_ids,null) is not null or array_position(new.interested_ids,null) is not null then
+     raise exception 'Invalid initial Flash RSVP' using errcode='22023';
+   end if;
+ end if;
  if new.max_capacity<greatest(1,seats) or new.expires_at<=new.starts_at
     or (tg_op='INSERT' and new.expires_at<=clock_timestamp()) then
    raise exception 'Invalid gathering capacity or schedule' using errcode='22023';

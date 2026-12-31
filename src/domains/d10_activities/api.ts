@@ -58,7 +58,7 @@ export async function fetchAllMeetups(): Promise<PlaceMeetup[]> {
     const { data, error } = await supabase
       .from('place_meetups')
       .select(await columnsFor(VISITOR_COLUMNS))
-      .gte('starts_at', cutoff)
+      .or(`expires_at.gt.${new Date().toISOString()},starts_at.gte.${cutoff}`)
       .order('starts_at', { ascending: true })
       .limit(200);
 
@@ -77,7 +77,7 @@ export async function fetchMeetupsByPlaceId(placeId: string): Promise<PlaceMeetu
       .from('place_meetups')
       .select(await columnsFor(VISITOR_COLUMNS))
       .eq('place_id', placeId)
-      .gte('starts_at', cutoff)
+      .or(`expires_at.gt.${new Date().toISOString()},starts_at.gte.${cutoff}`)
       .order('starts_at', { ascending: true })
       .limit(200);
 
@@ -98,7 +98,7 @@ export async function fetchMeetupsByUser(userId: string): Promise<PlaceMeetup[]>
     .from('place_meetups')
     .select('*')
     .or(`host_user_id.eq.${authId},attendee_ids.cs.{${authId}}`)
-    .gte('starts_at', cutoff)
+    .or(`expires_at.gt.${new Date().toISOString()},starts_at.gte.${cutoff}`)
     .order('starts_at', { ascending: true })
     .limit(50);
   if (error || !data) throw error ?? new Error('Meetups unavailable');
