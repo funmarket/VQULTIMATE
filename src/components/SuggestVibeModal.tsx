@@ -4,32 +4,13 @@ import { SuggestionCategory } from '../domains/d11_events';
 
 interface SuggestVibeModalProps {
   onClose: () => void;
-  onSubmit: (value: { title: string; description: string; category: SuggestionCategory }) => Promise<{ success: boolean; error?: string }>;
-  onSubmitted: () => void;
 }
 
-export const SuggestVibeModal: React.FC<SuggestVibeModalProps> = ({ onClose, onSubmit, onSubmitted }) => {
+export const SuggestVibeModal: React.FC<SuggestVibeModalProps> = ({ onClose }) => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<SuggestionCategory>('place');
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState('');
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (sending) return;
-    setSending(true);
-    setError('');
-    try {
-      const result = await onSubmit({ title, description, category });
-      if (result.success) onSubmitted();
-      else setError(result.error || 'Could not submit your suggestion.');
-    } catch {
-      setError('Could not submit your suggestion.');
-    } finally {
-      setSending(false);
-    }
-  };
+  const submit = (event: React.FormEvent) => event.preventDefault();
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 dark:bg-black/85 p-4 backdrop-blur-sm" role="presentation">
@@ -41,7 +22,7 @@ export const SuggestVibeModal: React.FC<SuggestVibeModalProps> = ({ onClose, onS
             <X className="h-5 w-5" />
           </button>
         </div>
-        <p className="text-xs text-[#65676B] dark:text-neutral-300">Suggest a genuine place, upcoming event or vibe. Submissions require review; they are not published automatically.</p>
+        <p className="text-xs text-[#65676B] dark:text-neutral-300">Suggest a genuine place, upcoming event or vibe. Suggestion submissions are not available yet.</p>
         <form onSubmit={event => { void submit(event); }} className="space-y-3">
           <label className="block text-xs font-bold text-[#262626] dark:text-neutral-200">
             Category
@@ -66,11 +47,10 @@ export const SuggestVibeModal: React.FC<SuggestVibeModalProps> = ({ onClose, onS
               className="mt-1 w-full resize-y rounded-xl border border-[#DBDBDB] dark:border-neutral-700 bg-[#F0F2F5] dark:bg-neutral-950 p-3 text-sm text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF]"
               placeholder="What makes it worth exploring?" />
           </label>
-          {error && <p role="alert" className="text-xs text-red-600 dark:text-red-300">{error}</p>}
           <div className="flex gap-2">
             <button type="button" onClick={onClose} className="flex-1 rounded-xl border border-[#DBDBDB] dark:border-neutral-700 bg-[#EFEFEF] dark:bg-transparent text-[#050505] dark:text-white hover:bg-[#E4E6EB] dark:hover:bg-white/5 p-3 text-xs font-bold transition">Cancel</button>
-            <button type="submit" disabled={sending} className="flex-1 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] dark:bg-white dark:hover:bg-neutral-200 p-3 text-xs font-black text-white dark:text-neutral-950 disabled:opacity-50 transition">
-              {sending ? 'Submitting...' : 'Submit for review'}
+            <button type="submit" disabled className="flex-1 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] dark:bg-white dark:hover:bg-neutral-200 p-3 text-xs font-black text-white dark:text-neutral-950 disabled:opacity-50 transition">
+              Submit for review (unavailable)
             </button>
           </div>
         </form>

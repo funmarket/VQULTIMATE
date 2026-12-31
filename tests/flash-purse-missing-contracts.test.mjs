@@ -10,8 +10,9 @@ test('D11 does not call missing Flash Event endpoints or fabricate live events',
   assert.doesNotMatch(events, /\.rpc\(['"]get_active_flash_event['"]\)/);
   assert.doesNotMatch(events, /\.from\(['"]flash_events['"]\)/);
   assert.doesNotMatch(events, /CANONICAL_FLASH_EVENT|Secret Pop-up Gallery/);
-  assert.match(events, /Promise<FlashEvent \| null>/);
-  assert.match(events, /return null;/);
+  assert.match(events, /Promise<D11Read<FlashEvent \| null>>/);
+  assert.match(events, /return D11_UNAVAILABLE;/);
+  assert.match(events, /status: 'unavailable'/);
   assert.match(events, /success: false/);
 });
 

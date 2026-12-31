@@ -8,14 +8,10 @@ interface FlashEventDetailModalProps {
   place?: VibePlace;
   onClose: () => void;
   onViewPlace: (place: VibePlace) => void;
-  onRsvp: () => void;
-  rsvpEnabled: boolean;
-  rsvpJoined: boolean;
-  rsvpLoading: boolean;
 }
 
 export const FlashEventDetailModal: React.FC<FlashEventDetailModalProps> = ({
-  event, place, onClose, onViewPlace, onRsvp, rsvpEnabled, rsvpJoined, rsvpLoading
+  event, place, onClose, onViewPlace
 }) => {
   const start = Date.parse(event.starts_at || '');
   const end = Date.parse(event.ends_at);
@@ -51,14 +47,14 @@ export const FlashEventDetailModal: React.FC<FlashEventDetailModalProps> = ({
           </div>}
         </div>
         <div className="flex gap-2">
-          <button type="button" disabled={!valid || !rsvpEnabled || rsvpLoading} onClick={onRsvp}
+          <button type="button" disabled
             className="flex-1 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] dark:bg-white dark:hover:bg-neutral-100 px-3 py-3 text-xs font-black text-white dark:text-black disabled:cursor-not-allowed disabled:opacity-50">
-            {!rsvpEnabled ? 'RSVP unavailable' : rsvpLoading ? 'Please wait' : rsvpJoined ? 'Cancel RSVP' : 'Save your spot'}
+            RSVP unavailable
           </button>
           {place && <button type="button" onClick={() => { onClose(); onViewPlace(place); }}
             className="flex-1 rounded-xl border border-[#0866FF]/30 dark:border-cyan-400/50 bg-[#E7F3FF] dark:bg-transparent hover:bg-[#DCEBFF] dark:hover:bg-cyan-400/10 px-3 py-3 text-xs font-black text-[#075CE5] dark:text-cyan-200">View place</button>}
         </div>
-        <p className="text-xs text-[#65676B] dark:text-neutral-400">RSVP records your intention to attend. It does not guarantee a seat or provide a reward.</p>
+        <p className="text-xs text-[#65676B] dark:text-neutral-400">RSVP is not available yet.</p>
       </div>
     </div>
   );

@@ -33,7 +33,7 @@ test('VibePulsesCarousel component satisfies reference visual and behavioral con
   assert.match(carouselContent, /aria-label="City carousel indicators"/, 'Must provide indicator dots');
 
   // 7. Aggregate Summary Banner
-  assert.match(carouselContent, /nearby/i, 'Must display aggregate cities count');
+  assert.match(carouselContent, /totalCities/, 'Must display catalog count with city/place labels');
   assert.match(carouselContent, /total live vibes/, 'Must display total live vibes summary');
 
   // 8. Auto-scroll lifecycle & cleanup
@@ -53,7 +53,7 @@ test('VibePulsesCarousel component satisfies reference visual and behavioral con
   assert.match(carouselContent, /cities\.length <= 1/, 'Must prevent meaningless auto-scrolling on single card');
 
   // 12. Empty state handling
-  assert.match(carouselContent, /No active pulses in this sector/, 'Must display honest empty state when no cities available');
+  assert.match(carouselContent, /Activity data unavailable/, 'Must distinguish unknown activity from a measured zero');
 });
 
 test('HomeTab cleanly integrates VibePulsesCarousel and removes obsolete activity feed presentation', () => {
@@ -82,27 +82,16 @@ test('D04 geo-presence city pulse API computes genuine aggregations and sorts by
   const d04ApiPath = resolve('src/domains/d04_geo_presence/api.ts');
   const d04Content = readFileSync(d04ApiPath, 'utf8');
 
-  // Baseline cities
-  assert.match(d04Content, /Tunis/, 'Must include Tunis');
-  assert.match(d04Content, /Carthage/, 'Must include Carthage');
-  assert.match(d04Content, /La Marsa/, 'Must include La Marsa');
-  assert.match(d04Content, /Sidi Bou Said/, 'Must include Sidi Bou Said');
-  assert.match(d04Content, /Ariana/, 'Must include Ariana');
-
-  // Baseline pulse counts
-  assert.match(d04Content, /activePulses:\s*128/, 'Tunis baseline must be 128 active pulses');
-  assert.match(d04Content, /activePulses:\s*92/, 'Carthage baseline must be 92 live vibes');
-  assert.match(d04Content, /activePulses:\s*87/, 'La Marsa baseline must be 87 live vibes');
-  assert.match(d04Content, /activePulses:\s*103/, 'Sidi Bou Said baseline must be 103 active pulses');
-  assert.match(d04Content, /activePulses:\s*64/, 'Ariana baseline must be 64 active pulses');
+  // Historical count constants are not a live activity source.
+  assert.doesNotMatch(d04Content, /CANONICAL_CITY_BASELINES|active_pulses|checkins_count/);
+  assert.match(d04Content, /activePulses: null/);
+  assert.match(d04Content, /totalLiveVibes: null/);
+  assert.match(d04Content, /validCoordinate/);
 
   // Proximity sorting logic
   assert.match(d04Content, /calculateDistanceMeters/, 'Must calculate distance using Haversine');
   assert.match(d04Content, /distanceKm/, 'Must calculate distance in km');
   assert.match(d04Content, /sort\(/, 'Must sort nearest cities first');
-
-  // Weekend logic
-  assert.match(d04Content, /isWeekendNow/, 'Must provide isWeekendNow function');
 
   // Extensible type verification in types.ts
   const d04TypesPath = resolve('src/domains/d04_geo_presence/types.ts');

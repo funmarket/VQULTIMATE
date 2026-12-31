@@ -46,12 +46,11 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
 }) => {
   const { cities, totalCities, totalLiveVibes } = summary;
 
-  // Active card index. Default to nearest city index 0 or Tunis if present.
-  const [activeIndex, setActiveIndex] = useState<number>(() => {
-    if (!cities || cities.length === 0) return 0;
-    const tunisIdx = cities.findIndex((c) => c.city.toLowerCase() === 'tunis');
-    return tunisIdx !== -1 ? tunisIdx : 0;
-  });
+  // The catalog is already ordered by real proximity when available.
+  const [activeIndex, setActiveIndex] = useState(0);
+  useEffect(() => {
+    setActiveIndex(index => Math.min(index, Math.max(0, cities.length - 1)));
+  }, [cities.length]);
 
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
   const [isInteracting, setIsInteracting] = useState(false);
@@ -168,9 +167,9 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
     return (
       <div className="rounded-3xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800/80 p-6 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
         <Compass className="w-8 h-8 text-[#075CE5]/60 dark:text-purple-400/60 mx-auto" />
-        <h3 className="font-bold text-sm text-[#050505] dark:text-white">No active pulses in this sector</h3>
+        <h3 className="font-bold text-sm text-[#050505] dark:text-white">{summary.status === 'loading' ? 'Loading Vibe Pulses' : 'Activity data unavailable'}</h3>
         <p className="text-xs text-[#65676B] dark:text-neutral-400 max-w-xs mx-auto">
-          Scan the horizon in Vibe Orbit to detect newly verified city pulses.
+          {summary.status === 'loading' ? 'Loading city and place recommendations.' : 'Explore places in Vibe Orbit. Live activity measurements are not available yet.'}
         </p>
       </div>
     );
@@ -204,7 +203,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
             <span>Vibe Pulses</span>
           </h2>
           <p className="text-xs text-[#65676B] dark:text-purple-200/70 font-medium tracking-wide mt-0.5">
-            Your city's social pulse
+            {summary.source === 'real_places_catalog' ? 'Place recommendations' : "Your city's social pulse"}
           </p>
         </div>
       </div>
@@ -235,12 +234,8 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
                 }`}
               >
                 {/* City Photographic Background */}
-                <img
-                  src={city.imageUrl && city.imageUrl.trim() !== '' ? city.imageUrl : 'https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=800&q=80'}
-                  alt={city.city}
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                />
+                {city.imageUrl?.trim() ? <img src={city.imageUrl} alt={city.city} className="w-full h-full object-cover" loading="lazy" />
+                  : <div className="w-full h-full bg-zinc-800" role="img" aria-label="Photo unavailable" />}
 
                 {/* Smooth Dark Gradient Overlay for typography contrast */}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#090611] via-[#090611]/55 to-transparent" />
@@ -289,13 +284,13 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
                       <PulseWaveIcon size={isActive ? 16 : 14} />
                     </span>
                     <span className={isActive ? 'text-white font-bold' : 'text-zinc-200 text-xs'}>
-                      {city.activePulses} {city.metricLabel}
+                      {city.type === 'place' ? 'Place recommendation' : city.activePulses == null ? 'Activity data unavailable' : `${city.activePulses} active pulses`}
                     </span>
                   </div>
 
                   {/* View Map / Spot Details Action Button */}
                   {isActive ? (
-                    <button aria-label="Next"
+                    <button aria-label={city.placeData ? `View spot details: ${city.city}` : `View map: ${city.city}`}
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -312,7 +307,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   ) : (
-                    <button aria-label="Next"
+                    <button aria-label={city.placeData ? `View spot details: ${city.city}` : `View map: ${city.city}`}
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -396,12 +391,12 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
           <div>
             <h4 className="font-bold text-sm text-[#050505] dark:text-white leading-tight">Vibe Pulses</h4>
             <p className="text-xs text-[#65676B] dark:text-purple-200/70 font-medium">
-              {totalCities} nearby {totalCities === 1 ? 'place' : 'places'} • {totalLiveVibes} total live vibes
+              {totalCities} {summary.source === 'real_places_catalog' ? (totalCities === 1 ? 'place' : 'places') : (totalCities === 1 ? 'city' : 'cities')} • {totalLiveVibes == null ? 'Activity data unavailable' : `${totalLiveVibes} total live vibes`}
             </p>
           </div>
         </div>
 
-        <button aria-label="Next"
+        <button aria-label={activeCity?.placeData ? `View spot details: ${activeCity.city}` : 'View map'}
           type="button"
           onClick={() => {
             if (activeCity?.placeData && onSelectPlace) {

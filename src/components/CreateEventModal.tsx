@@ -5,16 +5,15 @@ import { UserProfile } from '../domains/d01_auth';
 interface CreateEventModalProps {
   user: UserProfile | null;
   onClose: () => void;
-  onCreated: (newEvent: any) => void;
   onToast: (msg: string) => void;
 }
 
-export const CreateEventModal: React.FC<CreateEventModalProps> = ({ user, onClose, onCreated, onToast }) => {
+export const CreateEventModal: React.FC<CreateEventModalProps> = ({ user, onClose, onToast }) => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('MUSIC');
   const [venue, setVenue] = useState('');
-  const [location, setLocation] = useState(user?.city || 'Downtown Tunis');
+  const [location, setLocation] = useState(user?.city || '');
   
   // Timing for ACME V8 automatic 60-min Flash Alert eligibility
   const defaultStarts = new Date(Date.now() + 30 * 60 * 1000).toISOString().slice(0, 16);
@@ -25,7 +24,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({ user, onClos
   const [isFlashPromoted, setIsFlashPromoted] = useState(false);
   
   const [photos, setPhotos] = useState<string[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const canPromoteFlash = Boolean(user?.role === 'admin' || user?.tier === 'pro' || user?.tier === 'business' || user?.accountType === 'pro');
 
@@ -60,50 +58,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({ user, onClos
     setPhotos(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !venue.trim()) {
-      onToast('Please enter event title and venue.');
-      return;
-    }
-    const startMs = new Date(startsAt).getTime();
-    const endMs = new Date(endsAt).getTime();
-    if (isNaN(startMs) || isNaN(endMs) || startMs >= endMs) {
-      onToast('Event end time must be after start time.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    await new Promise(r => setTimeout(r, 800));
-
-    const now = Date.now();
-    const isLiveNow = startMs <= now && endMs > now;
-    const isSoon = startMs - now <= 60 * 60 * 1000 && startMs > now;
-    const timeStatusStr = isLiveNow ? 'LIVE NOW' : isSoon ? `Starts in ${Math.ceil((startMs - now)/60000)}m` : new Date(startMs).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-
-    const eventItem = {
-      id: `ev-${Date.now()}`,
-      title: title.trim(),
-      description: description.trim() || 'Community district gathering and cultural showcase.',
-      category: category.toUpperCase(),
-      badge: isLiveNow ? 'LIVE' : 'UPCOMING',
-      venue: venue.trim(),
-      host: user?.full_name || user?.username || 'District Host',
-      location: location.trim(),
-      timeStatus: timeStatusStr,
-      isLive: isLiveNow || isSoon,
-      starts_at: new Date(startMs).toISOString(),
-      ends_at: new Date(endMs).toISOString(),
-      is_flash_promoted: isFlashPromoted,
-      image: photos[0] || 'https://images.unsplash.com/photo-1511192336575-5a79af67a629?auto=format&fit=crop&w=600&q=80',
-      gallery: photos
-    };
-
-    onCreated(eventItem);
-    setIsSubmitting(false);
-    onToast(isFlashPromoted ? 'Event published & promoted as Flash Alert!' : 'Event successfully published to district feed!');
-    onClose();
-  };
+  const handleSubmit = (e: React.FormEvent) => e.preventDefault();
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 dark:bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn overflow-y-auto">
@@ -120,6 +75,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({ user, onClos
           </button>
         </div>
 
+        <p role="status" className="text-xs text-[#65676B] dark:text-neutral-400">Event publishing is unavailable.</p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-[#262626] dark:text-neutral-300 mb-1">Event Title *</label>
@@ -269,10 +225,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({ user, onClos
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled
               className="px-6 py-2.5 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] text-white dark:bg-gradient-to-r dark:from-teal-500 dark:to-cyan-600 dark:text-neutral-950 font-black text-xs hover:opacity-95 transition cursor-pointer shadow-lg disabled:opacity-50"
             >
-              {isSubmitting ? 'Publishing...' : 'Publish Event'}
+              Publish Event (unavailable)
             </button>
           </div>
         </form>
