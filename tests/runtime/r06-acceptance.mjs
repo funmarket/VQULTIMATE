@@ -37,8 +37,9 @@ try {
  const context=await browser.newContext({viewport:{width:390,height:844},geolocation:{latitude:34.74,longitude:10.76},permissions:['geolocation'],serviceWorkers:'block'});
  await context.route('**/*',r=>['localhost','127.0.0.1'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
  const page=await context.newPage();await page.goto(app);
+ const openExplore=async()=>{const nav=page.getByRole('button',{name:'Explore',exact:true});await nav.waitFor();if(await nav.getAttribute('aria-current')!=='page')await nav.click();};
  await page.evaluate(async({email,password})=>{const {signInWithEmail}=await import('/src/domains/d01_auth/api.ts');await signInWithEmail(email,password)},{email:B.email,password});
- await page.getByRole('button',{name:'Explore',exact:true}).click();
+ await openExplore();
  await page.getByText('VIBE FLASH BOARD',{exact:false}).first().waitFor();
  const data=await page.evaluate(async()=>{const {fetchActiveVibeFlashes}=await import('/src/domains/d18_challenges/index.ts');return (await fetchActiveVibeFlashes()).items});
  const row=data.find(x=>x.id==='meetup_'+meet);
@@ -59,7 +60,7 @@ try {
  // Replaying the same intent cannot undo the RSVP.
  const replay=ok(await B.c.rpc('rpc_set_meetup_rsvp',{p_meetup_id:meet,p_actor:B.id,p_attending:true}),'join replay');
  assert.equal(replay.attendee_count,2);assert.equal(replay.is_attending,true);
- await page.reload();await page.getByRole('button',{name:'Explore',exact:true}).click();
+ await page.reload();await openExplore();
  await page.getByRole('heading',{name:'R06 real Meetup',exact:true}).first().click();
  dialog=page.getByRole('dialog').last();await dialog.getByRole('button',{name:/^Leave/}).click();
  await eventually(async()=>sql("select cardinality(attendee_ids) from public.place_meetups where id='"+meet+"'")==='1','leave saved');
@@ -98,9 +99,10 @@ try {
  await dialog.getByRole('button',{name:/^Leave/}).click();
  await Promise.race([saved,delay(20000).then(()=>{throw Error('delayed RSVP not committed')})]);
  await page.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.ts');await supabase.auth.signOut({scope:'local'})});
+ await page.getByRole('dialog').filter({has:page.getByRole('heading',{name:'R06 real Flash',exact:true})}).waitFor({state:'hidden'});
  await page.evaluate(async({email,password})=>{const {signInWithEmail}=await import('/src/domains/d01_auth/api.ts');await signInWithEmail(email,password)},{email:A.email,password});
  release();
- await page.getByRole('button',{name:'Explore',exact:true}).click();
+ await openExplore();
  await page.getByRole('heading',{name:'R06 real Flash',exact:true}).first().click();
  dialog=page.getByRole('dialog').last();await dialog.getByRole('button',{name:/^Leave/}).waitFor();
  assert.equal(sql("select cardinality(going_ids) from public.vibe_flash_events where id='"+flash+"'"),'1');
@@ -108,7 +110,7 @@ try {
  // A genuine failed Meetup query does not suppress the separately loaded Flash.
  await context.route('**/rest/v1/place_meetups?**',route=>route.abort('failed'));
  await page.reload();
- await page.getByRole('button',{name:'Explore',exact:true}).click();
+ await openExplore();
  await page.getByRole('heading',{name:'R06 real Flash',exact:true}).first().waitFor();
  await page.getByText('Meetups unavailable.',{exact:false}).first().waitFor();
  assert.equal((await guest.rpc('rpc_set_meetup_rsvp',{p_meetup_id:meet,p_actor:B.id,p_attending:true})).error!==null,true);
