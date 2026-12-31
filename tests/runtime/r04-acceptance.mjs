@@ -56,8 +56,16 @@ try{
  await detail.getByRole('button',{name:/Check-in & Vibe Validate/}).click();
  await page.getByText('ARE YOU HERE RIGHT NOW?',{exact:true}).waitFor();
  assert.equal(await page.getByText(/Streak\s+\d+x|Multiplier|\+0 PTS/).count(),0);
- await page.getByText('Matches reality',{exact:true}).click();
- await page.getByRole('button',{name:'Confirm Yes',exact:true}).click();
+ // Abstaining must not hit the writer.
+ await page.getByRole('button',{name:/Not here.*Abstain/i}).click();
+ await page.getByText('Dismissed',{exact:true}).waitFor();
+ await page.getByText('ARE YOU HERE RIGHT NOW?',{exact:true}).waitFor({state:'hidden'});
+ assert.equal(sql("select count(*) from public.place_validations where place_id='"+p+"'"),'0');
+ await detail.getByRole('button',{name:/Check-in & Vibe Validate/}).click();
+ const yes=page.getByRole('button',{name:/Yes.*Matches reality/i});
+ await yes.click();
+ await eventually(async()=>await yes.getAttribute('aria-pressed')==='true','Yes selection retained');
+ await page.getByRole('button',{name:/^Confirm Yes$/i}).click();
  await detail.getByText('95% (1 confirmation)',{exact:true}).waitFor({timeout:20000});
  assert.equal(sql("select count(*) from public.place_validations where place_id='"+p+"' and user_id='"+actor.id+"'"),'1');
  assert.equal(sql("select count(*) from public.place_checkins where place_id='"+p+"' and user_id='"+actor.id+"'"),'1');

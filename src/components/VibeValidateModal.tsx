@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   X, CheckCircle2, AlertTriangle, XCircle, Shield,
@@ -75,8 +75,8 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
       : null;
 
 
-  // Reset state when modal opens
-  useEffect(() => {
+  // Reset before the first interactive paint so a selection is not overwritten by a late effect.
+  useLayoutEffect(() => {
     ++command.current;
     if(closeTimer.current)clearTimeout(closeTimer.current);
     setSubmitting(false);
@@ -293,6 +293,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSelectResponse('yes')}
+                    aria-pressed={selectedResponse==='yes'}
                     className={`p-3.5 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between space-y-2 group active:scale-95 ${
                       selectedResponse === 'yes'
                         ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 shadow-lg shadow-emerald-500/20 ring-1 ring-emerald-500'
@@ -322,6 +323,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSelectResponse('no')}
+                    aria-pressed={selectedResponse==='no'}
                     className={`p-3.5 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between space-y-2 group active:scale-95 ${
                       selectedResponse === 'no'
                         ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/50 shadow-lg shadow-amber-500/20 ring-1 ring-amber-500'
