@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Award, Send, Sparkles, Star } from 'lucide-react';
 import type { VibeGuardian } from '../../domains/d06_trails';
@@ -6,10 +6,12 @@ import { askForAccount, type UserProfile } from '../../domains/d01_auth';
 import { fetchGuardianReviews, hasReviewedGuardian, submitGuardianReview, GuardianReview } from '../../domains/d19_reviews';
 import type { HandshakeStatus } from '../../domains/d22_handshake';
 
-export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToast }: {
+export function GuardianReviews({ guardian, currentUser, handshakeStatus, eligible, actor, onToast }: {
   guardian: VibeGuardian;
   currentUser: UserProfile | null;
   handshakeStatus: HandshakeStatus;
+  eligible: boolean;
+  actor?: string;
   onToast?: (message: string) => void;
 }) {
   const { t } = useTranslation();
@@ -20,32 +22,33 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
-  const [alreadyReviewed, setAlreadyReviewed] = useState(false);
+  const [alreadyReviewed, setAlreadyReviewed] = useState<boolean|null>(null);
+  const live=useRef(false);
+  const readGeneration=useRef(0);
+  useLayoutEffect(()=>{live.current=true;return()=>{live.current=false;++readGeneration.current;};},[]);
 
   // Load Handshake-gated reviews
   useEffect(() => {
     let active = true;
+    const generation=++readGeneration.current;
+    const current=()=>active&&live.current&&generation===readGeneration.current;
     setReviewsLoading(true);
     setLoadFailed(false);
-    setReviews([]);
-    setAlreadyReviewed(false);
+    setAlreadyReviewed(null);
     void fetchGuardianReviews(guardian.id)
       .then(items => {
-        if (!active) return;
+        if (!current()) return;
         setReviews(items);
-        if (currentUser?.id) {
-          setAlreadyReviewed(items.some(item => item.reviewer_id === currentUser.id));
-        }
       })
-      .catch(() => { if (active) setLoadFailed(true); })
-      .finally(() => { if (active) setReviewsLoading(false); });
-    if (currentUser?.id) {
-      void hasReviewedGuardian(guardian.id, currentUser.id)
-        .then(reviewed => { if (active && reviewed) setAlreadyReviewed(true); })
-        .catch(() => {});
+      .catch(() => { if (current()) setLoadFailed(true); })
+      .finally(() => { if (current()) setReviewsLoading(false); });
+    if (currentUser?.id && actor) {
+      void hasReviewedGuardian(guardian.id, currentUser.id,actor)
+        .then(reviewed => { if (current()) setAlreadyReviewed(reviewed); })
+        .catch(() => {if(current())setAlreadyReviewed(null);});
     }
     return () => { active = false; };
-  }, [guardian.id, currentUser?.id]);
+  }, [guardian.id, currentUser?.id,actor,eligible]);
 
   // Submit Review
   const handleSubmitReview = async (e: React.FormEvent) => {
@@ -54,6 +57,7 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
       askForAccount();
       return;
     }
+    if(!eligible||!actor||alreadyReviewed!==false||submittingReview)return;
     setReviewError(null);
     setSubmittingReview(true);
     try {
@@ -63,11 +67,25 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
         reviewerName: currentUser.full_name || currentUser.username || 'Explorer',
         reviewerAvatar: currentUser.avatar_url,
         rating: reviewRating,
-        comment: reviewComment
+        comment: reviewComment,
+        expectedActor:actor
       });
 
+      if(!live.current)return;
       if (res.success && res.review) {
-        setReviews(prev => [res.review!, ...prev]);
+        // Retire list and eligibility responses that started before the saved write.
+        const saved=res.review;
+        const generation=++readGeneration.current;
+        setReviews(prev => [saved, ...prev.filter(item=>item.id!==saved.id)]);
+        setReviewsLoading(false);
+        setLoadFailed(false);
+        // Re-read the authoritative list without discarding the just-confirmed row on an outage.
+        void fetchGuardianReviews(guardian.id).then(items=>{
+          if(live.current&&generation===readGeneration.current)
+            setReviews(items.some(item=>item.id===saved.id)?items:[saved,...items].slice(0,100));
+        }).catch(()=>{
+          if(live.current&&generation===readGeneration.current)setLoadFailed(true);
+        });
         setReviewComment('');
         setAlreadyReviewed(true);
         onToast?.(t('guardianDetail.reviewPosted'));
@@ -80,16 +98,19 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
         setReviewError(res.notSaved ? t('guardianDetail.reviewNotSaved') : res.error || t('guardianDetail.reviewNotSaved'));
       }
     } catch (err) {
+      if(!live.current)return;
       setReviewError(err instanceof Error ? err.message : t('guardianDetail.reviewNotSaved'));
     } finally {
-      setSubmittingReview(false);
+      if(live.current)setSubmittingReview(false);
     }
   };
 
-  const canWriteReview = handshakeStatus === 'accepted' && !alreadyReviewed;
+  const canWriteReview = Boolean(currentUser&&actor&&eligible&&handshakeStatus==='accepted'&&alreadyReviewed===false);
   const blockedCopy = alreadyReviewed
     ? t('guardianDetail.alreadyReviewed')
-    : handshakeStatus === 'pending_sent' || handshakeStatus === 'pending_received'
+    : handshakeStatus === 'accepted' && (!eligible||alreadyReviewed===null)
+      ? 'Review eligibility unavailable. Reconnect to refresh.'
+      : handshakeStatus === 'pending_sent' || handshakeStatus === 'pending_received'
       ? t('guardianDetail.handshakePending')
       : handshakeStatus === 'declined'
         ? t('guardianDetail.handshakeDeclined')
@@ -110,6 +131,7 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
       </div>
 
       {/* Reviews display */}
+      {loadFailed && reviews.length>0 && <p role="status" className="text-xs text-amber-600">{t('guardianDetail.reviewsFailed')}</p>}
       {reviewsLoading ? (
         <div className="p-4 text-center text-xs text-[#65676B] dark:text-zinc-400 font-mono">
           Loading verified reviews...

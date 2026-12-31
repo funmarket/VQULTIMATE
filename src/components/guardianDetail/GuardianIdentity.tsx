@@ -6,7 +6,7 @@ import type { useGuardianHandshake } from './useGuardianHandshake';
 
 /** Photo, name, rate, Handshake button and selfie freshness. */
 export function GuardianIdentity({ guardian, handshake }: { guardian: VibeGuardian; handshake: ReturnType<typeof useGuardianHandshake> }) {
-  const { handshakeStatus, handshakeLoading, handleHandshakeAction, handleAcceptHandshake, handleDeclineHandshake } = handshake;
+  const { handshakeStatus, handshakeLoading, canAct, unavailable, reviewActor, handleHandshakeAction, handleAcceptHandshake, handleDeclineHandshake } = handshake;
 
   const { t } = useTranslation();
   const money = (n: number) => (!guardian.currency || guardian.currency === 'USD' ? `$${n}` : `${n} ${guardian.currency}`);
@@ -70,14 +70,14 @@ export function GuardianIdentity({ guardian, handshake }: { guardian: VibeGuardi
               <div className="flex items-center gap-1">
                 <button
                   onClick={handleAcceptHandshake}
-                  disabled={handshakeLoading}
+                  disabled={handshakeLoading || !canAct}
                   className="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase transition cursor-pointer"
                 >
                   Accept
                 </button>
                 <button
                   onClick={handleDeclineHandshake}
-                  disabled={handshakeLoading}
+                  disabled={handshakeLoading || !canAct}
                   className="px-2 py-1 rounded-xl bg-[#EFEFEF] dark:bg-zinc-800 hover:bg-[#E4E6EB] dark:hover:bg-zinc-700 text-[#262626] dark:text-zinc-400 text-xs font-bold uppercase transition cursor-pointer"
                 >
                   Decline
@@ -86,7 +86,7 @@ export function GuardianIdentity({ guardian, handshake }: { guardian: VibeGuardi
             ) : (
               <button
                 onClick={handleHandshakeAction}
-                disabled={handshakeLoading || handshakeStatus === 'accepted'}
+                disabled={handshakeLoading || handshakeStatus === 'accepted' || Boolean(reviewActor && !canAct)}
                 className={`px-3 py-1 rounded-xl border text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition active:scale-95 cursor-pointer ${
                   handshakeStatus === 'accepted'
                     ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/50 cursor-default'
@@ -107,6 +107,7 @@ export function GuardianIdentity({ guardian, handshake }: { guardian: VibeGuardi
             )}
           </div>
 
+          {unavailable && <p role="status" className="text-xs text-amber-600">Handshake unavailable. Last confirmed status shown if available.</p>}
           {/* Freshness Status Pill */}
           <div className="pt-1">
             <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
