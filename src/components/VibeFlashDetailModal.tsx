@@ -7,13 +7,14 @@ import React, { useState, useEffect } from 'react';
 import { SafetyMenu } from './safety/SafetySheet';
 import { X, Zap, MapPin, Clock, Users, Sparkles, CheckCircle2, Shield, Camera } from 'lucide-react';
 import { VibeFlashItem } from '../domains/d18_challenges';
-import { toggleFlashInterested, toggleFlashGoing } from '../domains/d18_challenges';
-import { useUser } from '../contexts/UserContext';
+import { setVibeFlashRsvp, type FlashRsvpStatus, type FlashRsvpResult } from '../domains/d18_challenges';
+
 import { checkPlaceProximity, processLiveCheckReceiptVerification } from '../domains/d05_places';
-import { askForAccount } from '../domains/d01_auth';
+import { askForAccount, type UserProfile } from '../domains/d01_auth';
 
 interface VibeFlashDetailModalProps {
   flash: VibeFlashItem;
+  user: UserProfile | null;
   isOpen: boolean;
   onClose: () => void;
   onToast?: (msg: string) => void;
@@ -21,13 +22,22 @@ interface VibeFlashDetailModalProps {
 
 export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
   flash,
+  user,
   isOpen,
   onClose,
   onToast
 }) => {
-  const { user } = useUser();
-  const [interested, setInterested] = useState(false);
-  const [going, setGoing] = useState(false);
+  const [saved, setSaved] = useState<Extract<FlashRsvpResult,{success:true}> | null>(null);
+  const [rsvpPending, setRsvpPending] = useState(false);
+  const [rsvpError, setRsvpError] = useState<string|null>(null);
+  const mounted=React.useRef(false);
+  const interested=saved?.isInterested ?? (!!user?.id && flash.interested_ids.includes(user.id));
+  const going=saved?.isGoing ?? (!!user?.id && flash.going_ids.includes(user.id));
+  const interestedCount=saved?.interestedCount ?? flash.interested_ids.length;
+  const goingCount=saved?.goingCount ?? flash.going_ids.length;
+  const isMeetup=flash.source==='meetup';
+  const expired=Date.parse(flash.expires_at)<=Date.now();
+  const hasVenue=flash.lat!==null && flash.lng!==null;
   const [checkingGps, setCheckingGps] = useState(false);
   const [proximityStatus, setProximityStatus] = useState<{ distance: number; isWithin33m: boolean } | null>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
@@ -41,47 +51,32 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
   const [successClaimed, setSuccessClaimed] = useState(false);
   const [earnedVq, setEarnedVq] = useState(0);
 
-  useEffect(() => {
-    if (user && flash) {
-      setInterested(flash.interested_ids.includes(user.id));
-      setGoing(flash.going_ids.includes(user.id));
-    }
-  }, [user, flash]);
+  useEffect(() => { setSaved(null); }, [flash]);
+  useEffect(() => { setProximityStatus(null); }, [flash.lat, flash.lng]);
 
   // Clean up camera on unmount
   useEffect(() => {
+    mounted.current=true;
     return () => {
+      mounted.current=false;
       streamRef.current?.getTracks().forEach(t => t.stop());
     };
   }, []);
 
   if (!isOpen) return null;
 
-  const handleToggleInterested = async () => {
-    if (!user) {
-      askForAccount();
-      return;
-    }
-    const res = await toggleFlashInterested(flash.id, user.id);
-    if (res.success) {
-      setInterested(res.isInterested);
-      if (res.isInterested) setGoing(false);
-    }
-  };
-
-  const handleToggleGoing = async () => {
-    if (!user) {
-      askForAccount();
-      return;
-    }
-    const res = await toggleFlashGoing(flash.id, user.id);
-    if (res.success) {
-      setGoing(res.isGoing);
-      if (res.isGoing) setInterested(false);
-    }
+  const handleRsvp = async (status: FlashRsvpStatus) => {
+    if (!user) { askForAccount(); return; }
+    if (rsvpPending || (isMeetup && status==='interested')) return;
+    setRsvpPending(true);setRsvpError(null);
+    const res = await setVibeFlashRsvp(flash.id, user.id, status);
+    if(!mounted.current)return;
+    if(res.success)setSaved(res);else setRsvpError(res.error);
+    setRsvpPending(false);
   };
 
   const handleCheckProximity = async () => {
+    if (flash.lat===null || flash.lng===null) return;
     setCheckingGps(true);
     setGpsError(null);
     const res = await checkPlaceProximity(flash.lat, flash.lng);
@@ -148,18 +143,19 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
       return;
     }
 
+    if(flash.lat===null || flash.lng===null || !flash.place_id) {setCapturing(false);setGpsError('Venue location unavailable.');return;}
     const prox = await checkPlaceProximity(flash.lat, flash.lng);
-    if (!prox.isWithin33m || prox.distanceMeters === null) {
+    if (!prox.isWithin33m || prox.distanceMeters === null || !prox.userCoords) {
       setCapturing(false);
       setGpsError(`You are ${prox.distanceMeters ?? '?'}m away. Must be within 33m to check in.`);
       return;
     }
 
     const res = await processLiveCheckReceiptVerification({
-      placeId: flash.place_id || flash.id,
+      placeId: flash.place_id,
       placeTitle: flash.title,
       userId: user.id,
-      userCoords: prox.userCoords || { latitude: flash.lat, longitude: flash.lng },
+      userCoords: prox.userCoords,
       placeCoords: { lat: flash.lat, lng: flash.lng },
       receiptImageData: dataUrl
     });
@@ -197,7 +193,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
               </p>
             </div>
           </div>
-          <SafetyMenu className="ms-auto text-[#65676B] dark:text-neutral-400" subject={{ type: 'flash', id: flash.id }} person={flash.creator_id !== user?.id ? { id: flash.creator_id, label: `@${flash.creator_name}` } : undefined} />
+          <SafetyMenu className="ms-auto text-[#65676B] dark:text-neutral-400" subject={{ type: isMeetup ? 'meetup' : 'flash', id: isMeetup ? flash.id.slice(7) : flash.id }} person={flash.creator_id !== user?.id ? { id: flash.creator_id, label: `@${flash.creator_name}` } : undefined} />
           <button
             onClick={onClose}
             aria-label="Close"
@@ -251,34 +247,37 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
               </div>
               <div>
                 <span className="text-xs text-[#65676B] dark:text-neutral-400 uppercase font-bold">Capacity</span>
-                <div className="font-bold text-fuchsia-700 dark:text-fuchsia-300 text-xs">{flash.going_ids.length} / {flash.max_capacity} Going</div>
+                <div className="font-bold text-fuchsia-700 dark:text-fuchsia-300 text-xs">{goingCount} / {flash.max_capacity} Going</div>
               </div>
             </div>
           </div>
 
+          {rsvpError && <p role="alert">{rsvpError}</p>}
           {/* Mutually Exclusive Interested vs Going */}
           <div className="grid grid-cols-2 gap-2">
-            <button
+            {!isMeetup && <button
               type="button"
-              onClick={handleToggleInterested}
+              disabled={rsvpPending || (expired && !interested)}
+              onClick={() => handleRsvp(interested ? 'none' : 'interested')}
               className={`py-3 px-4 rounded-xl font-bold transition cursor-pointer flex items-center justify-center gap-1.5 border ${
                 interested
                   ? 'bg-amber-50 dark:bg-amber-500/20 border-amber-300 dark:border-amber-400 text-amber-700 dark:text-amber-300'
                   : 'bg-[#EFEFEF] dark:bg-neutral-900 border-[#DBDBDB] dark:border-neutral-800 text-[#262626] dark:text-neutral-400 hover:bg-[#E4E6EB] dark:hover:text-white'
               }`}
             >
-              <span>⭐ Interested ({flash.interested_ids.length})</span>
-            </button>
+              <span>⭐ Interested ({interestedCount})</span>
+            </button>}
             <button
               type="button"
-              onClick={handleToggleGoing}
+              disabled={rsvpPending || (expired && !going)}
+              onClick={() => handleRsvp(going ? 'none' : 'going')}
               className={`py-3 px-4 rounded-xl font-black transition cursor-pointer flex items-center justify-center gap-1.5 border ${
                 going
                   ? 'bg-[#0866FF] dark:bg-fuchsia-600 border-[#0866FF] dark:border-fuchsia-400 text-white shadow-lg shadow-[#0866FF]/20 dark:shadow-fuchsia-600/30'
                   : 'bg-[#EFEFEF] dark:bg-neutral-900 border-[#DBDBDB] dark:border-neutral-800 text-[#262626] dark:text-neutral-400 hover:bg-[#E4E6EB] dark:hover:text-white'
               }`}
             >
-              <span>🔥 Going ({flash.going_ids.length})</span>
+              <span>{isMeetup ? (going ? 'Leave' : 'Join') : (going ? 'Leave' : '🔥 Going')} ({goingCount})</span>
             </button>
           </div>
 
@@ -289,10 +288,10 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
                 <Sparkles className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                 <span>VQ Hunt & Arrival (≤33m)</span>
               </span>
-              <span className="font-mono text-amber-700 dark:text-amber-300 font-bold">Sponsor reward</span>
+              <span className="font-mono text-amber-700 dark:text-amber-300 font-bold">Arrival</span>
             </div>
 
-            {!proximityStatus ? (
+            {!hasVenue ? <p>Venue location unavailable</p> : !proximityStatus ? (
               <button
                 type="button"
                 onClick={handleCheckProximity}
@@ -306,7 +305,8 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
                 <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold text-center">
                   🟢 Verified Inside 33m Zone ({proximityStatus.distance}m away) — Unlocked!
                 </div>
-                {!successClaimed && (
+                {!flash.place_id && <p>Place check-in unavailable for this public point.</p>}
+                {!successClaimed && !!flash.place_id && (
                   <button
                     type="button"
                     onClick={startLiveCheckCamera}

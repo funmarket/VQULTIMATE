@@ -2,8 +2,9 @@ import { supabase } from '../../lib/supabase';
 import { spreadOut } from '../../lib/requests';
 import { columnsFor, getAppIdMapper, toAuthId } from '../d01_auth';
 import { PlaceMeetup, CreateMeetupInput } from './types';
+import { fetchGatheringVenues, type GatheringVenue } from '../d05_places';
 
-function mapRowToMeetup(row: any, appId: (authId: string) => string): PlaceMeetup {
+function mapRowToMeetup(row: any, appId: (authId: string) => string, venue?: GatheringVenue): PlaceMeetup {
   const creatorId = appId(row.host_user_id);
   const cleanName = String(row.host_name || 'Explorer').replace(/^@/, '');
   const photo = row.photo_url || undefined;
@@ -11,10 +12,13 @@ function mapRowToMeetup(row: any, appId: (authId: string) => string): PlaceMeetu
   return {
     id: row.id,
     place_id: row.place_id,
-    place_name: row.place_title,
-    place_title: row.place_title,
-    place_address: row.place_address || '',
-    place_category: row.place_category || 'Spots',
+    place_name: venue?.name ?? row.place_title,
+    place_title: venue?.name ?? row.place_title,
+    place_address: venue?.address ?? row.place_address ?? '',
+    place_category: venue?.category ?? row.place_category ?? 'Spots',
+    lat: venue?.lat ?? null,
+    lng: venue?.lng ?? null,
+    expires_at: row.expires_at,
     creator_id: creatorId,
     creator_handle: `@${cleanName}`,
     creator_avatar: row.host_avatar || undefined,
@@ -35,6 +39,11 @@ function mapRowToMeetup(row: any, appId: (authId: string) => string): PlaceMeetu
   };
 }
 
+async function projectMeetups(rows: any[]): Promise<PlaceMeetup[]> {
+  const [appId, venues] = await Promise.all([getAppIdMapper(), fetchGatheringVenues(rows.map(row => row.place_id))]);
+  return rows.map(row => mapRowToMeetup(row, appId, venues.get(row.place_id)));
+}
+
 const VISITOR_COLUMNS = 'id,place_id,place_title,place_address,place_category,lat,lng,host_user_id,host_name,host_avatar,title,description,photo_url,starts_at,expires_at,max_capacity,attendee_count,created_at';
 
 function emitMeetupsUpdated() {
@@ -49,15 +58,14 @@ export async function fetchAllMeetups(): Promise<PlaceMeetup[]> {
     const { data, error } = await supabase
       .from('place_meetups')
       .select(await columnsFor(VISITOR_COLUMNS))
-      .gte('starts_at', cutoff)
+      .or(`expires_at.gt.${new Date().toISOString()},starts_at.gte.${cutoff}`)
       .order('starts_at', { ascending: true })
       .limit(200);
 
-    if (error || !data) return [];
-    const appId = await getAppIdMapper();
-    return data.map(row => mapRowToMeetup(row, appId));
-  } catch {
-    return [];
+    if (error || !data) throw error ?? new Error('Meetups unavailable');
+    return projectMeetups(data);
+  } catch (error) {
+    throw error;
   }
 }
 
@@ -69,15 +77,14 @@ export async function fetchMeetupsByPlaceId(placeId: string): Promise<PlaceMeetu
       .from('place_meetups')
       .select(await columnsFor(VISITOR_COLUMNS))
       .eq('place_id', placeId)
-      .gte('starts_at', cutoff)
+      .or(`expires_at.gt.${new Date().toISOString()},starts_at.gte.${cutoff}`)
       .order('starts_at', { ascending: true })
       .limit(200);
 
-    if (error || !data) return [];
-    const appId = await getAppIdMapper();
-    return data.map(row => mapRowToMeetup(row, appId));
-  } catch {
-    return [];
+    if (error || !data) throw error ?? new Error('Meetups unavailable');
+    return projectMeetups(data);
+  } catch (error) {
+    throw error;
   }
 }
 
@@ -91,12 +98,11 @@ export async function fetchMeetupsByUser(userId: string): Promise<PlaceMeetup[]>
     .from('place_meetups')
     .select('*')
     .or(`host_user_id.eq.${authId},attendee_ids.cs.{${authId}}`)
-    .gte('starts_at', cutoff)
+    .or(`expires_at.gt.${new Date().toISOString()},starts_at.gte.${cutoff}`)
     .order('starts_at', { ascending: true })
     .limit(50);
-  if (error || !data) return [];
-  const appId = await getAppIdMapper();
-  return data.map(row => mapRowToMeetup(row, appId));
+  if (error || !data) throw error ?? new Error('Meetups unavailable');
+  return projectMeetups(data);
 }
 
 export async function createPlaceMeetup(
@@ -108,7 +114,10 @@ export async function createPlaceMeetup(
     const creatorId = auth.user?.id;
     if (!creatorId) return { success: false, error: 'Sign in to organize a meetup.' };
     const hostName = (input.creatorHandle || input.hostName || 'Explorer').replace(/^@/, '');
-    const placeName = input.placeName || input.placeTitle || 'Secret Spot';
+    const expected = await toAuthId(input.creatorId || input.hostUserId || '');
+    if (expected !== creatorId) return { success: false, error: 'Account changed.' };
+    const venue = (await fetchGatheringVenues([input.placeId])).get(input.placeId);
+    if (!venue) return { success: false, error: 'Venue unavailable.' };
 
     if (input.photoFile) {
       const ext = (input.photoFile.name.split('.').pop() || 'jpg').replace(/[^a-zA-Z0-9]/g, '');
@@ -142,9 +151,10 @@ export async function createPlaceMeetup(
 
     const payload = {
       place_id: input.placeId,
-      place_title: placeName,
-      place_address: input.placeAddress || null,
-      place_category: input.placeCategory || null,
+      place_title: venue.name,
+      place_address: venue.address,
+      place_category: venue.category,
+      lat: venue.lat, lng: venue.lng,
       host_user_id: creatorId,
       host_name: hostName,
       host_avatar: input.creatorAvatar || input.hostAvatar || null,
@@ -167,7 +177,7 @@ export async function createPlaceMeetup(
       return { success: false, error: error?.message || 'Failed to create meetup in Supabase' };
     }
 
-    const created = mapRowToMeetup(data, await getAppIdMapper());
+    const [created] = await projectMeetups([data]);
     emitMeetupsUpdated();
     return { success: true, meetup: created };
   } catch (err: any) {
@@ -175,48 +185,27 @@ export async function createPlaceMeetup(
   }
 }
 
-export async function toggleMeetupRsvp(
-  meetupId: string,
-  _userId: string,
-  _userHandle?: string
-): Promise<{
-  success: boolean;
-  isAttending: boolean;
-  attendeesCount: number;
-  attendeeCount: number;
-  error?: string;
-}> {
+export type MeetupRsvpResult =
+  | { success: true; isAttending: boolean; attendeesCount: number; attendeeCount: number }
+  | { success: false; error: string };
+
+export async function setMeetupRsvp(meetupId: string, userId: string, attending: boolean): Promise<MeetupRsvpResult> {
   try {
-    const { data, error } = await supabase.rpc('rpc_toggle_meetup_rsvp', {
-      p_meetup_id: meetupId,
+    const actor = await toAuthId(userId);
+    const { data: session } = await supabase.auth.getSession();
+    if (!actor || session.session?.user.id !== actor) return { success: false, error: 'Account changed.' };
+    const { data, error } = await supabase.rpc('rpc_set_meetup_rsvp', {
+      p_meetup_id: meetupId, p_actor: actor, p_attending: attending,
     });
-
-    if (error || !data?.success) {
-      return {
-        success: false,
-        isAttending: false,
-        attendeesCount: 0,
-        attendeeCount: 0,
-        error: error?.message || data?.error,
-      };
+    const { data: after } = await supabase.auth.getSession();
+    if (after.session?.user.id !== actor) return { success: false, error: 'Account changed.' };
+    if (error || !data?.success || typeof data.is_attending !== 'boolean' || !Number.isInteger(data.attendee_count)) {
+      return { success: false, error: error?.message || data?.error || 'Attendance result unavailable. Retry the same choice.' };
     }
-
-    const count = Number(data?.attendee_count || 0);
     emitMeetupsUpdated();
-    return {
-      success: true,
-      isAttending: Boolean(data.is_attending),
-      attendeesCount: count,
-      attendeeCount: count,
-    };
+    return { success: true, isAttending: data.is_attending, attendeesCount: data.attendee_count, attendeeCount: data.attendee_count };
   } catch (err: any) {
-    return {
-      success: false,
-      isAttending: false,
-      attendeesCount: 0,
-      attendeeCount: 0,
-      error: err?.message,
-    };
+    return { success: false, error: err?.message || 'Attendance unavailable.' };
   }
 }
 

@@ -123,3 +123,14 @@ export const fetchNearbyVibePlaces = fetchNearbyPlaces;
 export async function fetchVibePlaces(category?: VibeCategory): Promise<VibePlace[]> {
   return fetchNearbyPlaces(null, category);
 }
+
+/** Bounded public venue projection. Missing and moderated Places have no coordinates. */
+export interface GatheringVenue { place_id: string; name: string; address: string | null; category: string; lat: number; lng: number }
+export async function fetchGatheringVenues(ids: string[]): Promise<Map<string, GatheringVenue>> {
+  const unique = [...new Set(ids.filter(Boolean))].slice(0, 200);
+  if (!unique.length) return new Map();
+  const { data, error } = await supabase.rpc('vq_gathering_venues', { p_place_ids: unique });
+  if (error || !Array.isArray(data)) return new Map();
+  return new Map(data.filter(row => typeof row.lat === 'number' && typeof row.lng === 'number' &&
+    Number.isFinite(row.lat) && Number.isFinite(row.lng)).map(row => [row.place_id, row]));
+}

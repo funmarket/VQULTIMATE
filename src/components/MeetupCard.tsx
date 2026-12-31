@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Avatar } from './Avatar';
 import { SafetyMenu } from './safety/SafetySheet';
 import { Users, MapPin, Calendar, Radio, Check, UserPlus } from 'lucide-react';
 import { PlaceMeetup } from '../domains/d10_activities';
-import { toggleMeetupRsvp } from '../domains/d10_activities';
+import { setMeetupRsvp } from '../domains/d10_activities';
 import { UserProfile } from '../domains/d01_auth';
 import { askForAccount } from '../domains/d01_auth';
 
@@ -20,15 +20,18 @@ export const MeetupCard: React.FC<MeetupCardProps> = ({
   onRsvpChanged,
   compact = false
 }) => {
-  const [attending, setAttending] = useState(() => {
-    if (!currentUser?.id) return false;
-    const cleanId = currentUser.id.replace(/^usr_/, '');
-    return meetup.attendee_ids.some(
-      id => id === currentUser.id || id === cleanId || id === 'usr_' + cleanId
-    );
-  });
-  const [attendeeCount, setAttendeeCount] = useState(meetup.attendee_ids.length);
-  const [submitting, setSubmitting] = useState(false);
+  const scope = JSON.stringify([meetup.id, currentUser?.id]);
+  const current = useRef(scope); current.current = scope;
+  const alive = useRef(false);
+  const [saved, setSaved] = useState<{ scope: string; attending: boolean; count: number } | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ scope: string; message: string } | null>(null);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => { setSaved(null); setPending(null); setFailure(null); }, [scope]);
+  useEffect(() => { setSaved(null); }, [meetup]);
+  const attending = saved?.scope === scope ? saved.attending : !!currentUser?.id && meetup.attendee_ids.includes(currentUser.id);
+  const attendeeCount = saved?.scope === scope ? saved.count : meetup.attendee_ids.length;
+  const submitting = pending === scope;
 
   const isHost = currentUser?.id && (
     meetup.host_user_id === currentUser.id ||
@@ -41,14 +44,14 @@ export const MeetupCard: React.FC<MeetupCardProps> = ({
     if (!currentUser?.id) { askForAccount(); return; }
     if (isHost || submitting) return;
 
-    setSubmitting(true);
-    const res = await toggleMeetupRsvp(meetup.id, currentUser.id);
+    setPending(scope); setFailure(null);
+    const res = await setMeetupRsvp(meetup.id, currentUser.id, !attending);
+    if (!alive.current || current.current !== scope) return;
     if (res.success) {
-      setAttending(res.isAttending);
-      setAttendeeCount(res.attendeesCount);
+      setSaved({ scope, attending: res.isAttending, count: res.attendeeCount });
       if (onRsvpChanged) onRsvpChanged();
-    }
-    setSubmitting(false);
+    } else setFailure({ scope, message: res.error });
+    setPending(null);
   };
 
   const formattedDate = meetup.is_live_checkin
@@ -104,6 +107,7 @@ export const MeetupCard: React.FC<MeetupCardProps> = ({
         <MapPin className="w-3.5 h-3.5 text-[#075CE5] dark:text-amber-400 shrink-0 mt-0.5" />
         <div className="min-w-0">
           <span className="font-semibold text-[#050505] dark:text-neutral-200">{meetup.place_title}</span>
+          {meetup.lat === null || meetup.lng === null ? <span className="block">Venue location unavailable</span> : null}
           {meetup.place_address && (
             <span className="text-[#65676B] dark:text-neutral-400 truncate block text-xs">
               {meetup.place_address}
@@ -112,6 +116,7 @@ export const MeetupCard: React.FC<MeetupCardProps> = ({
         </div>
       </div>
 
+      {failure?.scope === scope && <p role="alert">{failure.message}</p>}
       {/* Bottom Host & RSVP Row */}
       <div className="flex items-center justify-between pt-2 border-t border-[#E4E6EB] dark:border-neutral-800/80 text-xs">
         <div className="flex items-center gap-2">
@@ -133,7 +138,7 @@ export const MeetupCard: React.FC<MeetupCardProps> = ({
           <button
             type="button"
             onClick={handleToggleRsvp}
-            disabled={submitting}
+            disabled={submitting || (!attending && Date.parse(meetup.expires_at) <= Date.now())}
             className={`px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer active:scale-95 ${
               attending
                 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-700 dark:hover:text-rose-300 hover:border-rose-200 dark:hover:border-rose-500/40'
@@ -143,12 +148,12 @@ export const MeetupCard: React.FC<MeetupCardProps> = ({
             {attending ? (
               <>
                 <Check className="w-3 h-3" />
-                <span>Going</span>
+                <span>Leave</span>
               </>
             ) : (
               <>
                 <UserPlus className="w-3 h-3" />
-                <span>RSVP / Join</span>
+                <span>{Date.parse(meetup.expires_at)<=Date.now() ? 'Ended' : 'RSVP / Join'}</span>
               </>
             )}
           </button>

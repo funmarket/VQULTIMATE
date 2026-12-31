@@ -13,6 +13,9 @@ export interface PlaceMeetup {
   host_avatar?: string;
   title: string;
   description: string;
+  lat: number | null;
+  lng: number | null;
+  expires_at: string;
   starts_at: string;
   scheduled_at: string;
   max_attendees: number;

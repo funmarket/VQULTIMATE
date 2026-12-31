@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = (p) => readFileSync(p, 'utf8');
 
 test('client calls only send arguments the server functions declare', () => {
-  const sql = read('supabase/migrations/20261224120000_server_side_identity.sql')+'\n'+read('supabase/migrations/20261231040000_place_integrity.sql');
+  const sql = read('supabase/migrations/20261224120000_server_side_identity.sql')+'\n'+read('supabase/migrations/20261231040000_place_integrity.sql')+'\n'+read('supabase/migrations/20261231182000_gathering_venue_rsvp_integrity.sql');
   const files = ['d05_places/validations', 'd05_places/presenceVerifier', 'd05_places/promotions', 'd10_activities/api', 'd18_challenges/api'];
   let calls = 0;
   for (const file of files) {

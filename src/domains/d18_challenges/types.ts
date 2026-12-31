@@ -27,8 +27,8 @@ export interface VibeFlashEvent {
   creator_handle: string;
   creator_name: string;
   creator_avatar?: string;
-  lat: number;
-  lng: number;
+  lat: number | null;
+  lng: number | null;
   starts_at: string;
   expires_at: string;
   vq_bounty: number;

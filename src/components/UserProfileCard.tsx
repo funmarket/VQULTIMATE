@@ -7,7 +7,7 @@ import { UserProfile } from '../domains/d02_profiles';
 import { followUser, unfollowUser, checkIsFollowing } from '../domains/d03_social_graph';
 import { sendConnectionPull, fetchPullPairState, type PullPairState } from '../domains/d17_matching';
 import { VqTransferForm } from '../domains/d20_vq_ledger';
-import { fetchMeetupsByUser } from '../domains/d10_activities';
+import { fetchMeetupsByUser, subscribeToMeetupUpdates } from '../domains/d10_activities';
 import { PlaceMeetup } from '../domains/d10_activities';
 import { MeetupCard } from './MeetupCard';
 import { askForAccount } from '../domains/d01_auth';
@@ -69,10 +69,11 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   }, [currentUser, profile.id, isSelf]);
 
   useEffect(() => {
-    if (profile.id) {
-      fetchMeetupsByUser(profile.id).then(setUserMeetups);
-    }
-  }, [profile.id]);
+    let active=true;
+    setUserMeetups([]);
+    if (profile.id) void fetchMeetupsByUser(profile.id).then(rows=>{if(active)setUserMeetups(rows);}).catch(()=>{});
+    return()=>{active=false;};
+  }, [profile.id,currentUser?.id]);
 
   const handleEcho = async () => {
     setFeedbackError(null);

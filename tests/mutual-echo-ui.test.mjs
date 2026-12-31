@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { JSDOM } from 'jsdom';
 
-register('./helpers/mock-loader.mjs', import.meta.url);
+register('./helpers/r04-loader.mjs', import.meta.url);
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/' });
 for (const key of ['window', 'document', 'navigator', 'Element', 'HTMLElement', 'HTMLInputElement', 'SVGElement', 'Node', 'MutationObserver', 'getComputedStyle', 'localStorage', 'Event']) {
