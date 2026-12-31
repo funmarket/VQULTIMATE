@@ -37,12 +37,13 @@ export async function fetchIncomingRequests(userId: string): Promise<HandshakeRe
 }
 
 /** How many requests wait for this person. Zero when it cannot be read: the list itself shows the error. */
-export async function countIncomingRequests(userId: string): Promise<number> {
+export async function countIncomingRequests(userId: string, strict = false): Promise<number> {
   const { count, error } = await supabase
     .from('handshakes')
     .select('id', { count: 'exact', head: true })
     .eq('guardian_id', userId)
     .eq('status', 'pending');
+  if (strict && (error || count === null)) throw new Error('Handshake count unavailable');
   if (error) console.warn('Unable to count Handshake requests:', error.message);
   return count ?? 0;
 }

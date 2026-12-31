@@ -200,8 +200,9 @@ export async function fetchIncomingDmRequests(userId: string): Promise<DmRequest
   });
 }
 
-export async function countIncomingDmRequests(_userId: string): Promise<number> {
+export async function countIncomingDmRequests(_userId: string, strict = false): Promise<number> {
   const { data, error } = await supabase.rpc('rpc_count_incoming_dm_requests');
+  if (strict && (error || typeof data !== 'number')) throw new Error('Message request count unavailable');
   if (error) {
     console.warn('Unable to count message requests:', error.message);
     return 0;
@@ -209,9 +210,16 @@ export async function countIncomingDmRequests(_userId: string): Promise<number> 
   return typeof data === 'number' ? data : 0;
 }
 
+const dmRequestChanges = new Set<() => void>();
+export function onDmRequestChanged(listener: () => void): () => void {
+  dmRequestChanges.add(listener);
+  return () => { dmRequestChanges.delete(listener); };
+}
+
 export async function respondToDmRequest(requestId: string, accept: boolean): Promise<{ success: boolean; error?: string }> {
   const { error } = await supabase.rpc('rpc_respond_dm_request', { p_request_id: requestId, p_accept: accept });
   if (error) return { success: false, error: error.message || 'Your answer could not be saved. Please try again.' };
+  for (const listener of dmRequestChanges) listener();
   return { success: true };
 }
 

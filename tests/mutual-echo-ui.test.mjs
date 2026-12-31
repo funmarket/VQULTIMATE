@@ -20,6 +20,7 @@ const { SecureChatModal } = await import('../src/components/vibe/SecureChatModal
 const { PulseDmModal } = await import('../src/components/PulseDmModal.tsx');
 const { UserProfileCard } = await import('../src/components/UserProfileCard.tsx');
 const { useBellCount } = await import('../src/components/useBellCount.ts');
+const { useNotificationInbox } = await import('../src/domains/d23_notifications/useNotificationInbox.ts');
 const { mockState, resetMockState } = await import('./helpers/supabase-mock.mjs');
 
 const user = {
@@ -150,7 +151,7 @@ test('bell count includes a pending request once', async () => {
   mockState.notifications = [{ id: 'n1', title: 'Message request', message: 'Someone sent you a message request.', type: 'dm_request', read: false, created_at: '2026-01-01T00:00:00.000Z' }];
   mockState.requests = [{ id: 'req1', requester_id: 'usr_other', recipient_id: 'usr_me', status: 'pending' }];
   function Bell() {
-    const count = useBellCount('usr_me', false);
+    const count = useBellCount(useNotificationInbox('usr_me', false));
     return React.createElement('span', null, String(count));
   }
   const view = mount(React.createElement(Bell));

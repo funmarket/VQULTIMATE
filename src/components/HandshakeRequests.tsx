@@ -1,16 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Handshake } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { acceptHandshake, declineHandshake, fetchIncomingRequests, type HandshakeRequest } from '../domains/d22_handshake';
 
 /** Requests waiting for the signed-in person. Shows nothing when there are none. */
-export function HandshakeRequests({ userId }: { userId: string }) {
+export function HandshakeRequests({ userId, onDecision, canAct = () => true }: { userId: string; onDecision?: () => void; canAct?: () => boolean }) {
   const { t } = useTranslation();
   const [requests, setRequests] = useState<HandshakeRequest[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const live = useRef(false);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
 
   useEffect(() => {
     let active = true;
@@ -23,16 +25,18 @@ export function HandshakeRequests({ userId }: { userId: string }) {
   }, [userId]);
 
   const answer = async (id: string, decide: typeof acceptHandshake) => {
+    if (!canAct()) return;
     setBusy(id);
     setFailed(null);
     try {
       const res = await decide(id, userId);
-      if (res.success) setRequests(list => list.filter(r => r.id !== id));
+      if (!live.current || !canAct()) return;
+      if (res.success) { setRequests(list => list.filter(r => r.id !== id)); onDecision?.(); }
       else setFailed(id);
     } catch {
-      setFailed(id);
+      if (live.current) setFailed(id);
     } finally {
-      setBusy(null);
+      if (live.current) setBusy(null);
     }
   };
 

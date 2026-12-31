@@ -1,93 +1,37 @@
 import { supabase } from '@/lib/supabase';
-import { AppNotification } from './types';
+import type { AppNotification, NotificationSnapshot } from './types';
 
-const LOCAL_NOTIFS_KEY = 'vq_notifications_local';
-
-export async function fetchNotifications(): Promise<AppNotification[]> {
-  let remoteNotifs: AppNotification[] = [];
-  try {
-    // Visitors have no notifications, and asking would only be refused.
-    const { data: auth } = await supabase.auth.getSession();
-    const { data, error } = !auth.session ? { data: null, error: null } : await supabase
-      .from('notifications')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(50);
-
-    if (!error && data) {
-      remoteNotifs = (data as any[]).map((row) => ({
-        id: String(row.id),
-        title: row.title || 'Notification',
-        message: row.message || row.content || '',
-        type: row.type || 'system',
-        created_at: row.created_at || new Date().toISOString(),
-        read: Boolean(row.read),
-        action_label: row.action_label || undefined,
-        action_url: row.action_url || undefined
-      }));
-    }
-  } catch (err) {
-    console.warn('Error fetching notifications from Supabase:', err);
-  }
-
-  let localNotifs: AppNotification[] = [];
-  try {
-    const raw = typeof window !== 'undefined' ? localStorage.getItem(LOCAL_NOTIFS_KEY) : null;
-    if (raw) {
-      localNotifs = JSON.parse(raw);
-    }
-  } catch {}
-
-  const map = new Map<string, AppNotification>();
-  [...remoteNotifs, ...localNotifs].forEach(n => {
-    if (!map.has(n.id)) {
-      map.set(n.id, n);
-    }
-  });
-
-  const merged = Array.from(map.values());
-  merged.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  return merged;
+function toNotification(row: Record<string, unknown>): AppNotification {
+  return {
+    id: String(row.id), title: String(row.title || 'Notification'),
+    message: String(row.message || ''), type: (row.type || 'system') as AppNotification['type'],
+    created_at: String(row.created_at), read: row.read === true,
+    action_label: typeof row.action_label === 'string' ? row.action_label : undefined,
+    action_url: typeof row.action_url === 'string' ? row.action_url : undefined
+  };
 }
 
-export async function markNotificationRead(id: string): Promise<boolean> {
-  try {
-    const raw = typeof window !== 'undefined' ? localStorage.getItem(LOCAL_NOTIFS_KEY) : null;
-    if (raw) {
-      const list: AppNotification[] = JSON.parse(raw);
-      const updated = list.map(n => n.id === id ? { ...n, read: true } : n);
-      localStorage.setItem(LOCAL_NOTIFS_KEY, JSON.stringify(updated));
-    }
-  } catch {}
-
-  try {
-    const { error } = await supabase
-      .from('notifications')
-      .update({ read: true })
-      .eq('id', id);
-    return !error;
-  } catch {
-    return false;
+/** A single owner-scoped read provides an exact count independently of the page. */
+export async function fetchNotificationSnapshot(actor: string): Promise<NotificationSnapshot> {
+  const { data, error } = await supabase.rpc('rpc_notification_inbox', { p_actor: actor });
+  if (error || !data || !Array.isArray(data.items) || !Array.isArray(data.owner_ids) ||
+      !Number.isSafeInteger(data.unread_count) || data.unread_count < 0) {
+    throw new Error('Notifications unavailable');
   }
+  return { items: data.items.map(toNotification), ownerIds: data.owner_ids, unreadCount: data.unread_count };
 }
 
-export async function markAllNotificationsRead(): Promise<boolean> {
-  try {
-    const raw = typeof window !== 'undefined' ? localStorage.getItem(LOCAL_NOTIFS_KEY) : null;
-    if (raw) {
-      const list: AppNotification[] = JSON.parse(raw);
-      const updated = list.map(n => ({ ...n, read: true }));
-      localStorage.setItem(LOCAL_NOTIFS_KEY, JSON.stringify(updated));
-    }
-  } catch {}
+export async function fetchNotifications(actor: string): Promise<AppNotification[]> {
+  return (await fetchNotificationSnapshot(actor)).items;
+}
 
-  try {
-    const { error } = await supabase
-      .from('notifications')
-      .update({ read: true })
-      .eq('read', false);
-    return !error;
-  } catch {
-    return false;
-  }
+/** Null is a refused or unknown row; a transport failure is not success. */
+export async function saveNotificationRead(actor: string, id: string): Promise<AppNotification | null> {
+  const { data, error } = await supabase.rpc('rpc_notification_mark_read', { p_actor: actor, p_id: id });
+  if (error) throw new Error('Could not mark notification read');
+  return data && data.id === id && data.read === true ? toNotification(data) : null;
+}
+
+export async function markNotificationRead(id: string, actor: string): Promise<boolean> {
+  return (await saveNotificationRead(actor,id)) !== null;
 }

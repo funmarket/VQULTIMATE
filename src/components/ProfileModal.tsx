@@ -9,7 +9,6 @@ import { useProfileSettings } from '../features/profile/hooks/useProfileSettings
 import { useLocalDeviceAiSettings } from '../features/profile/hooks/useLocalDeviceAiSettings';
 import { AppLocale } from '../features/profile/types/profileTypes';
 import { fetchVqAccount } from '../domains/d20_vq_ledger';
-import { fetchNotifications } from '../domains/d23_notifications';
 const cn = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
 interface ProfileModalProps {
@@ -20,6 +19,7 @@ interface ProfileModalProps {
   onToggleTheme: () => void;
   onOpenAdmin: () => void;
   onOpenNotifications: () => void;
+  unreadNotificationsCount?: number | null;
   onOpenMessages: () => void;
   onOpenPurse: () => void;
   onNavigateHome: () => void;
@@ -29,7 +29,7 @@ interface ProfileModalProps {
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   user, onClose, onUserSwitch, themeMode, onToggleTheme,
-  onOpenAdmin, onOpenNotifications, onOpenMessages, onOpenPurse, onNavigateHome, initialPanel = null
+  onOpenAdmin, onOpenNotifications, unreadNotificationsCount = null, onOpenMessages, onOpenPurse, onNavigateHome, initialPanel = null
 }) => {
   const profile = user ? {
     photoUrl: user.avatar_url, displayName: user.full_name, handle: user.username,
@@ -50,20 +50,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [safetyOpen, setSafetyOpen] = React.useState(false);
   const [authPanel, setAuthPanel] = React.useState<'login' | 'register' | 'edit' | null>(initialPanel);
   const [verificationNotice, setVerificationNotice] = React.useState<{ email: string; avatarUploadNote?: string } | null>(null);
-  const [unreadNotificationsCount, setUnreadNotificationsCount] = React.useState(0);
   const [logoutError, setLogoutError] = React.useState<string | null>(null);
   const [oauthLoading, setOauthLoading] = React.useState(false);
   const [oauthError, setOauthError] = React.useState<string | null>(null);
   const { locale, changeLocale, t } = useProfileSettings();
   const [isLocaleDropdownOpen, setIsLocaleDropdownOpen] = React.useState(false);
   const { settings, aiStatus, isTesting, testResult, updateSettings, testEndpointConnection } = useLocalDeviceAiSettings();
-  React.useEffect(() => {
-    let active = true;
-    void fetchNotifications().then(items => {
-      if (active) setUnreadNotificationsCount(items.filter(n => !n.read).length);
-    });
-    return () => { active = false; };
-  }, [user?.id]);
 
   const triggerHaptic = (type: 'light' | 'medium' | 'heavy') => {
     try {
@@ -332,13 +324,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 {/* Secondary text EXACTLY 14px */}
                 <span className="text-[14px] font-medium uppercase tracking-wider text-[#050505] dark:text-zinc-300">{t('profile.notifications')}</span>
               </div>
-              {unreadNotificationsCount > 0 ? (
+              {unreadNotificationsCount !== null && unreadNotificationsCount > 0 ? (
                 <span className="bg-red-600 text-white text-xs font-black px-2 py-0.5 rounded-full font-mono animate-pulse">
                   {unreadNotificationsCount} NEW
                 </span>
               ) : (
                 <span className="bg-[#EFEFEF] dark:bg-zinc-850 text-[#65676B] dark:text-zinc-400 text-xs font-mono px-2 py-0.5 rounded-full">
-                  0
+                  {unreadNotificationsCount === null ? '—' : 0}
                 </span>
               )}
             </button>

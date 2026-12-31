@@ -13,6 +13,7 @@ import { AccountPrompt } from './components/AccountPrompt';
 import { AccountGate } from './components/safety/AccountGate';
 import { onHiddenPeopleChanged } from './domains/d21_safety';
 import { useBellCount } from './components/useBellCount';
+import { useNotificationInbox } from './domains/d23_notifications';
 
 // Only Home ships in the first load; other tabs and dialogs are fetched when first opened.
 const ExploreTab = lazy(() => import('./components/ExploreTab').then(m => ({ default: m.ExploreTab })));
@@ -47,7 +48,9 @@ export default function App() {
 
   useEffect(() => subscribeAuthProfile(setUser), []);
   useEffect(() => onAccountNeeded(() => setIsAccountPromptOpen(true)), []);
-  const unreadCount = useBellCount(user?.id, isNotificationsOpen);
+  const notificationInbox = useNotificationInbox(user?.id, isNotificationsOpen);
+  const unreadCount = useBellCount(notificationInbox);
+  useEffect(() => { if (!isMessagesOpen) void notificationInbox.refresh(); }, [isMessagesOpen, notificationInbox.refresh]);
 
   const showToast = (msg: string) => {
     setAppToast(msg);
@@ -137,7 +140,8 @@ export default function App() {
       <Suspense fallback={null}>
         {isNotificationsOpen && (
           <NotificationModal
-            userId={user?.id}
+            key={notificationInbox.sessionKey}
+            inbox={notificationInbox}
             onClose={() => setIsNotificationsOpen(false)}
             onOpenRequests={() => {
               setIsNotificationsOpen(false);
@@ -214,6 +218,7 @@ export default function App() {
               onToggleTheme={toggleTheme}
               onOpenAdmin={() => setIsAdminOpen(true)}
               onOpenNotifications={() => setIsNotificationsOpen(true)}
+              unreadNotificationsCount={unreadCount}
               onOpenMessages={() => { setMessageRecipient(null); setIsMessagesOpen(true); }}
               onOpenPurse={() => setActiveTab('purse')}
               onNavigateHome={() => setActiveTab('home')}

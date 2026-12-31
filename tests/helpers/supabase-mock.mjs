@@ -1,5 +1,10 @@
 export const mockState = {
   me: 'usr_me',
+  authListeners: new Set(),
+  notificationError: false,
+  notificationDelay: null,
+  notificationWriteDelay: null,
+  notificationOwnerIds: null,
   other: 'usr_other',
   pairState: 'open',
   requestId: undefined,
@@ -20,6 +25,11 @@ export const mockState = {
 
 export function resetMockState() {
   mockState.me = 'usr_me';
+  mockState.authListeners.clear();
+  mockState.notificationError=false;
+  mockState.notificationDelay=null;
+  mockState.notificationWriteDelay=null;
+  mockState.notificationOwnerIds=null;
   mockState.other = 'usr_other';
   mockState.pairState = 'open';
   mockState.requestId = undefined;
@@ -104,6 +114,25 @@ export const supabase = {
     remove: async paths => { for (const path of paths) mockState.files.delete(path); return {error:null}; }
   }) },
   rpc: async (name, args = {}) => {
+    if (name === 'rpc_notification_inbox') {
+      if (!mockState.me || args.p_actor !== mockState.me || mockState.notificationError) return {data:null,error:{message:'unavailable'}};
+      const ids=mockState.notificationOwnerIds || [mockState.me];
+      const rows=mockState.notifications.filter(n=>!n.user_id || ids.includes(n.user_id));
+      const result={ owner_ids:ids, items:rows.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)||b.id.localeCompare(a.id)).slice(0,50), unread_count:rows.filter(n=>!n.read&&n.type!=='dm_request').length };
+      const delay=mockState.notificationDelay;
+      if(delay) await delay;
+      return {data:result,error:null};
+    }
+    if (name === 'rpc_notification_mark_read') {
+      if (!mockState.me || args.p_actor !== mockState.me) return {data:null,error:{message:'wrong actor'}};
+      const ids=mockState.notificationOwnerIds || [mockState.me];
+      const row=mockState.notifications.find(n=>n.id===args.p_id&&(!n.user_id||ids.includes(n.user_id)));
+      if(!row)return {data:null,error:null};
+      row.read=true;
+      const saved={...row};
+      if(mockState.notificationWriteDelay) await mockState.notificationWriteDelay;
+      return {data:saved,error:null};
+    }
     if (name === 'rpc_dm_attachment_path') return { data: 'mock/' + args.p_other + '/' + args.p_message_id, error:null };
     if (name === 'rpc_dm_inbox' || name === 'rpc_dm_thread_page') {
       const rows = mockState.messages.filter(row => row.sender_id === mockState.me || row.recipient_id === mockState.me)
@@ -146,5 +175,17 @@ export const supabase = {
   },
   channel() { return { callbacks: [], on(_event,_filter,callback) { this.callbacks.push(callback); return this; }, subscribe() { for (const callback of this.callbacks) mockState.dmListeners.add(callback); return this; } }; },
   removeChannel: async channel => { for (const callback of channel.callbacks || []) mockState.dmListeners.delete(callback); return "ok"; },
-  auth: { getSession: async () => ({ data: { session: { user: { id: mockState.me } } } }) }
+  auth: {
+    getSession: async () => ({data:{session: mockState.me ? {user:{id:mockState.me}} : null}}),
+    onAuthStateChange: cb => {
+      mockState.authListeners.add(cb);
+      cb('INITIAL_SESSION',mockState.me ? {user:{id:mockState.me}} : null);
+      return {data:{subscription:{unsubscribe(){mockState.authListeners.delete(cb)}}}};
+    }
+  }
 };
+
+export function switchMockActor(actor) {
+  mockState.me=actor;
+  for(const cb of mockState.authListeners) cb(actor?'SIGNED_IN':'SIGNED_OUT',actor?{user:{id:actor}}:null);
+}
