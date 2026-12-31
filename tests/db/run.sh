@@ -72,7 +72,11 @@ run -At -f tests/db/place_freshness_validations.sql
 bash tests/db/r04_concurrency.sh
 run -f tests/db/r05_legacy_fixture.sql
 bash tests/db/r05_collision.sh
+r05_old_options=${PGOPTIONS:-}
+export PGOPTIONS="$r05_old_options -c vq.r05_keep_pull_id=r05_old_pending -c vq.r05_cancel_pull_id=r05_collision"
 run -f supabase/migrations/20261231160000_reciprocal_pull_integrity.sql
+export PGOPTIONS="$r05_old_options"
+run -At -f tests/db/r05_collision_readback.sql
 run -At -f tests/db/r05_legacy_readback.sql
 run -At -f tests/db/r05_integrity.sql
 bash tests/db/r05_concurrency.sh

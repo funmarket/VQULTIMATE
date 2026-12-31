@@ -8,8 +8,14 @@ run -f supabase/baseline/schema.sql
 run -c 'grant select(object_path) on public.trail_media to authenticated,anon'
 while IFS= read -r migration;do
  [[ "$migration" == *20261224200000_vibe_karma.sql ]] && continue
- [[ "$migration" == *20261231160000_reciprocal_pull_integrity.sql ]] && run -f tests/db/r05_legacy_fixture.sql
- run -f "$migration"
+ if [[ "$migration" == *20261231160000_reciprocal_pull_integrity.sql ]]; then
+   run -f tests/db/r05_legacy_fixture.sql
+   bash tests/db/r05_collision.sh
+   PGOPTIONS="${PGOPTIONS:-} -c vq.r05_keep_pull_id=r05_old_pending -c vq.r05_cancel_pull_id=r05_collision" run -f "$migration"
+   run -At -f tests/db/r05_collision_readback.sql
+ else
+   run -f "$migration"
+ fi
 done < <(sed -n 's/^run -f \(supabase\/migrations\/[^ ]*\)$/\1/p' tests/db/run.sh)
 run -c "do \$\$ begin assert to_regclass('public.karma_claims') is null;assert not exists(select 1 from information_schema.columns where table_schema='public' and table_name='place_promotions' and column_name='kind');assert to_regprocedure('public.vq_place_karma(text[])') is null;end \$\$;"
 run -At -f tests/db/r04_integrity.sql
