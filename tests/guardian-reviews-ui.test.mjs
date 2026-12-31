@@ -85,3 +85,13 @@ test('Guardian reviews say when this person already reviewed', async () => {
   assert.equal(view.host.querySelector('form'), null);
   view.unmount();
 });
+
+test('a successful empty remote Handshake read cannot resurrect global cached acceptance', async () => {
+  resetMockState();
+  localStorage.setItem('vq_handshakes_store',JSON.stringify([{id:'obsolete',user_id:user.id,guardian_id:guardian.id,status:'active'}]));
+  try {
+    const {getHandshakeStatus}=await import('../src/domains/d22_handshake/api.ts');
+    const result=await getHandshakeStatus(user.id,guardian.id);
+    assert.equal(result.status,'none');
+  } finally { localStorage.removeItem('vq_handshakes_store'); }
+});

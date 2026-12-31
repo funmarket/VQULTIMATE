@@ -63,4 +63,5 @@ run -At -f tests/db/vq_transfer_intents.sql
 bash tests/db/vq_transfer_concurrency.sh
 run -f supabase/migrations/20261231014000_notification_scope.sql
 run -At -f tests/db/notification_scope.sql
+run -At -f tests/db/r03_handshake_integrity.sql
 bash tests/db/release_gate.sh
