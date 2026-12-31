@@ -29,4 +29,4 @@ jobs:
           ln -s "$RUNNER_TEMP/r06-browser/node_modules/playwright" node_modules/playwright
           node "$RUNNER_TEMP/r06-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Real gathering and venue browser flow
-        run: R05_RELEASED_PROFILE=1 bash tests/runtime/r07-isolated.sh tests/runtime/r06-acceptance.mjs
+        run: R04_RELEASED_PROFILE=1 bash tests/runtime/r07-isolated.sh tests/runtime/r06-acceptance.mjs

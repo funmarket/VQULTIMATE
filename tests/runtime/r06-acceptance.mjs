@@ -40,7 +40,7 @@ try {
  await page.evaluate(async({email,password})=>{const {signInWithEmail}=await import('/src/domains/d01_auth/api.ts');await signInWithEmail(email,password)},{email:B.email,password});
  await page.getByRole('button',{name:'Explore',exact:true}).click();
  await page.getByText('VIBE FLASH BOARD',{exact:false}).first().waitFor();
- const data=await page.evaluate(async()=>{const {fetchActiveVibeFlashes}=await import('/src/domains/d18_challenges/index.ts');return fetchActiveVibeFlashes()});
+ const data=await page.evaluate(async()=>{const {fetchActiveVibeFlashes}=await import('/src/domains/d18_challenges/index.ts');return (await fetchActiveVibeFlashes()).items});
  const row=data.find(x=>x.id==='meetup_'+meet);
  assert.equal(row.lat,34.74);assert.equal(row.lng,10.76);assert.equal(row.place_id,venue);assert.equal(row.vq_bounty,0);
  assert.equal(data.find(x=>x.id==='meetup_'+missing).lat,null);
@@ -80,8 +80,12 @@ try {
  await dialog.getByPlaceholder('e.g. Secret Rooftop Loft').fill('Sfax public venue');
  await dialog.getByRole('button',{name:'Use current location as public venue point'}).click();
  await dialog.getByText('Public venue location selected.',{exact:true}).waitFor();
+ await dialog.getByRole('combobox',{name:'Choose nearby Place'}).selectOption(venue);
+ await dialog.getByRole('button',{name:'Use current location as public venue point'}).click();
+ await dialog.getByText('Public venue location selected.',{exact:true}).waitFor();
+ await dialog.getByPlaceholder('e.g. Secret Rooftop Loft').fill('Sfax public venue');
  await dialog.getByRole('button',{name:/Publish Vibe Flash Now/}).click();
- await eventually(async()=>sql("select lat||':'||lng from public.vibe_flash_events where title='R06 explicit public point'")==='34.74:10.76','real captured venue persisted');
+ await eventually(async()=>sql("select lat||':'||lng from public.vibe_flash_events where title='R06 explicit public point' and place_id is null")==='34.74:10.76','real captured venue persisted');
  // Delayed saved response from B must not change A after account switch.
  await page.getByRole('heading',{name:'R06 real Flash',exact:true}).first().click();
  dialog=page.getByRole('dialog').last();
@@ -100,6 +104,13 @@ try {
  await page.getByRole('heading',{name:'R06 real Flash',exact:true}).first().click();
  dialog=page.getByRole('dialog').last();await dialog.getByRole('button',{name:/^Leave/}).waitFor();
  assert.equal(sql("select cardinality(going_ids) from public.vibe_flash_events where id='"+flash+"'"),'1');
+ await dialog.getByRole('button',{name:'Close',exact:true}).click();
+ // A genuine failed Meetup query does not suppress the separately loaded Flash.
+ await context.route('**/rest/v1/place_meetups?**',route=>route.abort('failed'));
+ await page.reload();
+ await page.getByRole('button',{name:'Explore',exact:true}).click();
+ await page.getByRole('heading',{name:'R06 real Flash',exact:true}).first().waitFor();
+ await page.getByText('Meetups unavailable.',{exact:false}).first().waitFor();
  assert.equal((await guest.rpc('rpc_set_meetup_rsvp',{p_meetup_id:meet,p_actor:B.id,p_attending:true})).error!==null,true);
  console.log('R06 REAL BROWSER PASSED: non-Tunis location, simulated GPS, missing venue, Meetup RSVP retry and reload, independent Flash intent and real public point creation and delayed response across account switch.');
 } finally {await browser?.close();}

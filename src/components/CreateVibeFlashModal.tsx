@@ -83,7 +83,8 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
     setLocating(true); setErrorMsg(null);
     const gps = await getDeviceLocation();
     if (!gps.coords) { setErrorMsg(gps.error || 'Location unavailable.'); setLocating(false); return; }
-    setPoint(gps.coords);
+    if(placeId){setVenueName('');setAddress('');}
+    setPlaceId('');setPoint(gps.coords);
     setPlaces(await fetchNearbyPlaces(gps.coords));
     setLocating(false);
   };
@@ -234,7 +235,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
               <input
                 type="text"
                 value={venueName}
-                onChange={e => { setVenueName(e.target.value); setPlaceId(''); setPoint(null); }}
+                onChange={e => { setVenueName(e.target.value); if(placeId){setPlaceId(''); setPoint(null);} }}
                 placeholder="e.g. Secret Rooftop Loft"
                 className="w-full px-3.5 py-2.5 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-fuchsia-500 text-xs font-semibold"
               />
@@ -244,7 +245,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
               <input
                 type="text"
                 value={address}
-                onChange={e => { setAddress(e.target.value); setPlaceId(''); setPoint(null); }}
+                onChange={e => { setAddress(e.target.value); if(placeId){setPlaceId(''); setPoint(null);} }}
                 placeholder="e.g. Medina District"
                 className="w-full px-3.5 py-2.5 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-fuchsia-500 text-xs font-semibold"
               />

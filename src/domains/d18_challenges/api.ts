@@ -87,11 +87,16 @@ export async function fetchRawVibeFlashes(): Promise<VibeFlashEvent[]> {
  */
 export async function fetchActiveVibeFlashes(
   _coords?: { lat: number; lng: number }
-): Promise<VibeFlashEvent[]> {
-  const [flashes, meetups] = await Promise.all([
+): Promise<{ items: VibeFlashEvent[]; unavailableSources: VibeFlashEvent['source'][] }> {
+  const [flashRead, meetupRead] = await Promise.allSettled([
     fetchRawVibeFlashes(),
     fetchAllMeetups(),
   ]);
+  const flashes = flashRead.status === 'fulfilled' ? flashRead.value : [];
+  const meetups = meetupRead.status === 'fulfilled' ? meetupRead.value : [];
+  const unavailableSources: VibeFlashEvent['source'][] = [];
+  if(flashRead.status==='rejected')unavailableSources.push('flash');
+  if(meetupRead.status==='rejected')unavailableSources.push('meetup');
 
   const nowMs = Date.now();
   const sixtyMinsFromNowMs = nowMs + 60 * 60 * 1000;
@@ -103,9 +108,9 @@ export async function fetchActiveVibeFlashes(
     })
     .map(projectMeetupToFlash);
 
-  return [...flashes, ...urgentMeetups].sort(
+  return { items: [...flashes, ...urgentMeetups].sort(
     (a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime()
-  );
+  ), unavailableSources };
 }
 
 export async function createVibeFlash(

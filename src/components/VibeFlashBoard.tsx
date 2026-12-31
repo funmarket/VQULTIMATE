@@ -43,9 +43,13 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
   const loadFlashes = useCallback(async () => {
     const run = ++request.current;
     try {
-      const items = await fetchActiveVibeFlashes();
+      const {items,unavailableSources}=await fetchActiveVibeFlashes();
       if (run !== request.current || currentOwner.current !== owner) return;
-      setFlashes(items); setLoadedOwner(owner); setError(null); setLoading(false);
+      setFlashes(previous=>[...items,...previous.filter(item=>unavailableSources.includes(item.source))]
+        .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)));
+      if(unavailableSources.length<2)setLoadedOwner(owner);
+      setError(unavailableSources.length ? unavailableSources.map(source=>source==='meetup'?'Meetups unavailable':'Flash events unavailable').join('. ')+'.' : null);
+      setLoading(false);
     } catch {
       if (run === request.current && currentOwner.current === owner) { setError('Gatherings unavailable.'); setLoading(false); }
     }
@@ -100,7 +104,7 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
                 ⚡ VIBE FLASH BOARD
               </h3>
               <span className="px-2 py-0.5 rounded-full bg-[#E7F3FF] dark:bg-fuchsia-500/20 text-[#075CE5] dark:text-fuchsia-300 border border-[#0866FF]/20 dark:border-fuchsia-500/40 text-xs font-black uppercase tracking-wider">
-                {loadedOwner !== owner ? (error ? 'Unavailable' : 'Loading') : error ? `${visible.length} Last saved` : `${visible.length} Active`}
+                {loadedOwner !== owner ? (error ? 'Unavailable' : 'Loading') : error ? `${visible.length} shown` : `${visible.length} Active`}
               </span>
             </div>
             <p className="text-xs text-[#65676B] dark:text-neutral-400">
