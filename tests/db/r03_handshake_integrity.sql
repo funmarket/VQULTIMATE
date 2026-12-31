@@ -2,9 +2,10 @@
 begin;
 insert into auth.users(id,raw_user_meta_data) values
  ('aaaaaaaa-0000-4000-8000-000000000071','{"handle":"r03a","display_name":"R03 A"}'),
- ('aaaaaaaa-0000-4000-8000-000000000072','{"handle":"r03b","display_name":"R03 B"}');
+ ('aaaaaaaa-0000-4000-8000-000000000072','{"handle":"r03b","display_name":"R03 B"}'),
+ ('aaaaaaaa-0000-4000-8000-000000000073','{"handle":"r03c","display_name":"R03 C"}');
 insert into public.account_safety(auth_user_id,adult_confirmed_at)
-values ('aaaaaaaa-0000-4000-8000-000000000071',now()),('aaaaaaaa-0000-4000-8000-000000000072',now())
+values ('aaaaaaaa-0000-4000-8000-000000000071',now()),('aaaaaaaa-0000-4000-8000-000000000072',now()),('aaaaaaaa-0000-4000-8000-000000000073',now())
 on conflict(auth_user_id) do update set adult_confirmed_at=excluded.adult_confirmed_at;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','aaaaaaaa-0000-4000-8000-000000000071',true);
@@ -56,5 +57,19 @@ do $$ declare r jsonb;begin
 end $$;
 reset role;
 do $$ begin assert (select expires_at from public.handshakes where id='r03_old')='2000-01-02'::timestamptz,'historical deadline rewritten';end $$;
+-- Legacy uppercase UUID spellings are still the same reviewer and subject.
+select set_config('request.jwt.claim.sub','',true);
+insert into public.guardian_reviews(id,user_id,guardian_id,user_name,rating,comment) values
+ ('r03_legacy_review','usr_AAAAAAAA-0000-4000-8000-000000000073','usr_AAAAAAAA-0000-4000-8000-000000000072','Historical C',5,'legacy');
+insert into public.handshakes(id,user_id,guardian_id,action_type,status) values
+ ('r03_c_handshake','usr_aaaaaaaa-0000-4000-8000-000000000073','r03legacyb','handshake','active');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','aaaaaaaa-0000-4000-8000-000000000073',true);
+do $$ begin
+ assert public.rpc_guardian_reviewed(auth.uid(),'usr_aaaaaaaa-0000-4000-8000-000000000073','r03legacyb'),'canonical historical review not detected';
+ begin perform public.rpc_guardian_review_submit(auth.uid(),'usr_aaaaaaaa-0000-4000-8000-000000000073','r03legacyb','r03_upper_duplicate',5,'duplicate');
+ raise exception 'canonical duplicate allowed';
+ exception when insufficient_privilege or unique_violation then null;end;
+end $$;
 rollback;
 select 'R03 SERVER TIMESTAMPS PASSED';

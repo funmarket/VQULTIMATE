@@ -47,6 +47,10 @@ try{
  const one=await open(A),two=await open(B);const p=one.page,q=two.page;
  await p.evaluate(()=>localStorage.setItem('vq_handshakes_store',JSON.stringify([{id:'fake',user_id:'wrong',guardian_id:'r03legacy',status:'active'}])));
  await guardian(p,'R03 Legacy Bob');
+ // Commit the request on the real server, then intentionally lose the acknowledgement.
+ await one.context.route('**/rest/v1/rpc/rpc_handshake_request',async route=>{
+   const response=await route.fetch();assert.ok(response.ok());await route.abort('failed');
+ },{times:1});
  await p.getByRole('button',{name:'HANDSHAKE',exact:true}).click();
  await p.getByRole('button',{name:'PENDING',exact:true}).waitFor();
  assert.equal(sql("select count(*) from public.handshakes where user_id='"+A.profile+"' and guardian_id='r03legacy' and status='pending'"),'1');
@@ -59,7 +63,8 @@ try{
  await p.getByRole('button',{name:'HANDSHAKEN',exact:true}).waitFor();
  await p.getByPlaceholder('Share your verified encounter experience (max 111 chars)...').fill('R03 synthetic mutual review');
  await p.getByRole('button',{name:'Post Review',exact:true}).click();
- await p.getByText('R03 synthetic mutual review',{exact:false}).waitFor();
+ await p.getByText('You already shared a review for this Guardian.',{exact:true}).waitFor({timeout:20000});
+ await p.locator('p').filter({hasText:'R03 synthetic mutual review'}).waitFor({timeout:20000});
  assert.equal(sql("select count(*) from public.guardian_reviews where handshake_id='"+request+"' and user_id='"+A.profile+"'"),'1');
  let fail=true;
  await one.context.route('**/rest/v1/rpc/rpc_handshake_pair',r=>fail?r.abort('failed'):r.continue());
@@ -85,7 +90,20 @@ try{
  await p.getByRole('button',{name:'HANDSHAKE',exact:true}).waitFor();
  assert.equal(await p.getByRole('button',{name:'HANDSHAKEN',exact:true}).count(),0);
  assert.equal(await p.getByRole('button',{name:'Post Review',exact:true}).count(),0);
- console.log('R03 REAL BROWSER PASSED: immediate mutual acceptance, linked recipient, persisted review, stale display, reconnect, logout/account switch with delayed response');
+ // A committed C request whose response arrives after switching back to A must not change A's accepted state.
+ let releaseWrite,writeArrived;const holdWrite=new Promise(r=>releaseWrite=r),written=new Promise(r=>writeArrived=r);
+ await one.context.route('**/rest/v1/rpc/rpc_handshake_request',async route=>{
+   const response=await route.fetch();assert.ok(response.ok());writeArrived();await holdWrite;await route.fulfill({response}).catch(()=>{});
+ },{times:1});
+ await p.getByRole('button',{name:'HANDSHAKE',exact:true}).click();
+ await Promise.race([written,delay(20000).then(()=>{throw Error('C request did not commit')})]);
+ assert.equal(sql("select count(*) from public.handshakes where user_id='"+C.profile+"' and guardian_id='r03legacy' and status='pending'"),'1');
+ await p.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.ts');await supabase.auth.signOut({scope:'local'});});
+ await signIn(p,A);releaseWrite();
+ if(!(await p.getByText('GUARDIAN PROFILE',{exact:true}).count()))await guardian(p,'R03 Legacy Bob');
+ await p.getByRole('button',{name:'HANDSHAKEN',exact:true}).waitFor();
+ assert.equal(await p.getByRole('button',{name:'PENDING',exact:true}).count(),0);
+ console.log('R03 REAL BROWSER PASSED: immediate mutual acceptance, linked recipient, persisted review, lost request response, stale display, reconnect, logout/account switch with delayed read and write');
 }catch(error){
  for(const context of browser?.contexts()??[])for(const page of context.pages())console.error('Isolated browser visible state',(await page.locator('body').innerText().catch(()=>'' )).slice(0,2400));
  throw error;

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Award, Send, Sparkles, Star } from 'lucide-react';
 import type { VibeGuardian } from '../../domains/d06_trails';
@@ -24,7 +24,7 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, eligib
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [alreadyReviewed, setAlreadyReviewed] = useState<boolean|null>(null);
   const live=useRef(false);
-  useEffect(()=>{live.current=true;return()=>{live.current=false;};},[]);
+  useLayoutEffect(()=>{live.current=true;return()=>{live.current=false;};},[]);
 
   // Load Handshake-gated reviews
   useEffect(() => {

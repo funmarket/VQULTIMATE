@@ -169,10 +169,11 @@ begin
 
   if exists (
     select 1 from public.guardian_reviews r
-    where r.user_id = any(public.vq_my_ids())
+    where (r.user_id = any(public.vq_my_ids()) or safety.r03_principal(r.user_id)=auth.uid()::text)
       and (
         r.handshake_id = v_handshake
         or r.guardian_id = any(public.vq_ids_of(new.guardian_id))
+        or safety.r03_principal(r.guardian_id)=safety.r03_principal(new.guardian_id)
       )
   ) then
     raise exception 'You already reviewed this Guardian.' using errcode = '42501';
@@ -201,8 +202,8 @@ language plpgsql stable security definer set search_path='' as $$
 begin
  if auth.uid() is null or p_actor is distinct from auth.uid() or not coalesce(p_profile=any(public.vq_my_ids()),false)
  then raise exception 'Account changed' using errcode='42501';end if;
- return exists(select 1 from public.guardian_reviews r where r.user_id=any(public.vq_my_ids())
- and r.guardian_id=any(public.vq_ids_of(p_guardian)));
+ return exists(select 1 from public.guardian_reviews r where (r.user_id=any(public.vq_my_ids()) or safety.r03_principal(r.user_id)=auth.uid()::text)
+ and (r.guardian_id=any(public.vq_ids_of(p_guardian)) or safety.r03_principal(r.guardian_id)=safety.r03_principal(p_guardian)));
 end $$;
 create function public.rpc_guardian_review_submit(p_actor uuid,p_profile text,p_guardian text,p_id text,p_rating integer,p_comment text) returns jsonb
 language plpgsql security invoker set search_path='' as $$
