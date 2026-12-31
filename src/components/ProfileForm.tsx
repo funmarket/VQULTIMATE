@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AGE_GATE } from '../lib/features';
 import { useTranslation } from 'react-i18next';
-import { UserProfile, registerProfile as registerExistingProfile, updateExistingProfile, isHandleAvailable } from '../domains/d01_auth';
+import { UserProfile, registerProfile as registerExistingProfile, updateExistingProfile, isHandleAvailable, beginProfileSession, toAuthId } from '../domains/d01_auth';
 const cn = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 import { AlertTriangle, Check, User, Globe, Hash, ShieldCheck } from 'lucide-react';
 
@@ -33,6 +33,12 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
     oracleMode: Boolean(originalProfile.cozyDiaryMode),
   } : null;
   const savedProfile = useRef<UserProfile | null>(null);
+  const editorAttempt = useRef(0);
+  const editorAlive = useRef(false);
+  const completion = useRef<(() => void) | null>(null);
+  useEffect(() => { editorAlive.current = true; return () => {
+    editorAlive.current = false; editorAttempt.current++; completion.current?.(); completion.current = null;
+  }; }, [originalProfile?.id]);
   const updateProfile = async (updates: {
     displayName?: string; photoUrl?: string; avatarFile?: File;
     bio?: string; location?: string; tags?: string[];
@@ -191,7 +197,9 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
     }
 
     setSubmitting(true);
-    
+    const attempt = ++editorAttempt.current;
+    const stillEditing = () => editorAlive.current && attempt === editorAttempt.current;
+    let sessionGuard: Awaited<ReturnType<typeof beginProfileSession>> | undefined;
     const payload = {
       avatarFile: avatarFile || undefined,
       photoUrl,
@@ -211,29 +219,46 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile: originalProfi
 
     try {
       if (isEditing) {
+        const actor = await toAuthId(originalProfile!.id);
+        if (!actor || !stillEditing()) return;
+        sessionGuard = await beginProfileSession(actor);
+        if (!stillEditing()) return;
         await updateProfile({
           displayName, photoUrl, avatarFile: avatarFile || undefined, bio, location, tags, contactMethod,
           xHandle, telegramHandle, oracleMode, languages: payload.languages,
         });
+        if (!await sessionGuard.current() || !stillEditing()) return;
         setSuccessMsg("Your profile changes were saved.");
-        if (onSuccess) setTimeout(() => onSuccess(), 900);
+        await new Promise<void>(resolve => {
+          const timer = setTimeout(() => { completion.current = null; resolve(); }, 900);
+          completion.current = () => { clearTimeout(timer); resolve(); };
+        });
+        if (!await sessionGuard.current() || !stillEditing()) return;
+        onSuccess();
       } else {
         const created = await registerProfile(payload);
+        if (!stillEditing()) return;
         if ('pendingVerification' in created) {
           const notice = `Account created. Check ${created.email} for a verification email, then sign in.`;
           setSuccessMsg(notice);
           onVerificationRequired?.(created.email, created.avatarUploadNote);
         } else {
+          const actor = savedProfile.current && await toAuthId(savedProfile.current.id);
+          if (!actor || !stillEditing()) return;
+          sessionGuard = await beginProfileSession(actor);
+          if (!await sessionGuard.current() || !stillEditing()) return;
           setSuccessMsg(`Welcome, ${created.displayName}! Your account is ready.${created.avatarUploadNote ? ` ${created.avatarUploadNote}` : ''}`);
-          onSuccess?.();
+          onSuccess();
         }
       }
     } catch (err: any) {
+      if (!stillEditing() || sessionGuard && !await sessionGuard.current()) return;
       const message = err?.message || "Failed to save profile details.";
       if (message.startsWith("Account created. Verify your email")) setSuccessMsg(message);
       else setError(message);
     } finally {
-      setSubmitting(false);
+      sessionGuard?.dispose();
+      if (stillEditing()) setSubmitting(false);
     }
   };
 

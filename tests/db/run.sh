@@ -79,5 +79,6 @@ bash tests/db/r05_concurrency.sh
 run -f supabase/migrations/20261231182000_gathering_venue_rsvp_integrity.sql
 run -At -f tests/db/r06_integrity.sql
 bash tests/db/r06_concurrency.sh
+run -f supabase/migrations/20261231220300_profile_atomic_save.sql
 run -At -f tests/db/r08_profile_save.sql
 bash tests/db/release_gate.sh

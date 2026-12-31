@@ -2,11 +2,13 @@ import { supabase } from '@/lib/supabase';
 import { PROFILE_COLUMNS } from '@/lib/profileColumns';
 import { UserProfile, ProfileRegistration, RegistrationResult, ProfileEdits } from './types';
 import { shareRequest } from '../../lib/requests';
-import { queuePendingProfileAvatar, uploadPendingProfileAvatar, uploadProfileAvatar } from './profileAvatar';
+import { queuePendingProfileAvatar, uploadPendingProfileAvatar, uploadProfileAvatar, stageProfileAvatar, discardStagedAvatar, type StagedAvatar } from './profileAvatar';
+import { saveProfileFields, ProfileSaveError } from '../d02_profiles';
+import { beginProfileSession } from './profileSession';
 
 type ProfileRow = Record<string, unknown>;
 
-async function linkedProfile(authId: string): Promise<UserProfile | null> {
+async function linkedProfile(authId: string, attachPending = true): Promise<UserProfile | null> {
   let row: ProfileRow | null = null;
   for (const id of ['usr_' + authId, authId]) {
     const { data, error } = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle();
@@ -33,11 +35,15 @@ async function linkedProfile(authId: string): Promise<UserProfile | null> {
   if (preferencesError) throw new Error(preferencesError.message);
   let photo = String(row.photo_url || '');
   try {
-    const pending = await uploadPendingProfileAvatar(authId, String(row.id));
+    const pending = attachPending ? await uploadPendingProfileAvatar(authId, String(row.id)) : null;
     if (pending) photo = pending;
   } catch (error) {
     console.warn('Pending avatar upload failed:', error);
   }
+  return hydrateProfile(row, prefs, admin?.role === 'platform_admin', photo);
+}
+
+function hydrateProfile(row: ProfileRow, prefs: Record<string, unknown> | null, admin: boolean, photo = String(row.photo_url || '')): UserProfile {
   return {
     id: String(row.id),
     username: String(row.handle || ''),
@@ -55,7 +61,7 @@ async function linkedProfile(authId: string): Promise<UserProfile | null> {
     accountType: String(row.account_type || 'vibe'),
     streaks: Number(row.streaks ?? 0),
     reputation: 0,
-    role: admin?.role === 'platform_admin' ? 'admin' : row.account_type === 'pro' ? 'guardian' : 'explorer',
+    role: admin ? 'admin' : row.account_type === 'pro' ? 'guardian' : 'explorer',
     created_at: String(row.created_at || ''),
   };
 }
@@ -104,33 +110,30 @@ export async function signInWithEmail(identifier: string, password: string): Pro
 export function subscribeAuthProfile(onChange: (profile: UserProfile | null) => void): () => void {
   let active = true;
   let generation = 0;
-  async function refresh() {
+  let actor: string | null | undefined;
+  async function refresh(expected: string | null | undefined) {
     const currentGeneration = ++generation;
     try {
       const profile = await getCurrentUserProfile();
-      if (active && currentGeneration === generation) onChange(profile);
+      const { data } = await supabase.auth.getSession();
+      if (active && currentGeneration === generation && (expected === undefined || (data.session?.user.id ?? null) === expected)) onChange(profile);
     } catch (error) {
       console.warn('Authenticated profile refresh failed:', error);
       if (active && currentGeneration === generation) onChange(null);
     }
   }
   const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-    if (!session) {
-      generation++;
-      if (active) onChange(null);
-    } else {
-      // Run outside the auth state callback to avoid nested auth-client deadlocks.
-      Promise.resolve().then(() => { if (active) void refresh(); });
-    }
+    const next = session?.user.id ?? null;
+    // Invalidate synchronously on the auth event, before any queued old profile read can publish.
+    const changed = actor !== undefined && actor !== next;
+    actor = next; generation++;
+    if (!active) return;
+    if (changed || !next) onChange(null);
+    if (next) Promise.resolve().then(() => { if (active && actor === next) void refresh(next); });
   });
-  void refresh();
-  return () => {
-    active = false;
-    generation++;
-    subscription.unsubscribe();
-  };
+  // Supabase supplies INITIAL_SESSION to the subscription. It is the one initial read.
+  return () => { active = false; generation++; subscription.unsubscribe(); };
 }
-
 
 /** Tables keyed by auth id are shown with the profile id the app uses (linked accounts keep theirs). */
 export async function getAppIdMapper(): Promise<(authId: string) => string> {
@@ -193,7 +196,7 @@ export async function registerProfile(data: ProfileRegistration): Promise<Regist
   let avatarUploadNote: string | undefined;
   if (data.avatarFile) {
     try {
-      profile.avatar_url = await uploadProfileAvatar(data.avatarFile, profile.id);
+      profile.avatar_url = await uploadProfileAvatar(data.avatarFile, profile.id, signup.user.id);
     } catch (error) {
       avatarUploadNote = 'Your account is ready, but photo upload failed. Try Edit Profile.';
       console.warn('Avatar upload failed:', error);
@@ -202,66 +205,57 @@ export async function registerProfile(data: ProfileRegistration): Promise<Regist
   return { pendingVerification: false, profile, avatarUploadNote };
 }
 
-/** Persist edits to canonical profile and private preferences, never local state only. */
+/** D01 validates the initiating identity; D02 owns the atomic persistence command. */
 export async function updateExistingProfile(profile: UserProfile, edits: ProfileEdits): Promise<UserProfile> {
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) throw new Error('Sign in to edit your profile.');
-  const current = await linkedProfile(auth.user.id);
-  if (!current || current.id !== profile.id) throw new Error('This profile is not linked to your account.');
+  const guard = await beginProfileSession(auth.user.id);
+  let staged: StagedAvatar | undefined;
+  let submitted = false;
   const fields: Record<string, unknown> = {};
-  if (edits.displayName !== undefined) {
-    const name = edits.displayName.trim();
-    if (!name || name.length > 80) throw new Error('Display name must be 1–80 characters.');
-    fields.display_name = name;
-  }
-  if (edits.bio !== undefined) {
-    if (edits.bio.length > 280) throw new Error('Bio must not exceed 280 characters.');
-    fields.bio = edits.bio.trim();
-  }
-  if (edits.city !== undefined) {
-    if (edits.city.length > 100) throw new Error('City must not exceed 100 characters.');
-    fields.city = edits.city.trim();
-  }
-  if (edits.interests !== undefined) {
-    if (edits.interests.length > 30 || edits.interests.some(t => !t.trim() || t.length > 60)) {
-      throw new Error('Choose up to 30 valid interests.');
+  try {
+    const current = await linkedProfile(guard.actor, false);
+    if (!current || current.id !== profile.id) throw new Error('This profile is not linked to your account.');
+    if (edits.displayName !== undefined) fields.display_name = edits.displayName.trim();
+    if (edits.bio !== undefined) fields.bio = edits.bio.trim();
+    if (edits.city !== undefined) fields.city = edits.city.trim();
+    if (edits.interests !== undefined) fields.interests = [...new Set(edits.interests.map(t => t.toLowerCase().trim()))];
+    if (edits.languages !== undefined) fields.languages = edits.languages;
+    if (edits.telegramHandle !== undefined) fields.telegram_handle = edits.telegramHandle.trim();
+    if (edits.xHandle !== undefined) fields.x_handle = edits.xHandle.trim();
+    if (edits.contactMethod !== undefined) fields.preferred_contact_method = edits.contactMethod;
+    if (edits.cozyDiaryMode !== undefined) fields.cozy_diary_mode = edits.cozyDiaryMode;
+    if (typeof edits.photoUrl === 'string') fields.photo_url = edits.photoUrl.trim();
+    await guard.assertCurrent();
+    if (edits.avatarFile) {
+      staged = await stageProfileAvatar(edits.avatarFile, guard.actor);
+      fields.photo_url = staged.url; fields.avatar_path = staged.path;
     }
-    fields.interests = [...new Set(edits.interests.map(t => t.toLowerCase().trim()))];
-  }
-  if (edits.languages !== undefined) fields.languages = edits.languages;
-  const telegram = edits.telegramHandle ?? current.telegramHandle ?? '';
-  const xHandle = edits.xHandle ?? current.xHandle ?? '';
-  const contact = edits.contactMethod ?? current.contactMethod ?? 'none';
-  const cozy = edits.cozyDiaryMode ?? current.cozyDiaryMode ?? false;
-  if (telegram.length > 64 || xHandle.length > 64) throw new Error('Contact handle is too long.');
-  if (!['none','telegram','x','email'].includes(contact)) throw new Error('Invalid contact preference.');
-  if (cozy && (!(String(fields.bio ?? current.bio ?? '')).trim() ||
-    !(String(fields.city ?? current.city ?? '')).trim() || !(telegram.trim() || xHandle.trim()))) {
-    throw new Error('Cozy Diary Mode requires bio, city and a contact handle.');
-  }
-  if (typeof edits.photoUrl === 'string') fields.photo_url = edits.photoUrl.trim();
-  if (edits.avatarFile) fields.photo_url = await uploadProfileAvatar(edits.avatarFile, current.id);
-  if (Object.keys(fields).length > 0) {
-    const { data, error } = await supabase.from('profiles').update(fields).eq('id', current.id).select('id').maybeSingle();
-    if (error || !data) throw new Error(error?.message || 'Profile update did not persist.');
-  }
-  if (['telegramHandle','xHandle','contactMethod','cozyDiaryMode'].some(
-    key => Object.prototype.hasOwnProperty.call(edits, key))) {
-    const { data: existing, error: lookupError } = await supabase.from('profile_preferences')
-      .select('profile_id').eq('profile_id', current.id).maybeSingle();
-    if (lookupError) throw new Error(lookupError.message);
-    const privateFields = {
-      telegram_handle: telegram.trim(), x_handle: xHandle.trim(),
-      preferred_contact_method: contact, cozy_diary_mode: cozy,
-    };
-    const response = existing
-      ? await supabase.from('profile_preferences').update(privateFields).eq('profile_id', current.id)
-      : await supabase.from('profile_preferences').insert({ profile_id: current.id, ...privateFields });
-    if (response.error) throw new Error(response.error.message);
-  }
-  const updated = await linkedProfile(auth.user.id);
-  if (!updated) throw new Error('Profile saved but could not be reloaded.');
-  return updated;
+    await guard.assertCurrent();
+    submitted = true;
+    const saved = await saveProfileFields(guard.actor, profile.id, fields);
+    await guard.assertCurrent();
+    return hydrateProfile(saved.profile, saved.preferences, saved.admin);
+  } catch (error) {
+    const definitive = !submitted || error instanceof ProfileSaveError && error.definitive;
+    if (staged && definitive && await guard.current()) {
+      await discardStagedAvatar(staged).catch(console.warn);
+    }
+    if (submitted && !definitive && await guard.current()) {
+      // A lost acknowledgement is not a rollback. Only accept real readback matching the requested fields.
+      const actual = await linkedProfile(guard.actor, false).catch(() => null);
+      await guard.assertCurrent();
+      if (actual?.id === profile.id) {
+        const values: Record<string, unknown> = { display_name: actual.full_name, bio: actual.bio, city: actual.city,
+          interests: actual.interests, languages: actual.languages, photo_url: actual.avatar_url,
+          telegram_handle: actual.telegramHandle, x_handle: actual.xHandle,
+          preferred_contact_method: actual.contactMethod, cozy_diary_mode: actual.cozyDiaryMode };
+        if (Object.entries(fields).every(([key, value]) => key === 'avatar_path' || JSON.stringify(values[key]) === JSON.stringify(value))) return actual;
+      }
+      throw new Error('Save acknowledgement unavailable. Reload your profile before retrying.');
+    }
+    throw error;
+  } finally { guard.dispose(); }
 }
 
 export async function signInWithGoogle(): Promise<void> {

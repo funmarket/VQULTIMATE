@@ -1,70 +1,57 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { UserProfile, getCurrentUserProfile, subscribeAuthProfile } from '../domains/d01_auth';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { UserProfile, getCurrentUserProfile, subscribeAuthProfile, beginProfileSession } from '../domains/d01_auth';
 
 interface UserContextValue {
   user: UserProfile | null;
   loading: boolean;
   refreshUser: () => Promise<void>;
 }
+const UserContext = createContext<UserContextValue | undefined>(undefined);
 
-const UserContext = createContext<UserContextValue>({
-  user: null,
-  loading: true,
-  refreshUser: async () => {}
-});
-
-export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+// One owned subscription per standalone consumer or mounted provider, with actual cleanup.
+function useOwnedProfile(enabled: boolean): UserContextValue {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
-
-  const refreshUser = async () => {
+  const generation = useRef(0);
+  const active = useRef(false);
+  useEffect(() => {
+    if (!enabled) return;
+    active.current = true;
+    setLoading(true);
+    const unsubscribe = subscribeAuthProfile(profile => {
+      generation.current++;
+      if (active.current) { setUser(profile); setLoading(false); }
+    });
+    return () => { active.current = false; generation.current++; unsubscribe(); };
+  }, [enabled]);
+  async function refreshUser() {
+    if (!active.current) return;
+    const run = ++generation.current;
+    const guard = await beginProfileSession().catch(() => null);
+    if (!guard) {
+      if (active.current && run === generation.current) { setUser(null); setLoading(false); }
+      return;
+    }
     try {
       const profile = await getCurrentUserProfile();
-      setUser(profile);
+      if (await guard.current() && active.current && run === generation.current) setUser(profile);
     } catch {
-      setUser(null);
+      if (await guard.current() && active.current && run === generation.current) setUser(null);
     } finally {
-      setLoading(false);
+      guard.dispose();
+      if (active.current && run === generation.current) setLoading(false);
     }
-  };
+  }
+  return { user, loading, refreshUser };
+}
 
-  useEffect(() => {
-    refreshUser();
-    const unsubscribe = subscribeAuthProfile((profile) => {
-      setUser(profile);
-      setLoading(false);
-    });
-    return () => unsubscribe();
-  }, []);
-
-  return (
-    <UserContext.Provider value={{ user, loading, refreshUser }}>
-      {children}
-    </UserContext.Provider>
-  );
+export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const value = useOwnedProfile(true);
+  return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 };
 
 export function useUser(): UserContextValue {
   const context = useContext(UserContext);
-  // Also provide fallback if used outside UserProvider
-  const [fallbackUser, setFallbackUser] = useState<UserProfile | null>(context.user);
-
-  useEffect(() => {
-    if (!context.user) {
-      subscribeAuthProfile(setFallbackUser);
-    }
-  }, [context.user]);
-
-  if (context.user) {
-    return context;
-  }
-
-  return {
-    user: fallbackUser,
-    loading: false,
-    refreshUser: async () => {
-      const p = await getCurrentUserProfile();
-      setFallbackUser(p);
-    }
-  };
+  const fallback = useOwnedProfile(context === undefined);
+  return context ?? fallback;
 }

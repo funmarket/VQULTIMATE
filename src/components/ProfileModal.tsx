@@ -588,7 +588,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             />
           ) : (
             <div className="w-full max-w-lg max-h-full overflow-y-auto">
-              <ProfileForm
+              <ProfileForm key={authPanel === 'edit' ? user?.id ?? 'guest' : 'register'}
                 profile={authPanel === 'edit' ? user : null}
                 onCancel={() => setAuthPanel(null)}
                 onSaved={updated => { onUserSwitch(updated); setAuthPanel(null); onClose(); }}
