@@ -20,4 +20,5 @@ run -At -f tests/db/r05_integrity.sql
 bash tests/db/r05_concurrency.sh
 run -At -f tests/db/r06_integrity.sql
 bash tests/db/r06_concurrency.sh
-echo 'R04/R05/R06 RELEASED NON-KARMA PROFILE PASSED'
+run -At -f tests/db/r08_profile_save.sql
+echo 'R04/R05/R06/R08 RELEASED NON-KARMA PROFILE PASSED'

@@ -50,3 +50,17 @@ export async function fetchProfilesByIds(ids: string[]): Promise<UserProfile[]> 
   const byId = new Map((data || []).map(row => [String(row.id), fromProfile(row)]));
   return ids.flatMap(id => byId.get(id) ?? []);
 }
+
+/** D02's single transactional edit command. The server returns only owner's permitted snapshot. */
+export class ProfileSaveError extends Error {
+  constructor(message: string, readonly definitive: boolean) { super(message); }
+}
+export type SavedProfileSnapshot = { profile: Record<string, unknown>; preferences: Record<string, unknown>; admin: boolean };
+export async function saveProfileFields(actor: string, profileId: string, fields: Record<string, unknown>): Promise<SavedProfileSnapshot> {
+  const { data, error } = await supabase.rpc('rpc_save_profile', { p_actor: actor, p_profile_id: profileId, p_edits: fields });
+  if (error) throw new ProfileSaveError(error.message, /^(22|23|42|P0)[0-9A-Z]{3}$/.test(error.code || ''));
+  if (!data?.profile || data.profile.id !== profileId || !data.preferences || typeof data.admin !== 'boolean') {
+    throw new ProfileSaveError('Profile save acknowledgement unavailable.', false);
+  }
+  return data;
+}
