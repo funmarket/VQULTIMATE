@@ -190,7 +190,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 dark:bg-black/80 backdrop-blur-md animate-fade-in"
     >
-      <div className="relative w-full max-w-lg bg-white dark:bg-[#0d111a] border border-[#DBDBDB] dark:border-neutral-800 rounded-3xl shadow-2xl overflow-hidden border-t-4 border-t-emerald-500 dark:border-t-emerald-400">
+      <div className="relative w-full max-w-lg bg-white dark:bg-[#0d111a] border border-[#DBDBDB] dark:border-neutral-800 rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto overflow-x-hidden overscroll-contain border-t-4 border-t-emerald-500 dark:border-t-emerald-400">
         {/* Header */}
         <div className="flex items-center justify-between p-5 bg-[#FAFAFA] dark:bg-transparent border-b border-[#E4E6EB] dark:border-neutral-800/80">
           <div className="flex items-center gap-3">

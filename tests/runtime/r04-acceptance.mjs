@@ -51,7 +51,15 @@ try{
  const detail=page.getByRole('dialog',{name:'R04 Browser Cafe details'});
  await detail.getByText('Statistics unavailable',{exact:true}).waitFor();
  assert.equal(await detail.getByText('Unrated (0 confirmations)',{exact:true}).count(),0);
- failStats=false;await detail.getByRole('button',{name:'Retry statistics',exact:true}).click();
+ failStats=false;
+ const retry=detail.getByRole('button',{name:'Retry statistics',exact:true});
+ // A real in-flight refresh may recover the data as soon as the network is restored.
+ // If the retry button disappears, require the same authoritative zero result.
+ try{if(await retry.isVisible())await retry.click({timeout:3000});}catch(error){
+   if(!await detail.getByText('Unrated (0 confirmations)',{exact:true}).isVisible()){
+     await detail.getByText('Unrated (0 confirmations)',{exact:true}).waitFor({timeout:10000});
+   }
+ }
  await detail.getByText('Unrated (0 confirmations)',{exact:true}).waitFor();
  await detail.getByRole('button',{name:/Check-in & Vibe Validate/}).click();
  await page.getByText('ARE YOU HERE RIGHT NOW?',{exact:true}).waitFor();
