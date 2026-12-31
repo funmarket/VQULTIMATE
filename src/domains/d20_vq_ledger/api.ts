@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase';
-import { VqAccount, VQTransaction, TransactionType } from './types';
+import { VqAccount, VQTransaction } from './types';
+import { toAuthId } from '../d01_auth';
+import type { TransferIntent, TransferOutcome, TransferReceipt } from './transferIntent';
 
 export interface VQTransactionHistory {
   transactions: VQTransaction[];
@@ -26,7 +28,7 @@ export async function fetchUserTransactions(userId: string): Promise<VQTransacti
   try {
     const authUuid = await resolveAuthUuid(userId);
     if (!authUuid) {
-      return { transactions: [], error: null };
+      return { transactions: [], error: 'Sign in again to load your transactions.' };
     }
 
     const { data, error } = await supabase
@@ -47,9 +49,8 @@ export async function fetchUserTransactions(userId: string): Promise<VQTransacti
 }
 
 // A balance or history is only ever readable for the signed-in account.
-export async function resolveAuthUuid(_identifier: string): Promise<string | null> {
-  const { data } = await supabase.auth.getUser();
-  return data.user?.id ?? null;
+export async function resolveAuthUuid(identifier: string): Promise<string | null> {
+  return resolveTransferActor(identifier);
 }
 
 export async function lookupUserByHandle(handle: string): Promise<{ id: string; username: string } | null> {
@@ -66,26 +67,55 @@ export async function lookupUserByHandle(handle: string): Promise<{ id: string; 
   return { id: String(match.id), username: String(match.handle || clean) };
 }
 
-export async function executeVqTransfer(params: {
-  toUserId: string;
-  amount: number;
-  type: TransactionType;
-  description?: string;
-}): Promise<{ success: boolean; error?: string }> {
-  try {
-    const { data, error } = await supabase.rpc('rpc_send_vq', {
-      p_recipient: params.toUserId,
-      p_amount: params.amount,
-      p_type: params.type,
-      p_note: params.description || 'Transfer between explorers',
-      p_key: crypto.randomUUID()
-    });
+// Capture the authenticated actor, including supported legacy profile links.
+export async function resolveTransferActor(profileId: string): Promise<string | null> {
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user || await toAuthId(profileId) !== data.user.id) return null;
+  const { data: session } = await supabase.auth.getSession();
+  return session.session?.user.id === data.user.id ? data.user.id : null;
+}
 
-    if (error || !data?.success) {
-      return { success: false, error: error?.message || data?.error || 'Transfer failed.' };
+export async function resolveTransferRecipient(actor: string, profileId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('rpc_vq_recipient', {
+    p_actor: actor, p_profile_id: profileId
+  });
+  if (error) throw new Error(error.message);
+  return typeof data === 'string' ? data : null;
+}
+
+export async function executeVqTransfer(intent: TransferIntent): Promise<TransferOutcome> {
+  try {
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError || auth.user?.id !== intent.actor) {
+      return { success: false, definitive: false, error: 'Account changed. Reopen the transfer with the original account.' };
     }
-    return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Transfer execution failed.' };
+    const { data, error } = await supabase.rpc('rpc_send_vq_intent', {
+      p_actor: intent.actor,
+      p_profile_id: intent.recipientProfileId,
+      p_recipient_ref: intent.recipientRef,
+      p_amount: intent.amount,
+      p_type: intent.type,
+      p_note: intent.note,
+      p_key: intent.id
+    });
+    if (!error && data?.success) {
+      const receipt = data.receipt as TransferReceipt | undefined;
+      if (receipt?.id && receipt.recipient_ref === intent.recipientRef && Number(receipt.amount) === intent.amount &&
+          receipt.type === intent.type && receipt.description === intent.note) {
+        return { success: true, receipt };
+      }
+    }
+    if (!error && data?.success === false && ['insufficient_balance', 'invalid_transfer', 'blocked', 'adult', 'suspended'].includes(data.code)) {
+      return { success: false, definitive: true, error: data.error || 'Transfer refused.' };
+    }
+    if (!error && data?.success === false && data.code === 'retired_intent') {
+      return { success: false, definitive: true, retired: true, error: data.error };
+    }
+    // A transport error, conflicting key or malformed reply is not evidence that no debit occurred.
+    return { success: false, definitive: false,
+      error: data?.code === 'intent_conflict' ? 'Transfer details conflict with an existing receipt. Check your transaction history.' :
+        'Transfer not confirmed. Retry the same saved transfer to retrieve its result.' };
+  } catch {
+    return { success: false, definitive: false, error: 'Connection lost. Retry the same saved transfer to retrieve its result.' };
   }
 }
