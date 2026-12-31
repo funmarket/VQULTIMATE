@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { VibePlace } from '../domains/d05_places';
 import type { PlaceMeetup } from '../domains/d10_activities';
-import { useUser } from '../contexts/UserContext';
-import { askForAccount } from '../domains/d01_auth';
+import { askForAccount,type UserProfile } from '../domains/d01_auth';
 import { PromoteBusinessModal } from './PromoteBusinessModal';
 import { VibeValidateModal } from './VibeValidateModal';
 import { CreateMeetupModal } from './CreateMeetupModal';
@@ -15,16 +14,17 @@ import { usePlaceDetail } from './placeDetail/usePlaceDetail';
 
 export interface PlaceDetailModalProps {
   place: VibePlace;
+  user: UserProfile|null;
   onClose: () => void;
   onViewMap?: (place: VibePlace) => void;
 }
 
 export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
   place,
+  user,
   onClose,
   onViewMap
 }) => {
-  const { user } = useUser();
   const detail = usePlaceDetail(place, user);
   const [activeTab, setActiveTab] = useState<PlaceTab>('info');
 
@@ -129,6 +129,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
           isOpen={showValidateModal}
           onClose={() => setShowValidateModal(false)}
           place={place}
+          user={user}
           onValidated={detail.handleValidationSuccess}
         />
       )}

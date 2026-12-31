@@ -10,8 +10,7 @@ import {
   MAX_PRESENCE_METERS,
   ValidationResponse
 } from '../domains/d05_places';
-import { useUser } from '../contexts/UserContext';
-import { askForAccount } from '../domains/d01_auth';
+import { askForAccount,type UserProfile } from '../domains/d01_auth';
 import { PassItOn, passOnAllowed } from './karma/PassItOn';
 import { KARMA } from '../lib/features';
 
@@ -19,6 +18,7 @@ interface VibeValidateModalProps {
   isOpen: boolean;
   onClose: () => void;
   place: VibePlace;
+  user: UserProfile|null;
   onValidated?: (newAverage: number | null, newCount: number | null) => void;
 }
 
@@ -42,10 +42,10 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
   isOpen,
   onClose,
   place,
+  user,
   onValidated
 }) => {
   const { t } = useTranslation();
-  const { user } = useUser();
   const [selectedResponse, setSelectedResponse] = useState<ValidationResponse | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');

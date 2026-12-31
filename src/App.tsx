@@ -174,6 +174,7 @@ export default function App() {
       <Suspense fallback={null}>
         {selectedPlace && (
           <PlaceDetailModal
+            user={user}
             place={selectedPlace}
             onClose={() => setSelectedPlace(null)}
             onViewMap={() => {
