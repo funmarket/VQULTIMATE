@@ -36,6 +36,11 @@ do $$ declare pid text:='usr_a0808000-0000-4000-8000-000000000001'; snapshot jso
  begin perform public.rpc_save_profile('a0808000-0000-4000-8000-000000000002',pid,'{"display_name":"Wrong actor"}');raise exception 'wrong actor accepted';exception when insufficient_privilege then null;end;
  begin perform public.rpc_save_profile(auth.uid(),'missing','{}');raise exception 'missing row accepted';exception when insufficient_privilege then null;end;
  assert not has_function_privilege('anon','public.rpc_save_profile(uuid,text,jsonb)','execute');
+ begin update public.profiles set display_name='Old partial save' where id=pid;raise exception 'old writer still accepted';exception when insufficient_privilege then null;end;
+ begin update public.profiles set photo_url='https://example.test/old-avatar' where id=pid;raise exception 'old avatar writer still accepted';exception when insufficient_privilege then null;end;
+ assert not has_column_privilege('authenticated','public.profile_preferences','telegram_handle','INSERT');
+ assert has_column_privilege('authenticated','public.profile_preferences','locale','INSERT');
+ assert has_column_privilege('authenticated','public.profiles','area','UPDATE');
 end $$;
 reset role;
 set local request.jwt.claim.sub='';

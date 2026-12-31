@@ -37,6 +37,10 @@ try{
  await login(A);
  let result=await edit({displayName:'Alice saved',telegramHandle:'alice',contactMethod:'telegram',cozyDiaryMode:true},true);
  assert.equal(result.ok,true,JSON.stringify(result));assert.equal(result.profile.full_name,'Alice saved');assert.equal(result.profile.telegramHandle,'alice');
+ const legacy=await A.c.from('profiles').update({display_name:'Legacy partial edit'}).eq('id',A.pid);
+ assert.ok(legacy.error,'old split edit must be refused');
+ const legacyAvatar=await A.c.from('profiles').update({photo_url:'https://example.test/legacy-photo'}).eq('id',A.pid);
+ assert.ok(legacyAvatar.error,'old early attachment must be refused');
  const old=readPhoto(), before=count();assert.ok(old.includes('/avatars/'+A.id+'/'));assert.equal(before,1);
  result=await edit({displayName:'Must roll back',telegramHandle:'r08_refuse'},true);
  assert.equal(result.ok,false);assert.match(result.message,/forced preference refusal/);

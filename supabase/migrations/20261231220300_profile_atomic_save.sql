@@ -52,6 +52,12 @@ begin
 end $$;
 revoke all on function public.rpc_save_profile(uuid,text,jsonb) from public,anon,authenticated;
 grant execute on function public.rpc_save_profile(uuid,text,jsonb) to authenticated;
+-- Only D02 may mutate the edit-owned fields. Other existing profile/settings fields keep their grants.
+-- Old tabs cannot partially write profile fields before a private preference failure.
+revoke update(display_name,bio,city,interests,languages,photo_url) on public.profiles from authenticated;
+revoke insert on public.profile_preferences from authenticated;
+grant insert(profile_id,locale,theme,privacy,notifications,accessibility,polar_romance_opt_in) on public.profile_preferences to authenticated;
+revoke update(telegram_handle,x_handle,preferred_contact_method,cozy_diary_mode) on public.profile_preferences from authenticated;
 -- Storage API compensation may delete only this user's unattached avatar object.
 create policy r08_delete_unattached_avatar on storage.objects for delete to authenticated
  using(bucket_id='avatars' and (storage.foldername(name))[1]=auth.uid()::text and not exists(
