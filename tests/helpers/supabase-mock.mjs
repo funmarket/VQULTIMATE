@@ -51,6 +51,7 @@ function query(table) {
       return api;
     },
     delete() { return api; },
+    update(patch) { api._update = patch; return api; },
     eq(column, value) { filters.push(row => row[column] === value); return api; },
     in(column, values) { filters.push(row => values.includes(row[column])); return api; },
     or() { return api; },
@@ -76,6 +77,7 @@ function query(table) {
         return { data: null, error: { message: mockState.stateError }, count: 0 };
       }
       const rows = tableRows(table).filter(row => filters.every(fn => fn(row)));
+      if (api._update) for (const row of rows) Object.assign(row, api._update);
       return { data: rows, error: null, count: rows.length };
     }
   };
