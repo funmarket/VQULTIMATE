@@ -43,7 +43,9 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
   const [echoProfiles, setEchoProfiles] = useState<UserProfile[]>([]);
   const matching = useMatchingInbox(user?.id || '', activeSubTab);
   const { pending: pendingPulls, vibes: confirmedVibes } = matching.snapshot;
-  const [spotMeetups, setSpotMeetups] = useState<PlaceMeetup[]>([]);
+  const gatheringScope = user?.id ?? '';
+  const [gatheringView, setSpotMeetups] = useState<{scope:string;rows:PlaceMeetup[]}|null>(null);
+  const spotMeetups = gatheringView?.scope===gatheringScope ? gatheringView.rows : [];
   
   const [activePostId, setActivePostId] = useState<string | null>(null);
   const [comments, setComments] = useState<VibeComment[]>([]);
@@ -111,9 +113,9 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
 
   useEffect(() => {
     let gatheringActive=true, gatheringRun=0;
-    setSpotMeetups([]);
+    setSpotMeetups(null);
     const refreshGatherings=()=>{const run=++gatheringRun;void fetchAllMeetups().then(rows=>{
-      if(gatheringActive&&run===gatheringRun)setSpotMeetups(rows);
+      if(gatheringActive&&run===gatheringRun)setSpotMeetups({scope:gatheringScope,rows});
     }).catch(()=>{});};
     refreshGatherings();
     const unsub=subscribeToMeetupUpdates(refreshGatherings);

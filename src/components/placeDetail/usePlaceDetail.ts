@@ -8,7 +8,7 @@ const loadingSummary=(rating?:number):PlaceValidationSummary=>({status:'loading'
 
 export function usePlaceDetail(place:VibePlace,user:UserProfile|null){
  const scope=JSON.stringify([place.id,user?.id]);
- const current=useRef(scope),generation=useRef(0),live=useRef(false);
+ const current=useRef(scope),generation=useRef(0),live=useRef(false),meetupGeneration=useRef(0);
  const [stats,setStats]=useState<{scope:string;summary:PlaceValidationSummary}|null>(null);
  const [checked,setChecked]=useState<string|null>(null);
  const [freshnessVersion,setFreshnessVersion]=useState(0);
@@ -16,7 +16,7 @@ export function usePlaceDetail(place:VibePlace,user:UserProfile|null){
  const [rsvpError,setRsvpError]=useState<string|null>(null);
  const [meetupView,setMeetupView]=useState<{scope:string;rows:PlaceMeetup[]}|null>(null);
  useLayoutEffect(()=>{
-  current.current=scope;++generation.current;setChecked(null);setStats(null);setMeetupView(null);setRsvpPending(null);setRsvpError(null);
+  current.current=scope;++generation.current;++meetupGeneration.current;setChecked(null);setStats(null);setMeetupView(null);setRsvpPending(null);setRsvpError(null);
  },[scope]);
  useLayoutEffect(()=>{live.current=true;return()=>{live.current=false;++generation.current;};},[]);
  const refresh=useCallback(async()=>{
@@ -27,9 +27,9 @@ export function usePlaceDetail(place:VibePlace,user:UserProfile|null){
  },[scope,place.id,place.rating]);
  useEffect(()=>{void refresh();},[refresh]);
  useEffect(()=>{
-  let active=true, request=0;
-  const load=()=>{const run=++request;void fetchMeetupsByPlaceId(place.id).then(rows=>{
-   if(active&&run===request&&live.current&&current.current===scope)setMeetupView({scope,rows});
+  let active=true;
+  const load=()=>{const run=++meetupGeneration.current;void fetchMeetupsByPlaceId(place.id).then(rows=>{
+   if(active&&run===meetupGeneration.current&&live.current&&current.current===scope)setMeetupView({scope,rows});
   }).catch(()=>{});};
   load();const unsubscribe=subscribeToMeetupUpdates(load);
   return()=>{active=false;unsubscribe();};
@@ -44,8 +44,9 @@ export function usePlaceDetail(place:VibePlace,user:UserProfile|null){
   if(!live.current||current.current!==scope)return;
   if(res.success){
    try{
+    const run=++meetupGeneration.current;
     const rows=await fetchMeetupsByPlaceId(place.id);
-    if(live.current&&current.current===scope)setMeetupView({scope,rows});
+    if(live.current&&current.current===scope&&run===meetupGeneration.current)setMeetupView({scope,rows});
    }catch{if(live.current&&current.current===scope)setRsvpError('Attendance saved; refresh unavailable.');}
   }else setRsvpError(res.error);
   if(live.current&&current.current===scope)setRsvpPending(null);

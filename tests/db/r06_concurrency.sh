@@ -75,4 +75,12 @@ commit_first
 wait "$second_pid";second_pid=
 grep -q '"success": false' "$tmp/second.log"
 [[ "$(q -c "select cardinality(attendee_ids) from public.place_meetups where id='$meet'")" == 1 ]]
+q -c "update public.vibe_flash_events set going_ids=array['$a'::uuid], expires_at=clock_timestamp()+interval '3 seconds' where id='$flash';"
+start_first "$a" "select id from public.vibe_flash_events where id='$flash' for update;"
+start_second "$c" "select public.rpc_set_vibe_flash_rsvp('$flash','$c','interested');"
+while [[ "$(q -c "select clock_timestamp()>=expires_at from public.vibe_flash_events where id='$flash'")" != t ]];do sleep .05;done
+commit_first
+wait "$second_pid";second_pid=
+grep -q '"success": false' "$tmp/second.log"
+[[ "$(q -c "select cardinality(interested_ids) from public.vibe_flash_events where id='$flash'")" == 0 ]]
 echo 'R06 REAL TWO-SESSION CONCURRENCY PASSED'

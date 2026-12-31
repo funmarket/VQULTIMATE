@@ -82,6 +82,24 @@ try {
  await dialog.getByText('Public venue location selected.',{exact:true}).waitFor();
  await dialog.getByRole('button',{name:/Publish Vibe Flash Now/}).click();
  await eventually(async()=>sql("select lat||':'||lng from public.vibe_flash_events where title='R06 explicit public point'")==='34.74:10.76','real captured venue persisted');
+ // Delayed saved response from B must not change A after account switch.
+ await page.getByRole('heading',{name:'R06 real Flash',exact:true}).first().click();
+ dialog=page.getByRole('dialog').last();
+ let release,committed;
+ const hold=new Promise(r=>release=r),saved=new Promise(r=>committed=r);
+ await context.route('**/rest/v1/rpc/rpc_set_vibe_flash_rsvp',async route=>{
+   const response=await route.fetch();assert.ok(response.ok());assert.equal((await response.json()).status,'none');
+   committed();await hold;await route.fulfill({response});
+ },{times:1});
+ await dialog.getByRole('button',{name:/^Leave/}).click();
+ await Promise.race([saved,delay(20000).then(()=>{throw Error('delayed RSVP not committed')})]);
+ await page.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.ts');await supabase.auth.signOut({scope:'local'})});
+ await page.evaluate(async({email,password})=>{const {signInWithEmail}=await import('/src/domains/d01_auth/api.ts');await signInWithEmail(email,password)},{email:A.email,password});
+ release();
+ await page.getByRole('button',{name:'Explore',exact:true}).click();
+ await page.getByRole('heading',{name:'R06 real Flash',exact:true}).first().click();
+ dialog=page.getByRole('dialog').last();await dialog.getByRole('button',{name:/^Leave/}).waitFor();
+ assert.equal(sql("select cardinality(going_ids) from public.vibe_flash_events where id='"+flash+"'"),'1');
  assert.equal((await guest.rpc('rpc_set_meetup_rsvp',{p_meetup_id:meet,p_actor:B.id,p_attending:true})).error!==null,true);
- console.log('R06 REAL BROWSER PASSED: non-Tunis location, simulated GPS, missing venue, Meetup RSVP retry and reload, independent Flash intent and real public point creation.');
+ console.log('R06 REAL BROWSER PASSED: non-Tunis location, simulated GPS, missing venue, Meetup RSVP retry and reload, independent Flash intent and real public point creation and delayed response across account switch.');
 } finally {await browser?.close();}

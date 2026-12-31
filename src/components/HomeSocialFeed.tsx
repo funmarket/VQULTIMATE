@@ -23,7 +23,9 @@ interface HomeSocialFeedProps {
 export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, onInspectUser }) => {
   const [activeTab, setActiveTab] = useState<'network' | 'local' | 'for_you'>('network');
   const [posts, setPosts] = useState<VibePostItem[]>([]);
-  const [meetups, setMeetups] = useState<PlaceMeetup[]>([]);
+  const gatheringScope = user?.id ?? '';
+  const [gatheringView, setMeetups] = useState<{scope:string;rows:PlaceMeetup[]}|null>(null);
+  const meetups = gatheringView?.scope===gatheringScope ? gatheringView.rows : [];
   const [networkUserIds, setNetworkUserIds] = useState<Set<string>>(new Set());
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
   const [showAllSocial, setShowAllSocial] = useState(false);
@@ -41,9 +43,9 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
   useEffect(() => {
     fetchVibePosts().then(setPosts);
     let gatheringActive=true, gatheringRun=0;
-    setMeetups([]);
+    setMeetups(null);
     const refreshGatherings=()=>{const run=++gatheringRun;void fetchAllMeetups().then(rows=>{
-      if(gatheringActive&&run===gatheringRun)setMeetups(rows);
+      if(gatheringActive&&run===gatheringRun)setMeetups({scope:gatheringScope,rows});
     }).catch(()=>{});};
     refreshGatherings();
     const unsub=subscribeToMeetupUpdates(refreshGatherings);
