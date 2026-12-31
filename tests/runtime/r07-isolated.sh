@@ -40,7 +40,7 @@ cd "$repo"
 psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/baseline/schema.sql
 psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -c 'grant select(object_path) on public.trail_media to authenticated, anon'
 while IFS= read -r migration; do
-  if [[ "${R04_RELEASED_PROFILE:-}" == 1 && "$migration" == *20261224200000_vibe_karma.sql ]]; then continue; fi
+  if [[ ( "${R04_RELEASED_PROFILE:-}" == 1 || "${R05_RELEASED_PROFILE:-}" == 1 ) && "$migration" == *20261224200000_vibe_karma.sql ]]; then continue; fi
   psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$migration"
 done < <(sed -n 's/^run -f \(supabase\/migrations\/[^ ]*\)$/\1/p' tests/db/run.sh)
 psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema'"

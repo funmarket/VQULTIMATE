@@ -14,10 +14,11 @@ interface ConfirmedVibesPanelProps {
   setChatMessages: React.Dispatch<React.SetStateAction<DirectMessage[]>>;
   activeSubTab: 'gossip' | 'drift' | 'vibes' | 'orbit' | 'echo' | 'pulls';
   confirmedVibes: ConfirmedVibe[];
+  matchingStatus: 'loading' | 'ready' | 'unavailable';
   setSelectedProfile: React.Dispatch<React.SetStateAction<UserProfile | null>>;
 }
 
-export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActiveChatUser, setChatMessages, activeSubTab, confirmedVibes, setSelectedProfile }: ConfirmedVibesPanelProps) {
+export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActiveChatUser, setChatMessages, activeSubTab, confirmedVibes, matchingStatus, setSelectedProfile }: ConfirmedVibesPanelProps) {
   // D14 Direct Message Flow: signed-in people can start a DM; requests apply unless the pair skips them.
   const handleOpenChat = async (targetUser: { id: string; name: string; handle: string; avatar: string }) => {
     setDmAuthError(null);
@@ -48,14 +49,15 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
               </p>
             </div>
             <span className="text-xs px-2.5 py-1 rounded-full bg-[#E7F3FF] text-[#075CE5] border border-[#0866FF]/20 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30 font-bold whitespace-nowrap">
-              {confirmedVibes.length} Confirmed
+              {matchingStatus === 'ready' || confirmedVibes.length ? `${confirmedVibes.length} Confirmed` : '—'}
             </span>
           </div>
 
+          {matchingStatus === 'unavailable' && <p role="status" className="text-xs text-amber-600">Vibes unavailable. Last saved view shown.</p>}
           {confirmedVibes.length > 0 ? (
             <div className="space-y-3">
               {confirmedVibes.map((v) => {
-                const partnerId = v.user_1_id === user?.id ? v.user_2_id : v.user_1_id;
+                const partnerId = v.partner_id ?? (v.user_1_id === user?.id ? v.user_2_id : v.user_1_id);
                 const partnerProfile = {
                   id: partnerId,
                   name: v.partner_profile?.full_name || 'Matched Explorer',
@@ -75,12 +77,12 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
                       <div>
                         <h4 className="font-bold text-sm text-[#050505] dark:text-white group-hover:text-[#0866FF] dark:group-hover:text-teal-400 transition">{partnerProfile.name}</h4>
                         <p className="text-xs text-[#65676B] dark:text-neutral-400">@{partnerProfile.handle}</p>
-                        <span className="text-xs text-amber-700 dark:text-amber-300 font-medium">⚡ Cultural Explorer • Unlocked</span>
+                        <span className="text-xs text-amber-700 dark:text-amber-300 font-medium">⚡ Unlocked</span>
                       </div>
                     </div>
                     <div className="flex flex-col items-end space-y-2">
                       <span className="text-xs font-bold text-[#075CE5] bg-[#E7F3FF] border-[#0866FF]/20 dark:text-teal-400 dark:bg-teal-500/10 px-2 py-0.5 rounded border dark:border-teal-500/20">
-                        ✨ {v.vibe_score || 95}% Vibe
+                        ✨ Confirmed Vibe
                       </span>
                       <button
                         onClick={() => handleOpenChat(partnerProfile)}
@@ -94,7 +96,7 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
                 );
               })}
             </div>
-          ) : (
+          ) : matchingStatus === 'ready' ? (
             <div className="rounded-2xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800 p-8 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
               <Users className="w-8 h-8 text-[#075CE5]/60 dark:text-teal-400/60 mx-auto" />
               <h4 className="font-bold text-xs text-[#050505] dark:text-white">No confirmed mutual vibes yet</h4>
@@ -102,7 +104,7 @@ export function ConfirmedVibesPanel({ setDmAuthError, user, showToast, setActive
                 Send a PULL to someone nearby. Once they accept, they join your confirmed Vibes.
               </p>
             </div>
-          )}
+          ) : matchingStatus === 'loading' ? <p role="status">Loading Vibes…</p> : null}
         </div>
       )}
     </>
