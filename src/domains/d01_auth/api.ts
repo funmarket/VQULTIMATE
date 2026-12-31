@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { PROFILE_COLUMNS } from '@/lib/profileColumns';
 import { UserProfile, ProfileRegistration, RegistrationResult, ProfileEdits } from './types';
 import { shareRequest } from '../../lib/requests';
-import { queuePendingProfileAvatar, uploadPendingProfileAvatar, uploadProfileAvatar, stageProfileAvatar, discardStagedAvatar, type StagedAvatar } from './profileAvatar';
+import { queuePendingProfileAvatar, uploadPendingProfileAvatar, uploadProfileAvatar, stageProfileAvatar, compensateStagedAvatar, retryOwnAvatarCleanup, type StagedAvatar } from './profileAvatar';
 import { saveProfileFields, ProfileSaveError } from '../d02_profiles';
 import { beginProfileSession } from './profileSession';
 
@@ -35,6 +35,7 @@ async function linkedProfile(authId: string, attachPending = true): Promise<User
   if (preferencesError) throw new Error(preferencesError.message);
   let photo = String(row.photo_url || '');
   try {
+    if (attachPending) await retryOwnAvatarCleanup(authId);
     const pending = attachPending ? await uploadPendingProfileAvatar(authId, String(row.id)) : null;
     if (pending) photo = pending;
   } catch (error) {
@@ -238,9 +239,7 @@ export async function updateExistingProfile(profile: UserProfile, edits: Profile
     return hydrateProfile(saved.profile, saved.preferences, saved.admin);
   } catch (error) {
     const definitive = !submitted || error instanceof ProfileSaveError && error.definitive;
-    if (staged && definitive && await guard.current()) {
-      await discardStagedAvatar(staged).catch(console.warn);
-    }
+    if (staged && definitive) await compensateStagedAvatar(staged);
     if (submitted && !definitive && await guard.current()) {
       // A lost acknowledgement is not a rollback. Only accept real readback matching the requested fields.
       const actual = await linkedProfile(guard.actor, false).catch(() => null);

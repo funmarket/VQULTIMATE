@@ -57,7 +57,9 @@ try{
  await logout();await login(B);release();assert.equal((await pending).ok,false);assert.equal(readPhoto(),last);
  assert.equal(sql("select display_name from public.profiles where id='"+B.pid+"'"),'r08bob');
  // Use actual rendered profile editor. Keep its committed response pending while switching.
- await logout();await login(A);await page.getByTitle('Profile Console & Settings').click();
+ await logout();await login(A);
+ await eventually(()=>count()===before+1,'original actor retries exact staged cleanup');
+ await page.getByTitle('Profile Console & Settings').click();
  await page.getByRole('button',{name:'Edit Profile',exact:true}).click();
  const name=page.getByPlaceholder('e.g. Dr. Walter');await name.fill('Alice editor saved');
  let releaseSave,seenSave;const heldSave=new Promise(r=>releaseSave=r),reachedSave=new Promise(r=>seenSave=r);
@@ -69,10 +71,31 @@ try{
  releaseSave();
  await eventually(async()=>await page.getByPlaceholder('e.g. Dr. Walter').inputValue()==='r08bob','B editor current');
  assert.equal(sql("select display_name from public.profiles where id='"+A.pid+"'"),'Alice editor saved');
+ // A committed current-account edit shows success during the existing feedback timer.
+ // Switch accounts while that owned completion is pending; do not close the new panel.
+ await page.getByPlaceholder('e.g. Dr. Walter').fill('Bob editor saved');
+ await page.getByRole('button',{name:'Save changes',exact:true}).click();
+ await page.getByText('Your profile changes were saved.',{exact:true}).waitFor();
+ await logout();await login(A);
+ await eventually(async()=>await page.getByPlaceholder('e.g. Dr. Walter').inputValue()==='Alice editor saved','new editor after deferred completion');
+ assert.equal(sql("select display_name from public.profiles where id='"+B.pid+"'"),'Bob editor saved');
+ // Verify pending signup avatar survives until the verified owner signs in and attaches once.
+ await logout();
+ await page.evaluate(async(actor)=>{const {queuePendingProfileAvatar}=await import('/src/domains/d01_auth/profileAvatar.ts');
+ const bytes=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j/ncAAAAASUVORK5CYII='),c=>c.charCodeAt(0));
+ await queuePendingProfileAvatar(actor,new File([bytes],'signup.png',{type:'image/png'}));},B.id);
+ await login(B);
+ await eventually(()=>sql("select photo_url from public.profiles where id='"+B.pid+"'").includes('/avatars/'+B.id+'/'),'verified signup pending avatar attached');
+ const bCount=sql("select count(*) from storage.objects where bucket_id='avatars' and name like '"+B.id+"/%'");
+ await page.evaluate(async()=>{const {getCurrentUserProfile}=await import('/src/domains/d01_auth/index.ts');await getCurrentUserProfile();});
+ assert.equal(sql("select count(*) from storage.objects where bucket_id='avatars' and name like '"+B.id+"/%'"),bCount);
  // StrictMode real React effect lifecycle, test one standalone and one provider/guest path.
  await logout();
  const strict=await page.evaluate(async()=>{
-  const React=await import('/node_modules/.vite/deps/react.js');const Dom=await import('/node_modules/.vite/deps/react-dom_client.js');
+  const ctxSource=await (await fetch('/src/contexts/UserContext.tsx')).text(), entry=await (await fetch('/src/main.tsx')).text();
+  const reactUrl=ctxSource.match(/"([^"]*\/react\.js\?[^"]+)"/)?.[1],domUrl=entry.match(/"([^"]*\/react-dom_client\.js\?[^"]+)"/)?.[1];
+  if(!reactUrl||!domUrl)throw Error('Could not resolve the actual Vite React imports');
+  const reactModule=await import(reactUrl),domModule=await import(domUrl);const React=reactModule.default??reactModule,Dom=domModule.default??domModule;
   const {supabase}=await import('/src/lib/supabase.ts');const {UserProvider,useUser}=await import('/src/contexts/UserContext.tsx');
   let live=0;const orig=supabase.auth.onAuthStateChange.bind(supabase.auth);
   supabase.auth.onAuthStateChange=(cb)=>{const v=orig(cb);live++;const sub=v.data.subscription,unsub=sub.unsubscribe.bind(sub);sub.unsubscribe=()=>{live--;unsub()};return v};

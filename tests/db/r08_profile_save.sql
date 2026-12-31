@@ -24,7 +24,7 @@ do $$ declare pid text:='usr_a0808000-0000-4000-8000-000000000001';begin
  end if;
  assert (select display_name='Original Alice' from public.profiles where id=pid),'R08 BUG: profile persisted although preference save failed';
 end $$;
-do $ declare pid text:='usr_a0808000-0000-4000-8000-000000000001'; snapshot jsonb;begin
+do $$ declare pid text:='usr_a0808000-0000-4000-8000-000000000001'; snapshot jsonb;begin
  snapshot:=public.rpc_save_profile(auth.uid(),pid,'{"display_name":"Saved Alice","telegram_handle":"alice_test","preferred_contact_method":"telegram","cozy_diary_mode":true}');
  assert snapshot->'profile'->>'display_name'='Saved Alice';
  assert snapshot->'preferences'->>'telegram_handle'='alice_test';
@@ -36,7 +36,7 @@ do $ declare pid text:='usr_a0808000-0000-4000-8000-000000000001'; snapshot json
  begin perform public.rpc_save_profile('a0808000-0000-4000-8000-000000000002',pid,'{"display_name":"Wrong actor"}');raise exception 'wrong actor accepted';exception when insufficient_privilege then null;end;
  begin perform public.rpc_save_profile(auth.uid(),'missing','{}');raise exception 'missing row accepted';exception when insufficient_privilege then null;end;
  assert not has_function_privilege('anon','public.rpc_save_profile(uuid,text,jsonb)','execute');
-end $;
+end $$;
 reset role;
 set local request.jwt.claim.sub='';
 -- Add a distinct authenticated identity with an existing linked profile, no special application behavior.
@@ -46,9 +46,9 @@ insert into public.profiles(id,handle,display_name) values('r08-linked','r08lega
 insert into public.s00_test_identity_links(auth_user_id,legacy_profile_id,handle,cohort_id,source_refs) values('a0808000-0000-4000-8000-000000000003','r08-linked','r08legacy','r08','[]');
 set local role authenticated;
 set local request.jwt.claim.sub='a0808000-0000-4000-8000-000000000003';
-do $ begin
+do $$ begin
  assert public.rpc_save_profile(auth.uid(),'r08-linked','{"display_name":"Legacy saved"}')->'profile'->>'display_name'='Legacy saved';
  assert not exists(select 1 from public.profile_preferences where profile_id='usr_a0808000-0000-4000-8000-000000000001'),'private preference exposure';
-end $;
+end $$;
 reset role;
 rollback;
