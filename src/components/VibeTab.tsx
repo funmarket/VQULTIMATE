@@ -6,7 +6,7 @@ import { checkPlatformAdmin, askForAccount } from '../domains/d01_auth';
 import { fetchVibePosts, VibePostItem, VibeComment } from '../domains/d12_social';
 import { fetchDemoProfiles, UserProfile } from '../domains/d02_profiles';
 import { fetchOrbitProfiles, fetchEchoProfiles } from '../domains/d03_social_graph';
-import { useMatchingInbox } from '../domains/d17_matching/useMatchingInbox';
+import { useMatchingInbox } from '../domains/d17_matching';
 import { checkDmAuthorization, fetchDirectMessages, DirectMessage } from '../domains/d14_messaging';
 import {
   fetchDriftRooms,

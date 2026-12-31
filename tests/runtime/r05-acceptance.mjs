@@ -60,7 +60,7 @@ try {
  assert.equal(reverse.success,false);
  assert.equal(sql("select count(*) from public.connection_pulls where id='"+request+"' and status='pending'"),'1');
  await q.getByRole('button',{name:/^PULLS\b/}).click();
- await q.getByRole('heading',{name:'r05alice',exact:true}).waitFor();
+ await q.locator('h4').filter({hasText:/^r05alice$/}).waitFor();
  // A genuine fetch error stays distinct from an empty inbox.
  await two.context.route('**/rest/v1/rpc/rpc_matching_snapshot',route=>route.abort('failed'));
  await q.evaluate(()=>window.dispatchEvent(new Event('online')));
@@ -73,9 +73,9 @@ try {
  assert.equal(sql("select status from public.connection_pulls where id='"+request+"'"),'accepted');
  assert.equal(sql("select count(*) from public.confirmed_vibes where origin_pull_id='"+request+"'"),'1');
  await q.getByRole('button',{name:/^VIBES\b/}).click();
- await q.getByRole('heading',{name:'r05alice',exact:true}).waitFor();
+ await q.locator('h4').filter({hasText:/^r05alice$/}).waitFor();
  await p.getByRole('button',{name:/^VIBES\b/}).click();
- await p.getByRole('heading',{name:'R05 Legacy Bob',exact:true}).waitFor();
+ await p.locator('h4').filter({hasText:/^R05 Legacy Bob$/}).waitFor();
  assert.equal(await p.getByText('95% Vibe',{exact:false}).count(),0);
  const saved=ok(await B.c.rpc('rpc_respond_connection_pull',{p_pull_id:request,p_accept:true,p_recipient:B.profile}),'accept replay');
  assert.equal(saved.vibeId,sql("select id from public.confirmed_vibes where origin_pull_id='"+request+"'"));
@@ -84,7 +84,7 @@ try {
  assert.equal(ok(await C.c.rpc('rpc_matching_snapshot',{p_profile:C.profile}),'outsider inbox').vibes.length,0);
  // Reload in the real app; the confirmed relationship is not a local flag.
  await p.reload();await p.getByRole('button',{name:'Vibe',exact:true}).click();await p.getByRole('button',{name:/^VIBES\b/}).click();
- await p.getByRole('heading',{name:'R05 Legacy Bob',exact:true}).waitFor();
+ await p.locator('h4').filter({hasText:/^R05 Legacy Bob$/}).waitFor();
  // D14 remains independently authoritative: accepted Vibe skips; no invented Echo.
  const message=await A.c.from('direct_messages').insert({id:'r05-runtime-dm',sender_id:A.profile,recipient_id:'r05legacy',content:'synthetic confirmed message'});
  assert.equal(message.error,null);

@@ -60,7 +60,7 @@ end $$;
 -- Confirmed Vibe uses D14 shortcut without creating a follow.
 insert into public.direct_messages(id,sender_id,recipient_id,content) values
  ('r05_vibe_dm','usr_a0505000-0000-4000-8000-000000000001','r05_legacy_b','confirmed');
-do $ begin assert public.rpc_dm_pair_state('r05_legacy_b')->>'state'='open';end $;
+do $$ begin assert public.rpc_dm_pair_state('r05_legacy_b')->>'state'='open';end $$;
 set local request.jwt.claim.sub = 'a0505000-0000-4000-8000-000000000003';
 do $$ declare r jsonb; rr jsonb; begin
  assert jsonb_array_length(public.rpc_matching_snapshot('usr_a0505000-0000-4000-8000-000000000003')->'vibes')=0;
