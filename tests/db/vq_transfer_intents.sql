@@ -85,6 +85,32 @@ do $$ begin
  assert (select available_balance from public.vq_accounts where user_id='b0200000-0000-4000-8000-000000000001')=50;
  assert (select count(*) from public.vq_transactions where from_user_id='b0200000-0000-4000-8000-000000000001')=1;
 end $$;
+-- Stolen opaque reference cannot be used by another authenticated actor.
+set role authenticated;
+set request.jwt.claim.sub='b0200000-0000-4000-8000-000000000002';
+do $$ declare other_ref text; result jsonb;
+begin
+ other_ref:=public.rpc_vq_recipient('b0200000-0000-4000-8000-000000000002','r02_legacy');
+ assert other_ref ~ '^[0-9a-f]{64}$' and other_ref<>current_setting('r02.legacy_ref');
+ result:=public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000002','r02_legacy',current_setting('r02.legacy_ref'),1,'tip','foreign ref','b0200000-0000-4000-8000-000000000096');
+ assert result->>'code'='invalid_transfer','foreign opaque ref was accepted';
+end $$;
+reset role;
+-- A profile link reassigned after review cannot retarget the confirmed reference.
+update public.s00_test_identity_links set auth_user_id='b0200000-0000-4000-8000-000000000002' where legacy_profile_id='r02_legacy';
+set role authenticated;
+set request.jwt.claim.sub='b0200000-0000-4000-8000-000000000001';
+do $$ begin
+ assert (public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000001','r02_legacy',current_setting('r02.legacy_ref'),1,'tip','mapping changed','b0200000-0000-4000-8000-000000000095')->>'code')='invalid_transfer';
+end $$;
+reset role;
+update public.s00_test_identity_links set auth_user_id='b0200000-0000-4000-8000-000000000003' where legacy_profile_id='r02_legacy';
+set role authenticated;
+set request.jwt.claim.sub='b0200000-0000-4000-8000-000000000001';
+do $$ begin
+ assert (public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000001','r02_legacy',current_setting('r02.legacy_ref'),1,'tip','mapping changed','b0200000-0000-4000-8000-000000000095')->>'code')='invalid_transfer','restored mapping reactivated a refused intent';
+end $$;
+reset role;
 -- Erasure preserves anonymization and must not re-enable an already spent key.
 set request.jwt.claim.sub='';
 select public.vq_erase_account('b0200000-0000-4000-8000-000000000002');

@@ -12,8 +12,9 @@ interface PurseTabProps {
 
 export const PurseTab: React.FC<PurseTabProps> = ({ user }) => <PurseWallet key={user?.id ?? 'guest'} user={user} />;
 
-const PurseWallet: React.FC<PurseTabProps> = ({ user }) => {
-  const { actor, currentRef, generation } = useVqSession(user?.id);
+const PurseWallet: React.FC<PurseTabProps> = ({ user: sourceUser }) => {
+  const { actor, currentRef, generation } = useVqSession(sourceUser?.id);
+  const user = actor ? sourceUser : null;
   const request = useRef(0);
   const [walletOwner, setWalletOwner] = useState<string | null>(null);
   const [transactions, setTransactions] = useState<VQTransaction[]>([]);
@@ -124,7 +125,7 @@ const PurseWallet: React.FC<PurseTabProps> = ({ user }) => {
         </div>
       </div>
 
-      {KARMA && actor && user && <KarmaScore key={user.id} onLoaded={() => void loadWalletData()} />}
+      {KARMA && user && <KarmaScore key={user.id} onLoaded={() => void loadWalletData()} />}
 
       {/* Quick Action Row (Phantom-like wallet actions) */}
       <div className="grid grid-cols-3 gap-3">
