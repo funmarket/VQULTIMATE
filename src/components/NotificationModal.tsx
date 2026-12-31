@@ -58,7 +58,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ inbox, onC
           </button>
         </div>
 
-        {inbox.profile && <HandshakeRequests key={inbox.sessionKey + ':' + inbox.profile} userId={inbox.profile} canAct={inbox.canAct} onDecision={() => void inbox.refresh(true)} />}
+        {inbox.profile && <HandshakeRequests key={inbox.sessionKey + ':' + inbox.profile} userId={inbox.profile} canAct={inbox.canAct} />}
         {inbox.status === 'unavailable' && <div role="alert" className="text-xs text-red-600 dark:text-red-400">Notifications unavailable. {notifications.length > 0 && 'Showing last loaded notifications.'} <button onClick={() => void inbox.refresh(true)} className="underline">Retry</button></div>}
         {inbox.readError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">Could not mark notification read. Please try again.</p>}
 

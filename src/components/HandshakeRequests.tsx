@@ -5,7 +5,7 @@ import { Avatar } from './Avatar';
 import { acceptHandshake, declineHandshake, fetchIncomingRequests, type HandshakeRequest } from '../domains/d22_handshake';
 
 /** Requests waiting for the signed-in person. Shows nothing when there are none. */
-export function HandshakeRequests({ userId, onDecision, canAct = () => true }: { userId: string; onDecision?: () => void; canAct?: () => boolean }) {
+export function HandshakeRequests({ userId, canAct = () => true }: { userId: string; canAct?: () => boolean }) {
   const { t } = useTranslation();
   const [requests, setRequests] = useState<HandshakeRequest[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -31,7 +31,7 @@ export function HandshakeRequests({ userId, onDecision, canAct = () => true }: {
     try {
       const res = await decide(id, userId);
       if (!live.current || !canAct()) return;
-      if (res.success) { setRequests(list => list.filter(r => r.id !== id)); onDecision?.(); }
+      if (res.success) setRequests(list => list.filter(r => r.id !== id));
       else setFailed(id);
     } catch {
       if (live.current) setFailed(id);

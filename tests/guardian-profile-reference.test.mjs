@@ -77,12 +77,12 @@ test('A Handshake can be answered by the person who received it', () => {
   const read = path => readFileSync(resolve(path), 'utf8');
   assert.match(read('src/domains/d22_handshake/requests.ts'), /\.eq\('guardian_id', userId\)/, 'lists requests sent to me');
   assert.match(read('src/components/HandshakeRequests.tsx'), /decide\(id, userId\)/, 'answers as me');
-  assert.match(read('src/components/NotificationModal.tsx'), /<HandshakeRequests userId=\{userId\}/, 'listed in notifications');
+  assert.match(read('src/components/NotificationModal.tsx'), /<HandshakeRequests[^>]*userId=\{inbox\.profile\}/, 'listed in notifications');
   assert.doesNotMatch(read('src/components/guardianDetail/useGuardianHandshake.ts'), /(accept|decline)Handshake\(activeHandshakeId, guardian\.id\)/);
 });
 
 test('Waiting Handshake requests count on the bell', () => {
   const read = path => readFileSync(resolve(path), 'utf8');
-  assert.match(read('src/components/useBellCount.ts'), /countIncomingRequests\(userId\)/, 'requests are counted');
-  assert.match(read('src/App.tsx'), /useBellCount\(user\?\.id, isNotificationsOpen\)/, 'recounted when the window closes');
+  assert.match(read('src/domains/d23_notifications/useNotificationInbox.ts'), /countIncomingRequests\(profile,true\)/, 'requests are counted');
+  assert.match(read('src/App.tsx'), /useNotificationInbox\(user\?\.id, isNotificationsOpen\)/, 'recounted when the window closes');
 });

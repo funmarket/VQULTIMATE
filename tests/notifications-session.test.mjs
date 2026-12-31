@@ -6,8 +6,14 @@ register('./helpers/mock-loader.mjs', import.meta.url);
 const dom = new JSDOM('<!doctype html><body></body>', {url:'http://localhost/'});
 Object.defineProperty(globalThis,'window',{configurable:true,value:dom.window});
 Object.defineProperty(globalThis,'localStorage',{configurable:true,value:dom.window.localStorage});
+for(const k of ['document','navigator','Element','HTMLElement','Node','Event','MutationObserver']) Object.defineProperty(globalThis,k,{configurable:true,value:dom.window[k]});
+globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const {fetchNotifications,markNotificationRead}=await import('../src/domains/d23_notifications/api.ts');
 const {mockState,resetMockState,switchMockActor}=await import('./helpers/supabase-mock.mjs');
+const React=await import('react');
+const {createRoot}=await import('react-dom/client');
+const {act}=React;
+const {useNotificationInbox}=await import('../src/domains/d23_notifications/useNotificationInbox.ts');
 test.beforeEach(()=>{resetMockState();localStorage.clear()});
 test('obsolete unscoped local notifications cannot enter the inbox',async()=>{
  localStorage.setItem('vq_notifications_local',JSON.stringify([{id:'private-A',title:'A private notice',message:'private',type:'system',read:false,created_at:'2026-01-01T00:00:00Z'}]));
@@ -17,12 +23,6 @@ test('nonowned or missing notification cannot report successful read',async()=>{
  assert.equal(await markNotificationRead('missing',mockState.me),false);
 });
 
-const React=await import('react');
-const {createRoot}=await import('react-dom/client');
-const {act}=React;
-const {useNotificationInbox}=await import('../src/domains/d23_notifications/useNotificationInbox.ts');
-globalThis.IS_REACT_ACT_ENVIRONMENT=true;
-for(const k of ['document','navigator','Element','HTMLElement','Node','Event','MutationObserver']) Object.defineProperty(globalThis,k,{configurable:true,value:dom.window[k]});
 const row=(id,user_id)=>({id,user_id,title:id,message:id,type:'system',read:false,created_at:'2026-01-01T00:00:00Z'});
 function mount(profile){
  let current;const host=document.createElement('div');document.body.appendChild(host);const root=createRoot(host);
@@ -62,4 +62,14 @@ test('authoritative mark read, replay, nonowner and unknown refusal',async()=>{
  assert.equal(await markNotificationRead('A','usr_me'),true);
  assert.equal(await markNotificationRead('A','usr_me'),true);
  assert.equal(mockState.notifications[1].read,false);
+});
+
+test('pending Handshake and DM requests count once; guest performs no inbox read',async()=>{
+ mockState.notifications=[row('ordinary','usr_me'),{...row('duplicate','usr_me'),type:'dm_request'}];
+ mockState.handshakes=[{id:'hs',guardian_id:'usr_me',user_id:'usr_other',status:'pending'}];
+ mockState.requests=[{id:'dm',recipient_id:'usr_me',requester_id:'usr_other',status:'pending'}];
+ const view=mount();await view.render('usr_me');assert.equal(view.current().count,3);
+ await act(async()=>switchMockActor(null));await view.render(undefined);assert.equal(view.current().status,'guest');
+ const before=mockState.notificationReads;await act(async()=>view.current().refresh(true));assert.equal(mockState.notificationReads,before);
+ view.close();
 });

@@ -73,8 +73,9 @@ export async function sendDirectMessage(
     if (stored.error) return { success: false, error: 'Could not verify the previous send. Try again.' };
     if (stored.data) {
       const message = stored.data as DirectMessage;
-      return message.sender_id === senderId && message.recipient_id === recipientId
-        ? {success: true, message} : {success: false, error: 'Message identity mismatch.'};
+      if (message.sender_id !== senderId || message.recipient_id !== recipientId) return {success:false,error:'Message identity mismatch.'};
+      notifyDmRequestChanged();
+      return {success:true,message};
     }
   }
   const authCheck = await checkDmAuthorization(senderId, recipientId);
@@ -105,7 +106,10 @@ export async function sendDirectMessage(
     const saved = await readback();
     if (!saved.error && saved.data) {
       const message = saved.data as DirectMessage;
-      if (message.sender_id === senderId && message.recipient_id === recipientId) return { success: true, message };
+      if (message.sender_id === senderId && message.recipient_id === recipientId) {
+        if (authCheck.state === 'request_received' || authCheck.state === 'declined_received') notifyDmRequestChanged();
+        return { success: true, message };
+      }
     }
     // Only a definite rejection permits cleanup. A network failure can have committed.
     if (attachment && !saved.error && !saved.data && error?.code?.match(/^(22|23|42)/)) {
@@ -121,6 +125,7 @@ export async function sendDirectMessage(
     }
     return { success: false, error: 'Message was not sent. Please try again.' };
   }
+  if (authCheck.state === 'request_received' || authCheck.state === 'declined_received') notifyDmRequestChanged();
   return { success: true, message: data as DirectMessage };
 }
 
@@ -211,6 +216,7 @@ export async function countIncomingDmRequests(_userId: string, strict = false): 
 }
 
 const dmRequestChanges = new Set<() => void>();
+function notifyDmRequestChanged() { for (const listener of dmRequestChanges) listener(); }
 export function onDmRequestChanged(listener: () => void): () => void {
   dmRequestChanges.add(listener);
   return () => { dmRequestChanges.delete(listener); };
@@ -219,7 +225,7 @@ export function onDmRequestChanged(listener: () => void): () => void {
 export async function respondToDmRequest(requestId: string, accept: boolean): Promise<{ success: boolean; error?: string }> {
   const { error } = await supabase.rpc('rpc_respond_dm_request', { p_request_id: requestId, p_accept: accept });
   if (error) return { success: false, error: error.message || 'Your answer could not be saved. Please try again.' };
-  for (const listener of dmRequestChanges) listener();
+  notifyDmRequestChanged();
   return { success: true };
 }
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { countIncomingRequests } from '../d22_handshake';
+import { countIncomingRequests, onHandshakeRequestChanged } from '../d22_handshake';
 import { countIncomingDmRequests, onDmRequestChanged } from '../d14_messaging';
 import { fetchNotificationSnapshot, saveNotificationRead } from './api';
 import type { NotificationSnapshot } from './types';
@@ -88,6 +88,7 @@ export function useNotificationInbox(profileId: string | undefined, windowOpen: 
 
   useEffect(() => { void refresh(); }, [scope,profileId,windowOpen,refresh]);
   useEffect(() => onDmRequestChanged(() => void refresh(true)), [refresh]);
+  useEffect(() => onHandshakeRequestChanged(() => void refresh(true)), [refresh]);
   useEffect(() => {
     const onShow = () => { if (document.visibilityState === 'visible') void refresh(); };
     const online = () => { void refresh(true); };

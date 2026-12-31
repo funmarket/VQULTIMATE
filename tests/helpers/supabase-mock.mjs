@@ -2,6 +2,7 @@ export const mockState = {
   me: 'usr_me',
   authListeners: new Set(),
   notificationError: false,
+  notificationReads: 0,
   notificationDelay: null,
   notificationWriteDelay: null,
   notificationOwnerIds: null,
@@ -27,6 +28,7 @@ export function resetMockState() {
   mockState.me = 'usr_me';
   mockState.authListeners.clear();
   mockState.notificationError=false;
+  mockState.notificationReads=0;
   mockState.notificationDelay=null;
   mockState.notificationWriteDelay=null;
   mockState.notificationOwnerIds=null;
@@ -115,6 +117,7 @@ export const supabase = {
   }) },
   rpc: async (name, args = {}) => {
     if (name === 'rpc_notification_inbox') {
+      mockState.notificationReads++;
       if (!mockState.me || args.p_actor !== mockState.me || mockState.notificationError) return {data:null,error:{message:'unavailable'}};
       const ids=mockState.notificationOwnerIds || [mockState.me];
       const rows=mockState.notifications.filter(n=>!n.user_id || ids.includes(n.user_id));

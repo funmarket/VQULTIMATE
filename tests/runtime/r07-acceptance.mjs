@@ -36,6 +36,7 @@ try {
  sql("insert into public.notifications(id,title,message,type,user_id,read,created_at) select 'r07-a-'||i,'A private notice '||i,'A private body','system','r07legacy',false,'2026-01-01'::timestamptz from generate_series(1,55)i");
  sql("insert into public.notifications(id,title,message,type,user_id,read) values('r07-b','B private notice','B private body','system','"+B.profile+"',false),('r07-dm','Message request','Someone sent you a message request.','dm_request','"+A.profile+"',false),('r07-ownerless','Ownerless secret','x','system',null,false)");
  sql("insert into public.dm_requests(id,requester_id,recipient_id,pair_lo,pair_hi,status) values ('r07-request','"+B.profile+"','"+A.profile+"',least('"+A.id+"','"+B.id+"'),greatest('"+A.id+"','"+B.id+"'),'pending')");
+ sql("insert into public.handshakes(id,user_id,guardian_id,action_type,status) values('r07-hs','"+B.profile+"','"+A.profile+"','handshake','pending')");
  sql("update public.notifications set action_label='View request',action_url='requests' where id='r07-dm'");
  await eventually(async()=>!(await A.c.rpc('rpc_notification_inbox',{p_actor:A.id})).error,'R07 RPC ready');
  const initial=ok(await A.c.rpc('rpc_notification_inbox',{p_actor:A.id}),'actor A inbox');
@@ -54,8 +55,12 @@ try {
   await page.evaluate(async({email,password})=>{const {signInWithEmail}=await import('/src/domains/d01_auth/api.ts');await signInWithEmail(email,password)},{email:a.email,password});
  }
  await signIn(A);
+ await page.getByRole('button',{name:'Notifications (57)',exact:true}).waitFor({timeout:20000});
+ await page.getByRole('button',{name:'Notifications (57)',exact:true}).click();
+ await page.getByRole('button',{name:'Accept',exact:true}).waitFor({timeout:20000});
+ await page.getByRole('button',{name:'Accept',exact:true}).click();
  await page.getByRole('button',{name:'Notifications (56)',exact:true}).waitFor({timeout:20000});
- await page.getByRole('button',{name:'Notifications (56)',exact:true}).click();
+ assert.equal(sql("select status from public.handshakes where id='r07-hs'"),'active');
  await page.getByText('A private notice 9',{exact:true}).waitFor({timeout:20000});
  assert.equal(await page.getByText('Legacy private cache',{exact:true}).count(),0);
  assert.equal(await page.getByText('B private notice',{exact:true}).count(),0);
@@ -81,7 +86,7 @@ try {
    committed();await hold;await route.fulfill({response}).catch(()=>{});
  });
  await page.getByText('A private notice 9',{exact:true}).click();
- await saved;
+ await Promise.race([saved,delay(20000).then(()=>{throw Error('mark-read response did not arrive')})]);
  assert.equal(sql("select read from public.notifications where id='r07-a-9'"),'t');
  await page.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.ts');await supabase.auth.signOut({scope:'local'})});
  await page.getByText('Sign in to see your notifications.',{exact:true}).waitFor({timeout:20000});
@@ -96,7 +101,7 @@ try {
  await page.getByRole('button',{name:'Close Notifications'}).click();
  await page.getByTitle('Profile Console & Settings').click();
  await page.getByText('1 NEW',{exact:true}).waitFor({timeout:20000});
- console.log('R07 REAL BROWSER PASSED: exact unread count, legacy scope, pending DM dedup, failed read recovery, guest and account switch, committed delayed mark-read response, common Profile badge');
+ console.log('R07 REAL BROWSER PASSED: exact unread count, legacy scope, pending DM dedup, Handshake acceptance, request navigation, failed read recovery, guest and account switch, committed delayed mark-read response, common Profile badge');
 } catch(error) {
  for(const context of browser?.contexts()??[])for(const page of context.pages())console.error('Isolated browser visible state',(await page.locator('body').innerText().catch(()=>'' )).slice(0,2200));
  throw error;
