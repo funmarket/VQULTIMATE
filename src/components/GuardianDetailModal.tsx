@@ -77,7 +77,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
           <GuardianIdentity guardian={guardian} handshake={handshake} />
           <GuardianAbout guardian={guardian} />
           <GuardianTours guardian={guardian} currentUser={currentUser} trails={trails} onToast={onToast} onReserveTour={onReserveTour} />
-          <GuardianReviews guardian={guardian} currentUser={currentUser} handshakeStatus={handshake.handshakeStatus} onToast={onToast} />
+          <GuardianReviews key={handshake.reviewKey} guardian={guardian} currentUser={currentUser} handshakeStatus={handshake.handshakeStatus} eligible={handshake.eligible} actor={handshake.reviewActor} onToast={onToast} />
         </div>
 
         {/* Fixed Sticky Bottom Action Bar matching Screenshot 2 */}

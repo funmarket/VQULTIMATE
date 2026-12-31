@@ -3,6 +3,9 @@ export const mockState = {
   authListeners: new Set(),
   notificationError: false,
   handshakeCountError: false,
+  handshakePairError:false,
+  handshakePairDelay:null,
+  reviewStateError:false,
   dmCountError: false,
   notificationReads: 0,
   notificationDelay: null,
@@ -31,6 +34,7 @@ export function resetMockState() {
   mockState.authListeners.clear();
   mockState.notificationError=false;
   mockState.handshakeCountError=false;
+  mockState.handshakePairError=false;mockState.handshakePairDelay=null;mockState.reviewStateError=false;
   mockState.dmCountError=false;
   mockState.notificationReads=0;
   mockState.notificationDelay=null;
@@ -121,6 +125,28 @@ export const supabase = {
     remove: async paths => { for (const path of paths) mockState.files.delete(path); return {error:null}; }
   }) },
   rpc: async (name, args = {}) => {
+    if(name==='rpc_handshake_pair'){
+      const ids=mockState.notificationOwnerIds||[mockState.me];
+      if(mockState.handshakePairError||args.p_actor!==mockState.me||!ids.includes(args.p_profile))return {data:null,error:{message:'unavailable'}};
+      const rows=mockState.handshakes.filter(r=>(ids.includes(r.user_id)&&r.guardian_id===args.p_other)||(ids.includes(r.guardian_id)&&r.user_id===args.p_other));
+      const pending=rows.find(r=>r.status==='pending'),proof=rows.find(r=>['accepted','active'].includes(r.status)),row=proof||pending||rows[0];
+      const data={status:proof?'accepted':pending?(ids.includes(pending.user_id)?'pending_sent':'pending_received'):row?.status||'none',eligible:!!proof,handshake:row?{...row}:null,pending:pending?{...pending}:null};
+      if(mockState.handshakePairDelay)await mockState.handshakePairDelay;
+      return {data,error:null};
+    }
+    if(name==='rpc_handshake_decide'){
+      const ids=mockState.notificationOwnerIds||[mockState.me];
+      const row=mockState.handshakes.find(r=>r.id===args.p_id&&r.guardian_id===args.p_recipient&&ids.includes(r.guardian_id));
+      if(args.p_actor!==mockState.me||!row)return {data:null,error:null};
+      const target=args.p_accept?'active':'declined';
+      if(row.status!=='pending'&&row.status!==target)return {data:null,error:null};
+      row.status=target;return {data:{...row},error:null};
+    }
+    if(name==='rpc_guardian_reviewed'){
+      const ids=mockState.notificationOwnerIds||[mockState.me];
+      if(mockState.reviewStateError||args.p_actor!==mockState.me||!ids.includes(args.p_profile))return {data:null,error:{message:'unavailable'}};
+      return {data:mockState.guardianReviews.some(r=>ids.includes(r.user_id)&&r.guardian_id===args.p_guardian),error:null};
+    }
     if (name === 'rpc_notification_inbox') {
       mockState.notificationReads++;
       if (!mockState.me || args.p_actor !== mockState.me || mockState.notificationError) return {data:null,error:{message:'unavailable'}};

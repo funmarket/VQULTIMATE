@@ -47,7 +47,7 @@ async function waitFor(check, label) {
 test('Guardian reviews explain when a Handshake is still required', async () => {
   resetMockState();
   const view = mount(React.createElement(GuardianReviews, {
-    guardian, currentUser: user, handshakeStatus: 'none'
+    guardian, currentUser: user, actor:'usr_me', eligible:true, handshakeStatus: 'none'
   }));
   await waitFor(() => view.host.textContent.includes('Handshake required before reviews can be posted.'), 'missing handshake gate');
   assert.equal(view.host.querySelector('form'), null);
@@ -57,7 +57,7 @@ test('Guardian reviews explain when a Handshake is still required', async () => 
 test('Guardian reviews explain a pending Handshake', async () => {
   resetMockState();
   const view = mount(React.createElement(GuardianReviews, {
-    guardian, currentUser: user, handshakeStatus: 'pending_sent'
+    guardian, currentUser: user, actor:'usr_me', eligible:true, handshakeStatus: 'pending_sent'
   }));
   await waitFor(() => view.host.textContent.includes('Your Handshake is still waiting.'), 'missing pending copy');
   assert.equal(view.host.querySelector('form'), null);
@@ -67,7 +67,7 @@ test('Guardian reviews explain a pending Handshake', async () => {
 test('Guardian reviews show the form after an accepted Handshake', async () => {
   resetMockState();
   const view = mount(React.createElement(GuardianReviews, {
-    guardian, currentUser: user, handshakeStatus: 'accepted'
+    guardian, currentUser: user, actor:'usr_me', eligible:true, handshakeStatus: 'accepted'
   }));
   await waitFor(() => view.host.querySelector('form'), 'review form missing');
   view.unmount();
@@ -79,7 +79,7 @@ test('Guardian reviews say when this person already reviewed', async () => {
     id: 'rev_1', guardian_id: 'usr_guide', user_id: 'usr_me', user_name: 'Me', rating: 5, comment: 'Great walk', created_at: '2026-12-01T00:00:00.000Z'
   }];
   const view = mount(React.createElement(GuardianReviews, {
-    guardian, currentUser: user, handshakeStatus: 'accepted'
+    guardian, currentUser: user, actor:'usr_me', eligible:true, handshakeStatus: 'accepted'
   }));
   await waitFor(() => view.host.textContent.includes('You already shared a review for this Guardian.'), 'missing already-reviewed state');
   assert.equal(view.host.querySelector('form'), null);
@@ -94,4 +94,16 @@ test('a successful empty remote Handshake read cannot resurrect global cached ac
     const result=await getHandshakeStatus(user.id,guardian.id);
     assert.equal(result.status,'none');
   } finally { localStorage.removeItem('vq_handshakes_store'); }
+});
+
+test('review form does not become available when already-reviewed read fails',async()=>{
+ resetMockState();mockState.reviewStateError=true;
+ const view=mount(React.createElement(GuardianReviews,{guardian,currentUser:user,actor:'usr_me',eligible:true,handshakeStatus:'accepted'}));
+ await waitFor(()=>view.host.textContent.includes('Review eligibility unavailable.'),'missing unknown eligibility');
+ assert.equal(view.host.querySelector('form'),null);view.unmount();
+});
+test('stale accepted display is not review authority',async()=>{
+ resetMockState();const view=mount(React.createElement(GuardianReviews,{guardian,currentUser:user,actor:'usr_me',eligible:false,handshakeStatus:'accepted'}));
+ await waitFor(()=>view.host.textContent.includes('Review eligibility unavailable.'),'missing stale restriction');
+ assert.equal(view.host.querySelector('form'),null);view.unmount();
 });

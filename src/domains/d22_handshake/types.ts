@@ -12,3 +12,5 @@ export interface HandshakeRecord {
 }
 
 export type HandshakeStatus = 'none' | 'pending_sent' | 'pending_received' | 'accepted' | 'declined';
+
+export interface HandshakeSnapshot { status: HandshakeStatus; handshake?: HandshakeRecord; eligible: boolean; pending?: HandshakeRecord; }

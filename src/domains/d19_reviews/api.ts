@@ -39,16 +39,19 @@ export async function fetchGuardianReviews(guardianId: string): Promise<Guardian
   return (data as Record<string, unknown>[]).map(mapReview);
 }
 
-export async function hasReviewedGuardian(guardianId: string, reviewerId: string): Promise<boolean> {
-  if (!guardianId || !reviewerId) return false;
-  const { data, error } = await supabase
-    .from('guardian_reviews')
-    .select('id')
-    .eq('guardian_id', guardianId)
-    .eq('user_id', reviewerId)
-    .limit(1);
-  if (error) throw new Error('Could not check your review: ' + error.message);
-  return Boolean(data?.length);
+async function reviewActor(expected?:string):Promise<string> {
+  const {data,error}=await supabase.auth.getSession();
+  const actor=data.session?.user.id;
+  if(error||!actor||(expected&&actor!==expected))throw new Error('Review session unavailable.');
+  return actor;
+}
+
+export async function hasReviewedGuardian(guardianId: string, reviewerId: string, expectedActor?:string): Promise<boolean> {
+  if (!guardianId || !reviewerId) throw new Error('Review identity unavailable.');
+  const actor=await reviewActor(expectedActor);
+  const {data,error}=await supabase.rpc('rpc_guardian_reviewed',{p_actor:actor,p_profile:reviewerId,p_guardian:guardianId});
+  if(error||typeof data!=='boolean')throw new Error('Could not check your review.');
+  return data;
 }
 
 export async function submitGuardianReview(input: {
@@ -58,6 +61,7 @@ export async function submitGuardianReview(input: {
   reviewerAvatar?: string;
   rating: number;
   comment: string;
+  expectedActor?: string;
 }): Promise<{ success: boolean; review?: GuardianReview; error?: string; notSaved?: boolean }> {
   if (!input.reviewerId) return { success: false, error: 'Sign in before submitting a review.' };
   if (!input.guardianId) return { success: false, error: 'Target Guardian is required.' };
@@ -72,31 +76,22 @@ export async function submitGuardianReview(input: {
   }
 
   // Handshake gating check per reference specification. The database enforces the same rule.
-  const isEligible = await hasCompletedHandshake(input.reviewerId, input.guardianId);
+  const actor=await reviewActor(input.expectedActor);
+  const isEligible = await hasCompletedHandshake(input.reviewerId, input.guardianId,actor);
   if (!isEligible) {
     return { success: false, error: 'Handshake required before reviews can be posted.' };
   }
 
-  const already = await hasReviewedGuardian(input.guardianId, input.reviewerId);
+  const already = await hasReviewedGuardian(input.guardianId, input.reviewerId,actor);
   if (already) {
     return { success: false, error: 'You already reviewed this Guardian.' };
   }
 
   const rating = Math.max(1, Math.min(5, Math.round(input.rating || 5)));
-  const { data, error } = await supabase
-    .from('guardian_reviews')
-    .insert([{
-      id: 'rev_' + crypto.randomUUID(),
-      guardian_id: input.guardianId,
-      user_id: input.reviewerId,
-      // Placeholders only. The database stamps the profile name, photo and Handshake.
-      user_name: 'Explorer',
-      user_avatar_url: null,
-      rating,
-      comment: trimmed
-    }])
-    .select()
-    .single();
+  const {data,error}=await supabase.rpc('rpc_guardian_review_submit',{
+    p_actor:actor,p_profile:input.reviewerId,p_guardian:input.guardianId,
+    p_id:'rev_'+crypto.randomUUID(),p_rating:rating,p_comment:trimmed
+  });
 
   if (error || !data) {
     console.warn('Guardian review was not saved:', error?.message);

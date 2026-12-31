@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Award, Send, Sparkles, Star } from 'lucide-react';
 import type { VibeGuardian } from '../../domains/d06_trails';
@@ -6,10 +6,12 @@ import { askForAccount, type UserProfile } from '../../domains/d01_auth';
 import { fetchGuardianReviews, hasReviewedGuardian, submitGuardianReview, GuardianReview } from '../../domains/d19_reviews';
 import type { HandshakeStatus } from '../../domains/d22_handshake';
 
-export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToast }: {
+export function GuardianReviews({ guardian, currentUser, handshakeStatus, eligible, actor, onToast }: {
   guardian: VibeGuardian;
   currentUser: UserProfile | null;
   handshakeStatus: HandshakeStatus;
+  eligible: boolean;
+  actor?: string;
   onToast?: (message: string) => void;
 }) {
   const { t } = useTranslation();
@@ -20,7 +22,9 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
-  const [alreadyReviewed, setAlreadyReviewed] = useState(false);
+  const [alreadyReviewed, setAlreadyReviewed] = useState<boolean|null>(null);
+  const live=useRef(false);
+  useEffect(()=>{live.current=true;return()=>{live.current=false;};},[]);
 
   // Load Handshake-gated reviews
   useEffect(() => {
@@ -28,24 +32,22 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
     setReviewsLoading(true);
     setLoadFailed(false);
     setReviews([]);
-    setAlreadyReviewed(false);
+    setAlreadyReviewed(null);
     void fetchGuardianReviews(guardian.id)
       .then(items => {
         if (!active) return;
         setReviews(items);
-        if (currentUser?.id) {
-          setAlreadyReviewed(items.some(item => item.reviewer_id === currentUser.id));
-        }
+
       })
       .catch(() => { if (active) setLoadFailed(true); })
       .finally(() => { if (active) setReviewsLoading(false); });
-    if (currentUser?.id) {
-      void hasReviewedGuardian(guardian.id, currentUser.id)
-        .then(reviewed => { if (active && reviewed) setAlreadyReviewed(true); })
-        .catch(() => {});
+    if (currentUser?.id && actor) {
+      void hasReviewedGuardian(guardian.id, currentUser.id,actor)
+        .then(reviewed => { if (active) setAlreadyReviewed(reviewed); })
+        .catch(() => {if(active)setAlreadyReviewed(null);});
     }
     return () => { active = false; };
-  }, [guardian.id, currentUser?.id]);
+  }, [guardian.id, currentUser?.id,actor,eligible]);
 
   // Submit Review
   const handleSubmitReview = async (e: React.FormEvent) => {
@@ -54,6 +56,7 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
       askForAccount();
       return;
     }
+    if(!eligible||!actor||alreadyReviewed!==false||submittingReview)return;
     setReviewError(null);
     setSubmittingReview(true);
     try {
@@ -63,9 +66,11 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
         reviewerName: currentUser.full_name || currentUser.username || 'Explorer',
         reviewerAvatar: currentUser.avatar_url,
         rating: reviewRating,
-        comment: reviewComment
+        comment: reviewComment,
+        expectedActor:actor
       });
 
+      if(!live.current)return;
       if (res.success && res.review) {
         setReviews(prev => [res.review!, ...prev]);
         setReviewComment('');
@@ -80,16 +85,19 @@ export function GuardianReviews({ guardian, currentUser, handshakeStatus, onToas
         setReviewError(res.notSaved ? t('guardianDetail.reviewNotSaved') : res.error || t('guardianDetail.reviewNotSaved'));
       }
     } catch (err) {
+      if(!live.current)return;
       setReviewError(err instanceof Error ? err.message : t('guardianDetail.reviewNotSaved'));
     } finally {
-      setSubmittingReview(false);
+      if(live.current)setSubmittingReview(false);
     }
   };
 
-  const canWriteReview = handshakeStatus === 'accepted' && !alreadyReviewed;
+  const canWriteReview = Boolean(currentUser&&actor&&eligible&&handshakeStatus==='accepted'&&alreadyReviewed===false);
   const blockedCopy = alreadyReviewed
     ? t('guardianDetail.alreadyReviewed')
-    : handshakeStatus === 'pending_sent' || handshakeStatus === 'pending_received'
+    : handshakeStatus === 'accepted' && (!eligible||alreadyReviewed===null)
+      ? 'Review eligibility unavailable. Reconnect to refresh.'
+      : handshakeStatus === 'pending_sent' || handshakeStatus === 'pending_received'
       ? t('guardianDetail.handshakePending')
       : handshakeStatus === 'declined'
         ? t('guardianDetail.handshakeDeclined')
