@@ -130,9 +130,20 @@ test('failure in either request count is unknown, not zero, and can recover',asy
  const view=mount();await view.render('usr_me');
  assert.equal(view.current().count,1);
  mockState.handshakeCountError=true;await act(async()=>view.current().refresh(true));
- assert.equal(view.current().count,null);assert.equal(view.current().items.length,1);
+ assert.equal(view.current().count,null);assert.equal(view.current().countUnavailable,true);assert.equal(view.current().items.length,1);
  mockState.handshakeCountError=false;mockState.dmCountError=true;await act(async()=>view.current().refresh(true));
- assert.equal(view.current().count,null);assert.equal(view.current().items.length,1);
+ assert.equal(view.current().count,null);assert.equal(view.current().countUnavailable,true);assert.equal(view.current().items.length,1);
  mockState.dmCountError=false;await act(async()=>view.current().refresh(true));
- assert.equal(view.current().count,1);view.close();
+ assert.equal(view.current().count,1);assert.equal(view.current().countUnavailable,false);view.close();
+});
+
+test('older profile-generation completion cannot overwrite the recovered same-account inbox',async()=>{
+ let release;
+ mockState.notificationDelay=new Promise(r=>release=r);
+ mockState.notifications=[row('old generation','usr_me')];
+ const view=mount();await view.render('usr_me');await view.render(undefined);
+ mockState.notificationDelay=null;mockState.notifications=[row('current generation','usr_me')];
+ await view.render('usr_me');assert.deepEqual(view.current().items.map(n=>n.title),['current generation']);
+ await act(async()=>release());assert.deepEqual(view.current().items.map(n=>n.title),['current generation']);
+ view.close();
 });

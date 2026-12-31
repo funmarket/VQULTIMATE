@@ -20,7 +20,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ inbox, onC
     const unread = notifications.filter(n => !n.read).length;
     const matches = notifications.filter(n => n.type === 'match' || n.title.toLowerCase().includes('match')).length;
     const alerts = notifications.filter(n => n.type === 'alert' || n.type === 'system' || n.title.toLowerCase().includes('alert')).length;
-    const dms = notifications.filter(n => n.type === 'dm' || n.title.toLowerCase().includes('dm')).length;
+    const dms = notifications.filter(n => n.type === 'dm' || n.type === 'dm_request' || n.title.toLowerCase().includes('dm')).length;
     return { total, unread, matches, alerts, dms };
   }, [notifications]);
 
@@ -29,7 +29,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ inbox, onC
       if (activeFilter === 'unread') return !n.read;
       if (activeFilter === 'matches') return n.type === 'match' || n.title.toLowerCase().includes('match');
       if (activeFilter === 'alerts') return n.type === 'alert' || n.type === 'system' || n.title.toLowerCase().includes('alert');
-      if (activeFilter === 'dms') return n.type === 'dm' || n.title.toLowerCase().includes('dm');
+      if (activeFilter === 'dms') return n.type === 'dm' || n.type === 'dm_request' || n.title.toLowerCase().includes('dm');
       return true;
     });
   }, [notifications, activeFilter]);
@@ -58,8 +58,9 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ inbox, onC
           </button>
         </div>
 
-        {inbox.profile && <HandshakeRequests key={inbox.sessionKey + ':' + inbox.profile} userId={inbox.profile} canAct={inbox.canAct} />}
+        {inbox.profile && <HandshakeRequests key={JSON.stringify([inbox.sessionKey,inbox.profile,[...inbox.ownerIds].sort()])} userId={inbox.profile} ownerIds={inbox.ownerIds} canAct={inbox.canAct} />}
         {inbox.status === 'unavailable' && <div role="alert" className="text-xs text-red-600 dark:text-red-400">Notifications unavailable. {notifications.length > 0 && 'Showing last loaded notifications.'} <button onClick={() => void inbox.refresh(true)} className="underline">Retry</button></div>}
+        {inbox.countUnavailable && <div role="alert" className="text-xs text-red-600 dark:text-red-400">Request count unavailable. <button onClick={() => void inbox.refresh(true)} className="underline">Retry count</button></div>}
         {inbox.readError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">Could not mark notification read. Please try again.</p>}
 
         {/* Filter Pills Bar */}

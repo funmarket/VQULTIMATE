@@ -5,8 +5,9 @@ import { Avatar } from './Avatar';
 import { acceptHandshake, declineHandshake, fetchIncomingRequests, type HandshakeRequest } from '../domains/d22_handshake';
 
 /** Requests waiting for the signed-in person. Shows nothing when there are none. */
-export function HandshakeRequests({ userId, canAct = () => true }: { userId: string; canAct?: () => boolean }) {
+export function HandshakeRequests({ userId, ownerIds = [userId], canAct = () => true }: { userId: string; ownerIds?: readonly string[]; canAct?: () => boolean }) {
   const { t } = useTranslation();
+  const ownerKey = JSON.stringify([...new Set(ownerIds)].sort());
   const [requests, setRequests] = useState<HandshakeRequest[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -18,18 +19,19 @@ export function HandshakeRequests({ userId, canAct = () => true }: { userId: str
     let active = true;
     setRequests([]);
     setLoadFailed(false);
-    void fetchIncomingRequests(userId)
+    void fetchIncomingRequests(userId, JSON.parse(ownerKey) as string[])
       .then(items => { if (active) setRequests(items); })
       .catch(() => { if (active) setLoadFailed(true); });
     return () => { active = false; };
-  }, [userId]);
+  }, [userId,ownerKey]);
 
-  const answer = async (id: string, decide: typeof acceptHandshake) => {
-    if (!canAct()) return;
+  const answer = async (request: HandshakeRequest, decide: typeof acceptHandshake) => {
+    if (!canAct() || !ownerIds.includes(request.guardianId)) return;
+    const id = request.id;
     setBusy(id);
     setFailed(null);
     try {
-      const res = await decide(id, userId);
+      const res = await decide(id, request.guardianId);
       if (!live.current || !canAct()) return;
       if (res.success) setRequests(list => list.filter(r => r.id !== id));
       else setFailed(id);
@@ -59,14 +61,14 @@ export function HandshakeRequests({ userId, canAct = () => true }: { userId: str
                 <p className="text-xs text-[#65676B] dark:text-neutral-400 truncate">{request.handle}</p>
               </div>
               <button
-                onClick={() => answer(request.id, acceptHandshake)}
+                onClick={() => answer(request, acceptHandshake)}
                 disabled={busy !== null}
                 className="min-h-11 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
               >
                 {t('handshake.accept')}
               </button>
               <button
-                onClick={() => answer(request.id, declineHandshake)}
+                onClick={() => answer(request, declineHandshake)}
                 disabled={busy !== null}
                 className="min-h-11 px-2 text-xs font-bold text-[#65676B] dark:text-neutral-400 cursor-pointer disabled:opacity-50"
               >
