@@ -28,7 +28,7 @@ export async function fetchUserTransactions(userId: string): Promise<VQTransacti
   try {
     const authUuid = await resolveAuthUuid(userId);
     if (!authUuid) {
-      return { transactions: [], error: null };
+      return { transactions: [], error: 'Sign in again to load your transactions.' };
     }
 
     const { data, error } = await supabase
@@ -49,9 +49,8 @@ export async function fetchUserTransactions(userId: string): Promise<VQTransacti
 }
 
 // A balance or history is only ever readable for the signed-in account.
-export async function resolveAuthUuid(_identifier: string): Promise<string | null> {
-  const { data } = await supabase.auth.getUser();
-  return data.user?.id ?? null;
+export async function resolveAuthUuid(identifier: string): Promise<string | null> {
+  return resolveTransferActor(identifier);
 }
 
 export async function lookupUserByHandle(handle: string): Promise<{ id: string; username: string } | null> {
@@ -92,7 +91,8 @@ export async function executeVqTransfer(intent: TransferIntent): Promise<Transfe
     }
     const { data, error } = await supabase.rpc('rpc_send_vq_intent', {
       p_actor: intent.actor,
-      p_recipient: intent.recipient,
+      p_profile_id: intent.recipientProfileId,
+      p_recipient_ref: intent.recipientRef,
       p_amount: intent.amount,
       p_type: intent.type,
       p_note: intent.note,
@@ -100,16 +100,16 @@ export async function executeVqTransfer(intent: TransferIntent): Promise<Transfe
     });
     if (!error && data?.success) {
       const receipt = data.receipt as TransferReceipt | undefined;
-      if (receipt?.id && receipt.recipient_id === intent.recipient && Number(receipt.amount) === intent.amount &&
+      if (receipt?.id && receipt.recipient_ref === intent.recipientRef && Number(receipt.amount) === intent.amount &&
           receipt.type === intent.type && receipt.description === intent.note) {
         return { success: true, receipt };
       }
     }
-    if (!error && data?.success === false && ['insufficient_balance', 'invalid_transfer'].includes(data.code)) {
+    if (!error && data?.success === false && ['insufficient_balance', 'invalid_transfer', 'blocked', 'adult', 'suspended'].includes(data.code)) {
       return { success: false, definitive: true, error: data.error || 'Transfer refused.' };
     }
-    if (error?.code === '42501' && ['blocked', 'adult', 'suspended'].includes(error.hint || '')) {
-      return { success: false, definitive: true, error: error.message };
+    if (!error && data?.success === false && data.code === 'retired_intent') {
+      return { success: false, definitive: true, retired: true, error: data.error };
     }
     // A transport error, conflicting key or malformed reply is not evidence that no debit occurred.
     return { success: false, definitive: false,

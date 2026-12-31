@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
-import { executeVqTransfer, lookupUserByHandle, resolveTransferActor, resolveTransferRecipient } from './api';
+import { useVqSession } from './useVqSession';
+import { executeVqTransfer, lookupUserByHandle, resolveTransferRecipient } from './api';
 import {
-  acknowledgeTransferIntent, persistTransferIntent, readTransferIntent, validTransferAmount,
+  acknowledgeTransferIntent, persistTransferIntent, readTransferIntent, readExactTransferIntent, validTransferAmount,
   type TransferIntent, type TransferOutcome, type TransferReceipt
 } from './transferIntent';
 
@@ -18,7 +18,7 @@ const primary = 'px-4 py-2.5 rounded-xl bg-[#0866FF] text-white dark:bg-gradient
 const secondary = 'px-4 py-2.5 rounded-xl bg-[#E4E6EB] dark:bg-neutral-800 text-xs font-bold';
 
 export function VqTransferForm({ senderProfileId, recipient, onClose, onComplete }: Props) {
-  const [actor, setActor] = useState<string | null>(null);
+  const { actor, error: sessionError, currentRef: actorRef, generation } = useVqSession(senderProfileId);
   const [handle, setHandle] = useState('');
   const [amount, setAmount] = useState(recipient ? '50' : '');
   const [message, setMessage] = useState('');
@@ -28,41 +28,27 @@ export function VqTransferForm({ senderProfileId, recipient, onClose, onComplete
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const active = useRef(false);
-  const actorRef = useRef<string | null>(null);
   const locked = useRef(false);
-  const generation = useRef(0);
 
   useEffect(() => {
     active.current = true;
-    const revision = ++generation.current;
-    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT' || (actorRef.current && session?.user.id !== actorRef.current)) {
-        ++generation.current;
-        actorRef.current = null;
-        setActor(null);
-        setPrepared(null);
-        setPending(null);
-        setOutcome(null);
-        setError('Account changed. Close and reopen this form.');
-      }
-    });
-    resolveTransferActor(senderProfileId).then(id => {
-      if (!active.current || generation.current !== revision) return;
-      if (!id) throw new Error('Sign in again to send VQ.');
-      const saved = readTransferIntent(localStorage, id);
-      actorRef.current = id;
-      setActor(id);
-      setPending(saved);
-    }).catch(err => {
-      if (active.current && generation.current === revision) setError(err instanceof Error ? err.message : 'Could not restore transfer.');
-    });
-    return () => {
-      active.current = false;
-      ++generation.current;
-      actorRef.current = null;
-      subscription.subscription.unsubscribe();
-    };
-  }, [senderProfileId]);
+    return () => { active.current = false; };
+  }, []);
+
+  useEffect(() => {
+    // Never retain another session's draft, saved command or result in the visible form.
+    setHandle('');
+    setAmount(recipient ? '50' : '');
+    setMessage('');
+    setPrepared(null);
+    setPending(null);
+    setOutcome(null);
+    setError(null);
+    if (actor) {
+      try { setPending(readTransferIntent(localStorage, actor)); }
+      catch (err) { setError(err instanceof Error ? err.message : 'Could not restore transfer.'); }
+    }
+  }, [actor]);
 
   function begin(): boolean {
     if (locked.current || !actorRef.current) return false;
@@ -91,12 +77,12 @@ export function VqTransferForm({ senderProfileId, recipient, onClose, onComplete
       const selected = recipient ?? await lookupUserByHandle(handle);
       if (!selected) throw new Error('Recipient was not found.');
       const canonical = await resolveTransferRecipient(actor, selected.id);
-      if (!canonical || canonical === actor) throw new Error('Choose another valid explorer.');
+      if (!canonical) throw new Error('Choose another valid explorer.');
       if (!current(actor, revision)) return;
       const kind = recipient ? 'tip' : 'transfer';
       const note = (kind === 'tip' ? 'Tip to @' : 'Transfer to @') + selected.username + (message ? ': ' + message : '');
-      setPrepared({ id: crypto.randomUUID(), actor, recipient: canonical, username: selected.username,
-        type: kind, amount: value, note: note.slice(0, 200) });
+      setPrepared({ id: crypto.randomUUID(), actor, recipientProfileId: selected.id, recipientRef: canonical, username: selected.username,
+        type: kind, amount: value, note: Array.from(note).slice(0, 200).join('') });
     } catch (err) {
       if (current(actor, revision)) setError(err instanceof Error ? err.message : 'Could not prepare transfer.');
     } finally { finish(); }
@@ -107,7 +93,7 @@ export function VqTransferForm({ senderProfileId, recipient, onClose, onComplete
     const revision = generation.current;
     try {
       // A confirmed intent must survive a lost response, modal close or reload.
-      const saved = confirm ? persistTransferIntent(localStorage, intent) : readTransferIntent(localStorage, intent.actor);
+      const saved = confirm ? persistTransferIntent(localStorage, intent) : readExactTransferIntent(localStorage, intent.actor, intent.id);
       if (!current(intent.actor, revision)) return;
       setPrepared(null);
       setPending(saved);
@@ -130,14 +116,20 @@ export function VqTransferForm({ senderProfileId, recipient, onClose, onComplete
       acknowledgeTransferIntent(localStorage, pending);
       if (outcome.success) {
         onComplete(outcome.receipt, pending);
+      } else if (outcome.retired) {
+        onClose();
       } else {
-        setPending(null);
+        setPending(readTransferIntent(localStorage, pending.actor));
         setPrepared(null);
         setOutcome(null);
       }
     } catch { setError('Could not clear the saved transfer. Reopen to retrieve its result.'); }
   }
 
+  if (!actor) return <div className="space-y-3">
+    <p role="status" className="text-xs">{sessionError || 'Confirming your account…'}</p>
+    <button type="button" onClick={onClose} className={secondary}>Close</button>
+  </div>;
   const selected = pending ?? prepared;
   const notice = error ?? (outcome && !outcome.success ? outcome.error : null);
   return (
@@ -162,7 +154,7 @@ export function VqTransferForm({ senderProfileId, recipient, onClose, onComplete
               <button type="button" onClick={finishResult} className={primary}>Done</button>
             </>
           ) : outcome && outcome.definitive ? (
-            <button type="button" onClick={finishResult} className={secondary}>Return to form</button>
+            <button type="button" onClick={finishResult} className={secondary}>{outcome.retired ? 'Acknowledge and close' : 'Return to form'}</button>
           ) : (
             <div className="space-y-2">
               {pending && <p className="text-xs">Retry this exact transfer to retrieve its result. Do not start another payment for it.</p>}

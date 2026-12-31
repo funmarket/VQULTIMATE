@@ -5,6 +5,9 @@ insert into auth.users(id,raw_user_meta_data) values
  ('b0200000-0000-4000-8000-000000000001','{"handle":"r02sender","display_name":"R02 sender"}'),
  ('b0200000-0000-4000-8000-000000000002','{"handle":"r02recipient","display_name":"R02 recipient"}'),
  ('b0200000-0000-4000-8000-000000000003','{"handle":"r02other","display_name":"R02 other"}');
+insert into public.profiles(id,handle,display_name) values('r02_legacy','r02legacy','Legacy explorer');
+insert into public.s00_test_identity_links(auth_user_id,legacy_profile_id,handle,cohort_id,source_refs)
+ values('b0200000-0000-4000-8000-000000000003','r02_legacy','r02legacy','test','[]');
 update public.vq_accounts set available_balance=case when user_id='b0200000-0000-4000-8000-000000000001' then 50 else 0 end
  where user_id::text like 'b020%';
 set role authenticated;
@@ -28,16 +31,35 @@ begin
  refused:=public.rpc_send_vq('r02recipient',50,'transfer','R02 note','r02-new');
  assert not (refused->>'success')::bool and refused->>'code'='insufficient_balance','new intent overspent';
 end $$;
--- Canonical endpoint: expected actor and canonical profile resolution.
+-- Opaque endpoint: legacy links are self-only; only a scoped reference may leave the server.
 do $$
+declare ref text; legacy_ref text; result jsonb;
 begin
- assert public.rpc_vq_recipient('b0200000-0000-4000-8000-000000000001','usr_b0200000-0000-4000-8000-000000000002')='b0200000-0000-4000-8000-000000000002';
+ ref:=public.rpc_vq_recipient('b0200000-0000-4000-8000-000000000001','usr_b0200000-0000-4000-8000-000000000002');
+ legacy_ref:=public.rpc_vq_recipient('b0200000-0000-4000-8000-000000000001','r02_legacy');
+ assert ref ~ '^[0-9a-f]{64}$' and legacy_ref ~ '^[0-9a-f]{64}$' and ref<>legacy_ref,'recipient reference not opaque';
+ assert not exists(select 1 from public.s00_test_identity_links where legacy_profile_id='r02_legacy'),'legacy link exposed';
+ assert public.rpc_vq_recipient('b0200000-0000-4000-8000-000000000001','usr_b0200000-0000-4000-8000-000000000001') is null;
+ assert public.rpc_vq_recipient('b0200000-0000-4000-8000-000000000001','missing') is null;
+ perform set_config('r02.ref',ref,false);
+ perform set_config('r02.legacy_ref',legacy_ref,false);
  begin
-   perform public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000003','b0200000-0000-4000-8000-000000000002',1,'tip','forged','b0200000-0000-4000-8000-000000000099');
+   perform public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000003','usr_b0200000-0000-4000-8000-000000000002',ref,1,'tip','forged','b0200000-0000-4000-8000-000000000099');
    raise exception 'spoofed actor accepted';
  exception when insufficient_privilege then null;
  end;
- assert not (public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000001','b0200000-0000-4000-8000-000000000002',1,'tip','new','b0200000-0000-4000-8000-000000000099')->>'success')::bool;
+ begin
+   perform * from safety.vq_intent_secret;
+   raise exception 'secret readable';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+   perform * from safety.vq_transfer_refusals;
+   raise exception 'refusals readable';
+ exception when insufficient_privilege then null;
+ end;
+ result:=public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000001','usr_b0200000-0000-4000-8000-000000000002',ref,1,'tip','new','b0200000-0000-4000-8000-000000000099');
+ assert result->>'code'='insufficient_balance';
 end $$;
 reset role;
 do $$ begin
@@ -53,6 +75,10 @@ do $$ declare result jsonb;
 begin
  result:=public.rpc_send_vq('r02recipient',50,'transfer','R02 note','r02-new');
  assert not (result->>'success')::bool and result->>'code'='insufficient_balance','a previously refused key debited after replenishment';
+ result:=public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000001','usr_b0200000-0000-4000-8000-000000000002',current_setting('r02.ref'),1,'tip','new','b0200000-0000-4000-8000-000000000099');
+ assert result->>'code'='insufficient_balance','opaque refused key became payable';
+ result:=public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000001','usr_b0200000-0000-4000-8000-000000000002',current_setting('r02.ref'),2,'tip','new','b0200000-0000-4000-8000-000000000099');
+ assert result->>'code'='intent_conflict','refused immutable payload changed';
 end $$;
 reset role;
 do $$ begin
@@ -69,8 +95,8 @@ do $$
 declare result jsonb;
 begin
  result:=public.rpc_send_vq('r02other',50,'transfer','R02 note','r02-intent');
- assert result->>'code'='intent_conflict','erasure enabled reuse of an already spent intent';
- result:=public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000001','b0200000-0000-4000-8000-000000000002',50,'tip','erased','b0200000-0000-4000-8000-000000000099');
+ assert result->>'code'='retired_intent','erasure did not produce a safe terminal result';
+ result:=public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000001','usr_b0200000-0000-4000-8000-000000000002',current_setting('r02.ref'),50,'tip','erased','b0200000-0000-4000-8000-000000000098');
  assert not (result->>'success')::bool,'erased recipient received a new transfer';
 end $$;
 reset role;
@@ -78,6 +104,29 @@ do $$ begin
  assert (select available_balance from public.vq_accounts where user_id='b0200000-0000-4000-8000-000000000001')=50;
  assert (select count(*) from public.vq_transactions where from_user_id='b0200000-0000-4000-8000-000000000001')=1;
  assert exists(select 1 from public.vq_transactions where from_user_id='b0200000-0000-4000-8000-000000000001' and to_user_id is null and description is null and idempotency_key like 'erased-intent:%');
+end $$;
+-- A separate explicitly confirmed intent may succeed. No raw legacy UUID in its receipt.
+set role authenticated;
+set request.jwt.claim.sub='b0200000-0000-4000-8000-000000000001';
+do $$ declare result jsonb; again jsonb;
+begin
+ result:=public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000001','r02_legacy',current_setting('r02.legacy_ref'),20,'tip','legacy tip','b0200000-0000-4000-8000-000000000097');
+ assert (result->>'success')::bool and result->'receipt'->>'recipient_ref'=current_setting('r02.legacy_ref') and not (result->'receipt' ? 'recipient_id');
+ again:=public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000001','r02_legacy',current_setting('r02.legacy_ref'),20,'tip','legacy tip','b0200000-0000-4000-8000-000000000097');
+ assert result=again,'opaque replay receipt changed';
+end $$;
+reset role;
+set request.jwt.claim.sub='';
+select public.vq_erase_account('b0200000-0000-4000-8000-000000000003');
+set role authenticated;
+set request.jwt.claim.sub='b0200000-0000-4000-8000-000000000001';
+do $$ begin
+ assert (public.rpc_send_vq_intent('b0200000-0000-4000-8000-000000000001','r02_legacy',current_setting('r02.legacy_ref'),20,'tip','legacy tip','b0200000-0000-4000-8000-000000000097')->>'code')='retired_intent';
+end $$;
+reset role;
+do $$ begin
+ assert (select available_balance from public.vq_accounts where user_id='b0200000-0000-4000-8000-000000000001')=30;
+ assert (select count(*) from public.vq_transactions where from_user_id='b0200000-0000-4000-8000-000000000001')=2;
 end $$;
 rollback;
 select 'R02 replay receipt assertions passed';
