@@ -1,11 +1,11 @@
 import { Avatar } from './Avatar';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { SafetyMenu } from './safety/SafetySheet';
 import { useTranslation } from 'react-i18next';
 import { X, Award, Shield, MapPin, Check, AlertCircle, Send, Users, Mail } from 'lucide-react';
 import { UserProfile } from '../domains/d02_profiles';
 import { followUser, unfollowUser, checkIsFollowing } from '../domains/d03_social_graph';
-import { sendConnectionPull } from '../domains/d17_matching';
+import { sendConnectionPull, fetchPullPairState, type PullPairState } from '../domains/d17_matching';
 import { VqTransferForm } from '../domains/d20_vq_ledger';
 import { fetchMeetupsByUser } from '../domains/d10_activities';
 import { PlaceMeetup } from '../domains/d10_activities';
@@ -29,7 +29,12 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
 }) => {
   const { t } = useTranslation();
   const [isFollowing, setIsFollowing] = useState(false);
-  const [pullPending, setPullPending] = useState(false);
+  const pairScope = (currentUser?.id || '') + ':' + profile.id;
+  const owner = useRef(pairScope); owner.current = pairScope;
+  const generation = useRef(0);
+  const [pair, setPair] = useState<{ scope: string; state: PullPairState }>({ scope: '', state: 'unavailable' });
+  const pullState = !currentUser ? 'none' : pair.scope === pairScope ? pair.state : 'unavailable';
+  const pullPending = pullState !== 'none' && pullState !== 'unavailable';
   const [loading, setLoading] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
 
@@ -38,6 +43,20 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   const [userMeetups, setUserMeetups] = useState<PlaceMeetup[]>([]);
 
   const isSelf = currentUser?.id === profile.id || (currentUser?.username && currentUser.username === profile.username);
+
+  useEffect(() => {
+    setLoading(false);
+    let active = true;
+    const refresh = async () => {
+      if (!currentUser?.id || isSelf) return;
+      const ticket = ++generation.current;
+      const state = await fetchPullPairState(currentUser.id, profile.id);
+      if (active && owner.current === pairScope && ticket === generation.current) setPair({scope:pairScope,state});
+    };
+    void refresh();
+    window.addEventListener('focus',refresh); window.addEventListener('online',refresh);
+    return () => { active=false; ++generation.current; window.removeEventListener('focus',refresh); window.removeEventListener('online',refresh); };
+  }, [currentUser?.id, profile.id, isSelf, pairScope]);
 
   const refreshFollow = () => {
     if (currentUser?.id && profile.id && !isSelf) {
@@ -100,11 +119,17 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
     }
 
     setLoading(true);
-    const res = await sendConnectionPull(currentUser.id, profile.id);
-    if (res.success) {
-      setPullPending(true);
+    const actor = currentUser.id;
+    const scope = pairScope;
+    ++generation.current;
+    const res = await sendConnectionPull(actor, profile.id);
+    const saved = await fetchPullPairState(actor, profile.id);
+    if (owner.current !== scope) return;
+    ++generation.current;
+    setPair({scope,state:saved});
+    if (res.success && saved === 'pending_sent') {
       if (onToast) onToast(`Request sent to @${profile.username}. When they accept, you will have a confirmed Vibe.`);
-    } else {
+    } else if (!res.success && saved !== 'pending_sent') {
       setFeedbackError(res.error || 'Failed to send PULL.');
     }
     setLoading(false);
@@ -294,14 +319,12 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
                 }`}
                 title="Ask to connect. When they accept, you will have a confirmed Vibe."
               >
-                {pullPending ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    <span>PULLED</span>
-                  </>
-                ) : (
-                  <span>PULL</span>
-                )}
+                {pullState === 'pending_sent' ? (
+                  <><Check className="w-3.5 h-3.5" /><span>PULLED</span></>
+                ) : pullState === 'pending_received' ? <span>PULL RECEIVED</span>
+                  : pullState === 'confirmed' ? <span>CONFIRMED VIBE</span>
+                  : pullPending ? <span>{pullState === 'passed' || pullState === 'cancelled' ? 'ANSWERED' : 'PULL ACCEPTED'}</span>
+                  : <span>PULL</span>}
               </button>
             </div>
           )}

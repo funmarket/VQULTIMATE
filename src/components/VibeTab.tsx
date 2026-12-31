@@ -6,7 +6,7 @@ import { checkPlatformAdmin, askForAccount } from '../domains/d01_auth';
 import { fetchVibePosts, VibePostItem, VibeComment } from '../domains/d12_social';
 import { fetchDemoProfiles, UserProfile } from '../domains/d02_profiles';
 import { fetchOrbitProfiles, fetchEchoProfiles } from '../domains/d03_social_graph';
-import { fetchPendingPulls, fetchConfirmedVibes, ConnectionPull, ConfirmedVibe } from '../domains/d17_matching';
+import { useMatchingInbox } from '../domains/d17_matching/useMatchingInbox';
 import { checkDmAuthorization, fetchDirectMessages, DirectMessage } from '../domains/d14_messaging';
 import {
   fetchDriftRooms,
@@ -41,8 +41,8 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
   const [demoProfiles, setDemoProfiles] = useState<UserProfile[]>([]);
   const [orbitProfiles, setOrbitProfiles] = useState<UserProfile[]>([]);
   const [echoProfiles, setEchoProfiles] = useState<UserProfile[]>([]);
-  const [pendingPulls, setPendingPulls] = useState<ConnectionPull[]>([]);
-  const [confirmedVibes, setConfirmedVibes] = useState<ConfirmedVibe[]>([]);
+  const matching = useMatchingInbox(user?.id || '', activeSubTab);
+  const { pending: pendingPulls, vibes: confirmedVibes } = matching.snapshot;
   const [spotMeetups, setSpotMeetups] = useState<PlaceMeetup[]>([]);
   
   const [activePostId, setActivePostId] = useState<string | null>(null);
@@ -118,13 +118,9 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
     if (user?.id) {
       fetchOrbitProfiles(user.id).then(setOrbitProfiles);
       fetchEchoProfiles(user.id).then(setEchoProfiles);
-      fetchPendingPulls(user.id).then(setPendingPulls);
-      fetchConfirmedVibes(user.id).then(setConfirmedVibes);
     } else {
       setOrbitProfiles([]);
       setEchoProfiles([]);
-      setPendingPulls([]);
-      setConfirmedVibes([]);
     }
 
     return () => unsub();
@@ -391,6 +387,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
         setChatMessages={setChatMessages}
         activeSubTab={activeSubTab}
         confirmedVibes={confirmedVibes}
+        matchingStatus={matching.status}
         setSelectedProfile={setSelectedProfile}
       />
 
@@ -414,11 +411,11 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
 
       <PullsPanel
         user={user}
-        setPendingPulls={setPendingPulls}
-        setConfirmedVibes={setConfirmedVibes}
+        refreshMatching={matching.refresh}
         showToast={showToast}
         activeSubTab={activeSubTab}
         pendingPulls={pendingPulls}
+        matchingStatus={matching.status}
         setSelectedProfile={setSelectedProfile}
       />
 
@@ -471,7 +468,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
           isPlatformAdmin={isPlatformAdmin}
           onLeave={() => setActiveDriftRoom(null)}
           onConfirmedVibeEstablished={() => {
-            if (user?.id) fetchConfirmedVibes(user.id).then(setConfirmedVibes);
+            if (user?.id) void matching.refresh();
             showToast('✨ Double-match Confirmed! Unlocked in VIBES squad.');
           }}
         />
