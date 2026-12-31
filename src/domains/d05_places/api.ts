@@ -1,5 +1,6 @@
 import { FRESHNESS } from '../../lib/features';
 import { fetchConfirmedDates } from './freshness';
+import { fetchPlaceStatistics } from './stats';
 import { supabase } from '@/lib/supabase';
 import { calculateDistanceMeters, getDeviceLocation, UserCoordinates } from '../d04_geo_presence';
 import { VibePlace, VibeCategory } from './types';
@@ -82,20 +83,11 @@ async function loadPlaces(
 
   const placeIds: string[] = data.places.map((p: any) => p.id).filter(Boolean);
 
-  type PlaceStats = { place_id: string; reward: number | null; pool: number | null; confidence: number | null; confirmations: number; checkins: number };
-  const stats = new Map<string, PlaceStats>();
-  if (placeIds.length > 0) {
-    // Places still show without these numbers if this one request fails.
-    const { data: rows, error: statsError } = await supabase
-      .rpc('vq_place_stats', { p_place_ids: placeIds })
-      .abortSignal(signal ?? new AbortController().signal);
-    if (statsError) console.warn('Place activity unavailable:', statsError.message);
-    for (const row of (rows ?? []) as PlaceStats[]) stats.set(row.place_id, row);
-  }
+  const stats=await fetchPlaceStatistics(placeIds,signal);
 
   const confirmed = FRESHNESS && placeIds.length > 0 ? await fetchConfirmedDates(placeIds, signal) : null;
 
-  const places: VibePlace[] = data.places.map(({ ai_match_score: _sameForEveryone, ...p }: any) => {
+  const places: VibePlace[] = data.places.filter((p:any)=>stats.get(String(p.id))?.status!=='missing').map(({ ai_match_score: _sameForEveryone, ...p }: any) => {
     const dist =
       typeof p.distance_meters === 'number'
         ? p.distance_meters
@@ -109,12 +101,13 @@ async function loadPlaces(
       distance_km: Number((dist / 1000).toFixed(2)),
       rating: typeof p.rating === 'number' ? p.rating : undefined,
       reviews_count: typeof p.reviews_count === 'number' ? p.reviews_count : undefined,
-      is_promoted: activity?.reward != null,
+      stats_status:activity?.status??'unavailable',
+      is_promoted: activity?.status==='available'?activity.reward != null:undefined,
       vq_reward: activity?.reward ?? undefined,
       promotion_pool: activity?.pool ?? undefined,
       vibe_confidence: activity?.confidence ?? undefined,
-      confirmations_count: Number(activity?.confirmations ?? 0),
-      checkins_count: Number(activity?.checkins ?? 0),
+      confirmations_count: activity?.confirmations ?? undefined,
+      checkins_count: activity?.checkins ?? undefined,
       confirmed_at: confirmed?.get(String(p.id))?.confirmed_at,
       reported_at: confirmed?.get(String(p.id))?.reported_at
     };

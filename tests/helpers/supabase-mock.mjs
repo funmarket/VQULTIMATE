@@ -2,6 +2,8 @@ export const mockState = {
   me: 'usr_me',
   authListeners: new Set(),
   notificationError: false,
+  placeStats:null,
+  validationResult:null,
   handshakeCountError: false,
   handshakePairError:false,
   handshakePairDelay:null,
@@ -34,6 +36,7 @@ export function resetMockState() {
   mockState.me = 'usr_me';
   mockState.authListeners.clear();
   mockState.notificationError=false;
+  mockState.placeStats=null;mockState.validationResult=null;
   mockState.handshakeCountError=false;
   mockState.handshakePairError=false;mockState.handshakePairDelay=null;mockState.reviewStateError=false;mockState.reviewListDelay=null;
   mockState.dmCountError=false;
@@ -127,6 +130,8 @@ export const supabase = {
     remove: async paths => { for (const path of paths) mockState.files.delete(path); return {error:null}; }
   }) },
   rpc: async (name, args = {}) => {
+    if(name==='vq_place_stats')return mockState.placeStats===null?{data:null,error:{message:'unavailable'}}:{data:mockState.placeStats.filter(p=>args.p_place_ids.includes(p.place_id)),error:null};
+    if(name==='rpc_submit_checkin_and_validation')return args.p_actor===mockState.me&&mockState.validationResult?{data:mockState.validationResult,error:null}:{data:null,error:{message:'unavailable'}};
     if(name==='rpc_handshake_pair'){
       const ids=mockState.notificationOwnerIds||[mockState.me];
       if(mockState.handshakePairError||args.p_actor!==mockState.me||!ids.includes(args.p_profile))return {data:null,error:{message:'unavailable'}};

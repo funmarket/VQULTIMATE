@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Exact released schema profile: same migration sequence, omit only the deferred Karma migration.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+run(){ psql -X -q -v ON_ERROR_STOP=1 "$@"; }
+run -f tests/db/stubs.sql
+run -f supabase/baseline/schema.sql
+run -c 'grant select(object_path) on public.trail_media to authenticated,anon'
+while IFS= read -r migration;do
+ [[ "$migration" == *20261224200000_vibe_karma.sql ]] && continue
+ run -f "$migration"
+done < <(sed -n 's/^run -f \(supabase\/migrations\/[^ ]*\)$/\1/p' tests/db/run.sh)
+run -c "do \$\$ begin assert to_regclass('public.karma_claims') is null;assert not exists(select 1 from information_schema.columns where table_schema='public' and table_name='place_promotions' and column_name='kind');assert to_regprocedure('public.vq_place_karma(text[])') is null;end \$\$;"
+run -At -f tests/db/r04_integrity.sql
+run -At -f tests/db/place_freshness_validations.sql
+bash tests/db/r04_concurrency.sh
+echo 'R04 RELEASED NON-KARMA PROFILE PASSED'

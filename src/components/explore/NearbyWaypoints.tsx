@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Compass, Flame, MapPin } from 'lucide-react';
-import { VibePlace, computeAiVibeMatch, fetchActivePromotions } from '../../domains/d05_places';
+import { VibePlace, computeAiVibeMatch } from '../../domains/d05_places';
 import type { DeviceLocationState } from '../../domains/d04_geo_presence';
 import { UserProfile } from '../../domains/d01_auth';
 import { useTranslation } from 'react-i18next';
@@ -18,16 +18,10 @@ interface NearbyWaypointsProps {
 }
 
 export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, user, onSelectPlace, setVisibleWaypointsCount }: NearbyWaypointsProps) {
-  const [activePromos, setActivePromos] = useState<any[]>([]);
   const [openOnly, setOpenOnly] = useState(false);
   const { t } = useTranslation();
   const shown = openOnly ? places.filter(place => statusNearby(place)?.open) : places;
   const withoutHours = places.filter(place => !statusNearby(place)).length;
-  useEffect(() => {
-    fetchActivePromotions().then(map => {
-      setActivePromos(map ? Object.values(map) : []);
-    });
-  }, []);
 
   return (
     <>
@@ -66,9 +60,8 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
                 const reviewsCount = place.reviews_count || undefined;
                 const appCheckinsCount = typeof place.checkins_count === 'number' && place.checkins_count > 0 ? place.checkins_count : undefined;
                 const matchScore = computeAiVibeMatch(place, user).score;
-                const promo = activePromos.find(p => p.place_id === place.id && p.is_active && p.remaining_pool > 0);
-                const isPromoted = Boolean(place.is_promoted || (promo && promo.remaining_pool > 0));
-                const vqReward = promo ? promo.reward_per_checkin : place.vq_reward;
+                const isPromoted=place.stats_status==='available'&&place.is_promoted;
+                const vqReward=place.vq_reward;
                 return (
                   <div
                     key={place.id}
@@ -121,7 +114,7 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
                       <span className="font-semibold text-[#075CE5] dark:text-teal-300">
                         {place.distance_km !== undefined ? `${place.distance_km} km` : 'Nearby'}
                         {reviewsCount !== undefined ? ` • ${reviewsCount} review${reviewsCount === 1 ? '' : 's'}` : ''}
-                        {appCheckinsCount !== undefined ? ` • ${appCheckinsCount} check-ins` : ''}
+                        {appCheckinsCount !== undefined ? ` • ${appCheckinsCount} check-ins` : place.stats_status==='unavailable'?' • Activity unavailable':''}
                       </span>
                       <div className="flex items-center space-x-2">
                         <span className="px-3.5 py-2 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800/80 text-[#65676B] dark:text-neutral-400 border border-[#DBDBDB] dark:border-neutral-700/60 text-xs font-bold flex items-center space-x-1 shadow-xs dark:shadow">
@@ -131,12 +124,12 @@ export function NearbyWaypoints({ places, locationState, visibleWaypointsCount, 
                         {isPromoted && vqReward ? (
                           <span className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-teal-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-teal-500/30 text-xs font-bold shadow-xs dark:shadow flex items-center space-x-1">
                             <span>🚀</span>
-                            <span>+{vqReward} PTS</span>
+                            <span>{vqReward} VQ/check-in</span>
                           </span>
                         ) : (
                           <span className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30 text-xs font-bold shadow-xs dark:shadow flex items-center space-x-1">
                             <span>🚀</span>
-                            <span>Promote Spot</span>
+                            <span>{place.stats_status==='unavailable'?'Promotion unavailable':'Promote Spot'}</span>
                           </span>
                         )}
                       </div>

@@ -13,7 +13,7 @@ import type { PlaceDetail } from './usePlaceDetail';
 
 export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidate }: PlaceActionHandlers & { detail: PlaceDetail; user: UserProfile | null }) {
   const { t } = useTranslation();
-  const { place, checkins: displayCheckins, confidence: vibeConfidence, confirmations: confirmationsCount } = detail;
+  const { place, statsStatus, checkins: displayCheckins, confidence: vibeConfidence, confirmations: confirmationsCount } = detail;
   const [rated, setRated] = useState<PlaceRating | null>(null);
   const rating = rated ? rated.rating : place.rating;
   const reviews = rated ? rated.reviews_count : place.reviews_count;
@@ -28,7 +28,7 @@ export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidat
           {typeof rating === 'number' ? `${rating.toFixed(1)} Out of 5.0` : 'Not rated yet'}
         </span>
         <span className="text-[#65676B] dark:text-neutral-400 text-xs font-medium ml-1">
-          ({reviews ? `${reviews} review${reviews === 1 ? '' : 's'}` : `${displayCheckins} check-ins`})
+          ({typeof reviews === 'number' && reviews>0 ? `${reviews} review${reviews === 1 ? '' : 's'}` : displayCheckins!==null ? `${displayCheckins} check-ins` : statsStatus==='loading' ? 'Loading check-ins…' : 'Check-ins unavailable'})
         </span>
         {!FRESHNESS && typeof place.open_now === 'boolean' && (
           <span
@@ -50,15 +50,13 @@ export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidat
         <span className="text-[#075CE5] dark:text-blue-400">🛡️</span>
         <span className="text-[#050505] dark:text-white font-semibold">Vibe Confidence:</span>
         <span className="text-emerald-700 dark:text-[#00e5a3] font-mono font-bold">
-          {confirmationsCount === 0 || vibeConfidence === null
-            ? 'Unrated (0 confirmations)'
-            : `${vibeConfidence}% (${confirmationsCount} confirmation${confirmationsCount === 1 ? '' : 's'})`}
+          {statsStatus==='loading'?'Loading…':statsStatus==='missing'?'Place unavailable':statsStatus!=='available'?'Statistics unavailable':confirmationsCount===0?'Unrated (0 confirmations)':vibeConfidence===null?'Confidence unavailable':`${vibeConfidence}% (${confirmationsCount} confirmation${confirmationsCount===1?'':'s'})`}
         </span>
       </div>
 
       {FRESHNESS && <PlaceFreshness key={place.id} place={place} refreshVersion={detail.freshnessVersion} />}
 
-      {KARMA && <PlaceKarma key={`karma-${place.id}`} placeId={place.id} onHere={onValidate} version={confirmationsCount} />}
+      {KARMA && <PlaceKarma key={`karma-${place.id}`} placeId={place.id} onHere={onValidate} version={detail.freshnessVersion} />}
 
       {/* Address row */}
       <div className="space-y-1">

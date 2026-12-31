@@ -29,3 +29,5 @@ export * from './freshness';
 export * from './category';
 export * from './ratings';
 export * from './checkins';
+
+export * from './stats';

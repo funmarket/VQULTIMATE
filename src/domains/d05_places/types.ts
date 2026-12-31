@@ -1,3 +1,4 @@
+import type {PlaceStatsStatus} from './stats';
 export type VibeCategory = 'Food' | 'Art' | 'Spots' | 'Culture' | 'Night Owl';
 
 export interface VibePlace {
@@ -17,6 +18,7 @@ export interface VibePlace {
   // Extended reference fields from PO Place catalog & VenueDetailSheet
   rating?: number;
   reviews_count?: number;
+  stats_status?: PlaceStatsStatus;
   checkins_count?: number;
   vibe_confidence?: number;
   confirmations_count?: number;

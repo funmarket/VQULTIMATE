@@ -4,7 +4,7 @@ import type { UserProfile } from '../../domains/d01_auth';
 import { fetchPlaceStanding, type PlaceStanding, type VibePlace } from '../../domains/d05_places';
 import { CloseDetails } from './CloseDetails';
 
-export function MayorTab({ place, user, checkins, onClose }: { place: VibePlace; user: UserProfile | null; checkins: number; onClose: () => void }) {
+export function MayorTab({ place, user, checkins, onClose }: { place: VibePlace; user: UserProfile | null; checkins: number | null; onClose: () => void }) {
   const { t } = useTranslation();
   const [standing, setStanding] = useState<PlaceStanding | 'loading' | 'failed'>('loading');
 
@@ -37,7 +37,7 @@ export function MayorTab({ place, user, checkins, onClose }: { place: VibePlace;
             </div>
             {known && (
               <div className="text-xs text-[#65676B] dark:text-neutral-400">
-                {mayor ? t('placeDetail.mayorPoints', { points: mayor.points, checkins }) : t('placeDetail.noMayorHint')}
+                {mayor ? (checkins===null ? `${mayor.points} points · Check-ins unavailable` : t('placeDetail.mayorPoints', { points: mayor.points, checkins })) : t('placeDetail.noMayorHint')}
               </div>
             )}
           </div>
