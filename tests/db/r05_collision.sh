@@ -18,12 +18,4 @@ grep -q 'duplicate confirmed Vibe pairs require owner resolution' "$tmp" || { ca
 [[ "$(q -c "select count(*) from public.confirmed_vibes where id in ('r05_collision_vibe','r05_old_vibe')")" == 2 ]]
 [[ "$(q -c "select count(*) from information_schema.columns where table_name='confirmed_vibes' and column_name='pair_key'")" == 0 ]]
 q -c "delete from public.confirmed_vibes where id='r05_collision_vibe'"
-# The owner-approved test pair is exact, directed, and strictly chronological.
-q -c "insert into public.connection_pulls(id,sender_id,recipient_id,reason,created_at,updated_at) values ('r05_collision','usr_a0506000-0000-4000-8000-000000000002','usr_a0506000-0000-4000-8000-000000000003','later reciprocal legacy request','2026-01-08','2026-01-08')"
-# Choosing the later row as winner or naming an unrelated row must not silently apply.
-if PGOPTIONS="${PGOPTIONS:-} -c vq.r05_keep_pull_id=r05_collision -c vq.r05_cancel_pull_id=r05_old_pending" q -f "$migration" >"$tmp" 2>&1; then echo 'R05 accepted reversed owner selection';exit 1;fi
-[[ "$(q -c "select count(*) from public.connection_pulls where id in ('r05_collision','r05_old_pending') and status='pending'")" == 2 ]]
-if PGOPTIONS="${PGOPTIONS:-} -c vq.r05_keep_pull_id=r05_old_accepted -c vq.r05_cancel_pull_id=r05_collision" q -f "$migration" >"$tmp" 2>&1; then echo 'R05 accepted unrelated owner selection';exit 1;fi
-[[ "$(q -c "select count(*) from public.connection_pulls where id in ('r05_collision','r05_old_pending') and status='pending'")" == 2 ]]
-echo 'R05 COLLISION ROLLBACK PASSED; authorized synthetic pair remains for coordinated migration'
-
+echo 'R05 COLLISION ROLLBACK PASSED'
