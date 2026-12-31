@@ -45,6 +45,20 @@ do $$ begin
  assert (select available_balance from public.vq_accounts where user_id='b0200000-0000-4000-8000-000000000002')=50;
  assert (select count(*) from public.vq_transactions where from_user_id='b0200000-0000-4000-8000-000000000001')=1;
 end $$;
+-- A definitive refusal must remain terminal if a delayed retry arrives after funding.
+update public.vq_accounts set available_balance=50 where user_id='b0200000-0000-4000-8000-000000000001';
+set role authenticated;
+set request.jwt.claim.sub='b0200000-0000-4000-8000-000000000001';
+do $$ declare result jsonb;
+begin
+ result:=public.rpc_send_vq('r02recipient',50,'transfer','R02 note','r02-new');
+ assert not (result->>'success')::bool and result->>'code'='insufficient_balance','a previously refused key debited after replenishment';
+end $$;
+reset role;
+do $$ begin
+ assert (select available_balance from public.vq_accounts where user_id='b0200000-0000-4000-8000-000000000001')=50;
+ assert (select count(*) from public.vq_transactions where from_user_id='b0200000-0000-4000-8000-000000000001')=1;
+end $$;
 -- Erasure preserves anonymization and must not re-enable an already spent key.
 set request.jwt.claim.sub='';
 select public.vq_erase_account('b0200000-0000-4000-8000-000000000002');
