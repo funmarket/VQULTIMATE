@@ -76,4 +76,5 @@ run -f supabase/migrations/20261231160000_reciprocal_pull_integrity.sql
 run -At -f tests/db/r05_legacy_readback.sql
 run -At -f tests/db/r05_integrity.sql
 bash tests/db/r05_concurrency.sh
+run -At -f tests/db/r06_integrity.sql
 bash tests/db/release_gate.sh
