@@ -1,9 +1,9 @@
 -- R03: additive server authority. Existing rows and historical deadlines are unchanged.
 begin;
-create function safety.r03_principal(p_id text) returns text language sql stable security definer set search_path='' as $
+create function safety.r03_principal(p_id text) returns text language sql stable security definer set search_path='' as $$
  select case when count(distinct u.id)=1 then min(u.id::text) end from auth.users u
  where u.id::text=any(public.vq_ids_of(p_id))
-$;
+$$;
 revoke all on function safety.r03_principal(text) from public,anon,authenticated;
 -- Compatible old direct clients still use the same table and RLS. The trigger owns new request timestamps.
 create function safety.r03_handshake_guard() returns trigger

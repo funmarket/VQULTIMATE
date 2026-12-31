@@ -23,7 +23,7 @@ insert into public.handshakes(id,user_id,guardian_id,action_type,status,issued_a
  values ('r03_old','usr_aaaaaaaa-0000-4000-8000-000000000071','r03legacyb','handshake','active','2000-01-01','2000-01-02');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','aaaaaaaa-0000-4000-8000-000000000071',true);
-do $ declare s jsonb;r jsonb;begin
+do $$ declare s jsonb;r jsonb;begin
  s:=public.rpc_handshake_pair(auth.uid(),'usr_aaaaaaaa-0000-4000-8000-000000000071','usr_aaaaaaaa-0000-4000-8000-000000000072');
  assert s->>'status'='accepted' and (s->>'eligible')::boolean and s->'pending'->>'id'='r03_stamp','prior proof masked';
  r:=public.rpc_handshake_request(auth.uid(),'usr_aaaaaaaa-0000-4000-8000-000000000071','r03legacyb','r03_retry');
@@ -44,17 +44,17 @@ do $ declare s jsonb;r jsonb;begin
  perform public.rpc_handshake_request(auth.uid(),'usr_aaaaaaaa-0000-4000-8000-000000000071','missing-person','r03_fake');
  raise exception 'nonexistent recipient allowed';
  exception when insufficient_privilege then null;end;
-end $;
+end $$;
 select set_config('request.jwt.claim.sub','aaaaaaaa-0000-4000-8000-000000000072',true);
-do $ declare r jsonb;begin
+do $$ declare r jsonb;begin
  r:=public.rpc_handshake_decide(auth.uid(),'usr_aaaaaaaa-0000-4000-8000-000000000072','r03_stamp',true);
  assert r->>'status'='active','recipient not immediately accepted';
  assert public.rpc_handshake_decide(auth.uid(),'usr_aaaaaaaa-0000-4000-8000-000000000072','r03_stamp',false) is null,'final state changed';
  assert public.rpc_handshake_decide(auth.uid(),'usr_aaaaaaaa-0000-4000-8000-000000000072','r03_stamp',true)->>'status'='active','same decision retry not idempotent';
  r:=public.rpc_guardian_review_submit(auth.uid(),'r03legacyb','usr_aaaaaaaa-0000-4000-8000-000000000071','r03_reverse_review',4,'opposite side');
  assert r->>'user_id'='r03legacyb','linked author not stamped';
-end $;
+end $$;
 reset role;
-do $ begin assert (select expires_at from public.handshakes where id='r03_old')='2000-01-02'::timestamptz,'historical deadline rewritten';end $;
+do $$ begin assert (select expires_at from public.handshakes where id='r03_old')='2000-01-02'::timestamptz,'historical deadline rewritten';end $$;
 rollback;
 select 'R03 SERVER TIMESTAMPS PASSED';
