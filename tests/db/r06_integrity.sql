@@ -10,7 +10,7 @@ values('a0606000-0000-4000-8000-000000000011','a0606000-0000-4000-8000-000000000
 set local role authenticated;
 set local request.jwt.claim.sub='a0606000-0000-4000-8000-000000000002';
 do $$ begin
- assert not (public.rpc_toggle_meetup_rsvp('a0606000-0000-4000-8000-000000000011')->>'success')::boolean,'R06 BUG: expired Meetup accepted new attendance';
+ assert not (public.rpc_set_meetup_rsvp('a0606000-0000-4000-8000-000000000011',auth.uid(),true)->>'success')::boolean,'R06 BUG: expired Meetup accepted new attendance';
 end $$;
 reset role;
 set local request.jwt.claim.sub='';
@@ -37,9 +37,16 @@ do $$ begin
 end $$;
 set local request.jwt.claim.sub='a0606000-0000-4000-8000-000000000002';
 do $$ declare res jsonb;begin
+ -- The old D18 Interested and Going clicks have identical UUID-only wire payloads.
+ res:=public.rpc_toggle_meetup_rsvp('a0606000-0000-4000-8000-000000000012');
+ assert res->>'success'='false' and res->>'error' like 'Please refresh%','legacy RSVP must request refresh';
+ assert (select cardinality(attendee_ids)=1 and not(auth.uid()=any(attendee_ids)) from public.place_meetups where id='a0606000-0000-4000-8000-000000000012'),'legacy toggle joined';
  res:=public.rpc_set_meetup_rsvp('a0606000-0000-4000-8000-000000000012',auth.uid(),true);
  assert res->>'is_attending'='true' and res->>'attendee_count'='2';
  assert public.rpc_set_meetup_rsvp('a0606000-0000-4000-8000-000000000012',auth.uid(),true)=res,'join replay';
+ res:=public.rpc_toggle_meetup_rsvp('a0606000-0000-4000-8000-000000000012');
+ assert res->>'success'='false' and res->>'error' like 'Please refresh%','legacy RSVP must request refresh even for attendees';
+ assert (select cardinality(attendee_ids)=2 and auth.uid()=any(attendee_ids) from public.place_meetups where id='a0606000-0000-4000-8000-000000000012'),'legacy toggle left';
  res:=public.rpc_set_vibe_flash_rsvp('a0606000-0000-4000-8000-000000000013',auth.uid(),'interested');
  assert res->>'status'='interested' and res->>'going_count'='1' and res->>'interested_count'='1';
  assert public.rpc_set_vibe_flash_rsvp('a0606000-0000-4000-8000-000000000013',auth.uid(),'interested')=res;

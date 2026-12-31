@@ -89,7 +89,7 @@ begin
 end $$;
 revoke all on function private.r06_new_rsvp_allowed(uuid,text,timestamptz) from public,anon,authenticated;
 
--- One canonical writer per table. Null desired state is reserved for the old guarded toggle wrapper.
+-- One canonical writer per table. Meetup requires explicit intent; legacy Flash still identifies its mode.
 create function private.r06_meetup_rsvp(p_id uuid,p_actor uuid,p_desired boolean) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare v public.place_meetups; host uuid; attending boolean; desired boolean; ids uuid[];
@@ -100,7 +100,8 @@ begin
  if host<>p_actor then perform safety.drift_pair_lock(host::text,p_actor::text);end if;
  select * into v from public.place_meetups where id=p_id for update;
  if not found then return jsonb_build_object('success',false,'error','Meetup unavailable');end if;
- attending:=p_actor=any(v.attendee_ids); desired:=coalesce(p_desired,not attending);
+ attending:=p_actor=any(v.attendee_ids); desired:=p_desired;
+ if desired is null then raise exception 'Explicit attendance required' using errcode='22023';end if;
  if desired and (safety.blocked_pair(p_actor::text,v.host_user_id::text) or not private.r06_gathering_place_visible(v.place_id)) then
    return jsonb_build_object('success',false,'error','Meetup unavailable');
  end if;
@@ -160,7 +161,11 @@ begin
  return private.r06_flash_rsvp(p_flash_id,p_actor,p_status,null);
 end $$;
 create or replace function public.rpc_toggle_meetup_rsvp(p_meetup_id uuid) returns jsonb
-language sql security definer set search_path='' as $$ select private.r06_meetup_rsvp(p_meetup_id,auth.uid(),null) $$;
+language sql security definer set search_path='' as $$
+ -- R05 clients send exactly the same UUID-only call for Interested and Join/Leave.
+ -- Never infer intent or change attendance until the client sends an explicit command.
+ select jsonb_build_object('success',false,'error','Please refresh the app to join or leave a Meetup.')
+$$;
 create or replace function public.rpc_toggle_vibe_flash_rsvp(p_flash_id uuid,p_mode text) returns jsonb
 language plpgsql security definer set search_path='' as $$
 begin

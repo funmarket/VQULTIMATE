@@ -51,6 +51,11 @@ try {
  assert.equal(await dialog.getByRole('button',{name:/Interested/}).count(),0);
  await dialog.getByRole('button',{name:/Verify GPS Arrival/}).click();
  await dialog.getByText(/Verified Inside 33m Zone/).waitFor();
+ // Exercise R05's exact indistinguishable UUID-only request across the release boundary.
+ const oldRsvp=()=>B.c.rpc('rpc_toggle_meetup_rsvp',{p_meetup_id:meet});
+ const oldJoin=ok(await oldRsvp(),'legacy join or Interested');
+ assert.equal(oldJoin.success,false);assert.match(oldJoin.error,/refresh/i);
+ assert.equal(sql("select cardinality(attendee_ids) from public.place_meetups where id='"+meet+"'"),'1');
  // Browser geolocation is simulated; backend writes and reads use isolated real Supabase.
  await context.route('**/rest/v1/rpc/rpc_set_meetup_rsvp',async route=>{
   const response=await route.fetch();assert.ok(response.ok());assert.equal((await response.json()).success,true);await route.abort('failed');
@@ -60,6 +65,9 @@ try {
  // Replaying the same intent cannot undo the RSVP.
  const replay=ok(await B.c.rpc('rpc_set_meetup_rsvp',{p_meetup_id:meet,p_actor:B.id,p_attending:true}),'join replay');
  assert.equal(replay.attendee_count,2);assert.equal(replay.is_attending,true);
+ const oldLeave=ok(await oldRsvp(),'legacy leave or Interested');
+ assert.equal(oldLeave.success,false);assert.match(oldLeave.error,/refresh/i);
+ assert.equal(sql("select cardinality(attendee_ids) from public.place_meetups where id='"+meet+"'"),'2');
  await page.reload();await openExplore();
  await page.getByRole('heading',{name:'R06 real Meetup',exact:true}).first().click();
  dialog=page.getByRole('dialog').last();await dialog.getByRole('button',{name:/^Leave/}).click();
