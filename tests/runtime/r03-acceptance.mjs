@@ -46,6 +46,13 @@ try{
  async function guardian(page,name){await page.getByRole('heading',{name,exact:true}).first().click();await page.getByText('GUARDIAN PROFILE',{exact:true}).waitFor();}
  const one=await open(A),two=await open(B);const p=one.page,q=two.page;
  await p.evaluate(()=>localStorage.setItem('vq_handshakes_store',JSON.stringify([{id:'fake',user_id:'wrong',guardian_id:'r03legacy',status:'active'}])));
+ // Hold the initial review list responses until after the real review write.
+ let releaseLists,holdLists=true,heldReads=0;
+ const listGate=new Promise(r=>releaseLists=r);
+ await one.context.route('**/rest/v1/guardian_reviews?*',async route=>{
+   if(route.request().method()!=='GET'||!holdLists)return route.continue();
+   const response=await route.fetch();heldReads++;await listGate;await route.fulfill({response}).catch(()=>{});
+ });
  await guardian(p,'R03 Legacy Bob');
  // Commit the request on the real server, then intentionally lose the acknowledgement.
  await one.context.route('**/rest/v1/rpc/rpc_handshake_request',async route=>{
@@ -63,6 +70,8 @@ try{
  await p.getByRole('button',{name:'HANDSHAKEN',exact:true}).waitFor();
  await p.getByPlaceholder('Share your verified encounter experience (max 111 chars)...').fill('R03 synthetic mutual review');
  await p.getByRole('button',{name:'Post Review',exact:true}).click();
+ await eventually(()=>sql("select count(*) from public.guardian_reviews where handshake_id='"+request+"' and user_id='"+A.profile+"'")==='1','review persisted while list delayed');
+ assert.ok(heldReads>0,'no old review response was captured');holdLists=false;releaseLists();
  await p.getByText('You already shared a review for this Guardian.',{exact:true}).waitFor({timeout:20000});
  await p.locator('p').filter({hasText:'R03 synthetic mutual review'}).waitFor({timeout:20000});
  assert.equal(sql("select count(*) from public.guardian_reviews where handshake_id='"+request+"' and user_id='"+A.profile+"'"),'1');
