@@ -1,34 +1,26 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Bell, X, Inbox, MessageSquare } from 'lucide-react';
 import { HandshakeRequests } from './HandshakeRequests';
-import { fetchNotifications, markNotificationRead, markAllNotificationsRead, AppNotification } from '../domains/d23_notifications';
+import type { NotificationInbox } from '../domains/d23_notifications';
 
 interface NotificationModalProps {
-  userId?: string;
+  inbox: NotificationInbox;
   onClose: () => void;
   onOpenChat?: (targetUser: any) => void;
   onOpenRequests?: () => void;
 }
 
-export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, onClose, onOpenChat, onOpenRequests }) => {
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+export const NotificationModal: React.FC<NotificationModalProps> = ({ inbox, onClose, onOpenChat, onOpenRequests }) => {
+  const notifications = inbox.items;
   const [activeFilter, setActiveFilter] = useState<'all' | 'unread' | 'matches' | 'alerts' | 'dms'>('all');
 
-  useEffect(() => {
-    fetchNotifications().then(setNotifications);
-  }, []);
-
-  const handleMarkRead = async (id: string) => {
-    if (!(await markNotificationRead(id))) return;
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
-  };
 
   const counts = useMemo(() => {
     const total = notifications.length;
     const unread = notifications.filter(n => !n.read).length;
     const matches = notifications.filter(n => n.type === 'match' || n.title.toLowerCase().includes('match')).length;
     const alerts = notifications.filter(n => n.type === 'alert' || n.type === 'system' || n.title.toLowerCase().includes('alert')).length;
-    const dms = notifications.filter(n => n.type === 'dm' || n.title.toLowerCase().includes('dm')).length;
+    const dms = notifications.filter(n => n.type === 'dm' || n.type === 'dm_request' || n.title.toLowerCase().includes('dm')).length;
     return { total, unread, matches, alerts, dms };
   }, [notifications]);
 
@@ -37,7 +29,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, on
       if (activeFilter === 'unread') return !n.read;
       if (activeFilter === 'matches') return n.type === 'match' || n.title.toLowerCase().includes('match');
       if (activeFilter === 'alerts') return n.type === 'alert' || n.type === 'system' || n.title.toLowerCase().includes('alert');
-      if (activeFilter === 'dms') return n.type === 'dm' || n.title.toLowerCase().includes('dm');
+      if (activeFilter === 'dms') return n.type === 'dm' || n.type === 'dm_request' || n.title.toLowerCase().includes('dm');
       return true;
     });
   }, [notifications, activeFilter]);
@@ -66,7 +58,10 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, on
           </button>
         </div>
 
-        {userId && <HandshakeRequests userId={userId} />}
+        {inbox.profile && <HandshakeRequests key={JSON.stringify([inbox.sessionKey,inbox.profile,[...inbox.ownerIds].sort()])} userId={inbox.profile} ownerIds={inbox.ownerIds} canAct={inbox.canAct} />}
+        {inbox.status === 'unavailable' && <div role="alert" className="text-xs text-red-600 dark:text-red-400">Notifications unavailable. {notifications.length > 0 && 'Showing last loaded notifications.'} <button onClick={() => void inbox.refresh(true)} className="underline">Retry</button></div>}
+        {inbox.countUnavailable && <div role="alert" className="text-xs text-red-600 dark:text-red-400">Request count unavailable. <button onClick={() => void inbox.refresh(true)} className="underline">Retry count</button></div>}
+        {inbox.readError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">Could not mark notification read. Please try again.</p>}
 
         {/* Filter Pills Bar */}
         <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
@@ -77,7 +72,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, on
             }`}
           >
             <span>All</span>
-            <span className={`text-xs px-1.5 py-0.5 rounded-full ${activeFilter === 'all' ? 'bg-white/20 dark:bg-neutral-200 text-white dark:text-neutral-900 font-bold' : 'bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300'}`}>{counts.total}</span>
+            <span className={`text-xs px-1.5 py-0.5 rounded-full ${activeFilter === 'all' ? 'bg-white/20 dark:bg-neutral-200 text-white dark:text-neutral-900 font-bold' : 'bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300'}`}>{inbox.status === 'ready' || notifications.length > 0 ? counts.total : '—'}</span>
           </button>
           <button
             onClick={() => setActiveFilter('unread')}
@@ -95,7 +90,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, on
             }`}
           >
             <span>Matches</span>
-            <span className="text-xs px-1.5 rounded-full bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300">{counts.matches}</span>
+            <span className="text-xs px-1.5 rounded-full bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300">{inbox.status === 'ready' || notifications.length > 0 ? counts.matches : '—'}</span>
           </button>
           <button
             onClick={() => setActiveFilter('alerts')}
@@ -104,7 +99,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, on
             }`}
           >
             <span>Alerts</span>
-            <span className="text-xs px-1.5 rounded-full bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300">{counts.alerts}</span>
+            <span className="text-xs px-1.5 rounded-full bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300">{inbox.status === 'ready' || notifications.length > 0 ? counts.alerts : '—'}</span>
           </button>
           <button
             onClick={() => setActiveFilter('dms')}
@@ -113,7 +108,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, on
             }`}
           >
             <span>DMs</span>
-            <span className="text-xs px-1.5 rounded-full bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300">{counts.dms}</span>
+            <span className="text-xs px-1.5 rounded-full bg-[#E4E6EB] dark:bg-neutral-700 text-[#050505] dark:text-neutral-300">{inbox.status === 'ready' || notifications.length > 0 ? counts.dms : '—'}</span>
           </button>
         </div>
 
@@ -123,7 +118,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, on
             filteredNotifications.map((n) => (
               <div
                 key={n.id}
-                onClick={() => !n.read && handleMarkRead(n.id)}
+                onClick={() => !n.read && void inbox.markRead(n.id)}
                 className={`rounded-2xl p-4 space-y-2 border transition ${
                   n.read
                     ? 'bg-[#FAFAFA] dark:bg-[#18181b]/50 border-[#E4E6EB] dark:border-neutral-800/80 text-[#262626] dark:text-neutral-300'
@@ -150,6 +145,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, on
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
+                            if (!inbox.canAct()) return;
                             if (n.action_url === 'requests' && onOpenRequests) {
                               onOpenRequests();
                             } else if (onOpenChat && n.action_url) {
@@ -168,6 +164,9 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ userId, on
               </div>
             ))
           ) : (
+            inbox.status === 'loading' ? <p role="status" className="text-center text-xs py-6">Loading notifications…</p> :
+            inbox.status === 'guest' ? <p className="text-center text-xs py-6">Sign in to see your notifications.</p> :
+            inbox.status === 'unavailable' ? null :
             <div className="rounded-2xl bg-[#FAFAFA] dark:bg-[#18181b]/60 border border-[#E4E6EB] dark:border-neutral-800/80 p-8 text-center space-y-2">
               <Inbox className="w-8 h-8 text-[#65676B] dark:text-neutral-400 mx-auto" />
               <h4 className="font-bold text-xs text-[#050505] dark:text-white">No notifications in this filter</h4>

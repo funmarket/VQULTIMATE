@@ -8,3 +8,9 @@ export interface AppNotification {
   action_label?: string;
   action_url?: string;
 }
+
+export interface NotificationSnapshot {
+  items: AppNotification[];
+  ownerIds: string[];
+  unreadCount: number;
+}

@@ -1,6 +1,13 @@
 import { supabase } from '@/lib/supabase';
 import { HandshakeRecord, HandshakeStatus } from './types';
 
+const requestChanges = new Set<() => void>();
+export function onHandshakeRequestChanged(listener: () => void): () => void {
+  requestChanges.add(listener);
+  return () => { requestChanges.delete(listener); };
+}
+function notifyHandshakeRequestChanged() { for (const listener of requestChanges) listener(); }
+
 const LOCAL_HANDSHAKES_KEY = 'vq_handshakes_store';
 
 function getLocalHandshakes(): HandshakeRecord[] {
@@ -107,6 +114,7 @@ export async function acceptHandshake(
     localList[index].updated_at = new Date().toISOString();
     saveLocalHandshakes(localList);
   }
+  notifyHandshakeRequestChanged();
   return { success: true };
 }
 
@@ -133,6 +141,7 @@ export async function declineHandshake(
     localList[index].updated_at = new Date().toISOString();
     saveLocalHandshakes(localList);
   }
+  notifyHandshakeRequestChanged();
   return { success: true };
 }
 

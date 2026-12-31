@@ -9,7 +9,7 @@ test('DM authorization allows signed-in senders and history stays readable', () 
   assert.match(messaging, /rpc_dm_pair_state/);
   assert.match(messaging, /rpc_incoming_dm_requests/);
   assert.doesNotMatch(messaging, /requester_id === userId/);
-  assert.match(read('src/components/useBellCount.ts'), /type !== 'dm_request'/);
+  assert.match(read('supabase/migrations/20261231014000_notification_scope.sql'), /type is distinct from 'dm_request'/);
   assert.doesNotMatch(messaging, /follow\.state === 'mutual'/);
   const fetchFn = messaging.slice(messaging.indexOf('export async function fetchDirectMessages'));
   assert.doesNotMatch(fetchFn.slice(0, fetchFn.indexOf('export async function fetchAllUserDirectMessages')), /checkDmAuthorization/);
