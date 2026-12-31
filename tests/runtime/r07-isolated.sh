@@ -39,4 +39,8 @@ for _ in $(seq 1 100); do
   sleep .2
 done
 curl -fsS http://127.0.0.1:3000/ >/dev/null
-node tests/runtime/r07-acceptance.mjs
+if (( $# )); then
+  for acceptance in "$@"; do node "$acceptance"; done
+else
+  node tests/runtime/r07-acceptance.mjs
+fi
