@@ -33,8 +33,8 @@ test('validation success with absent result fields rereads saved statistics and 
 import {readFileSync} from 'node:fs';
 test('validation uses shell profile rather than mounting an independent auth fallback',()=>{
  const app=readFileSync('src/App.tsx','utf8'),detail=readFileSync('src/components/PlaceDetailModal.tsx','utf8'),validate=readFileSync('src/components/VibeValidateModal.tsx','utf8');
- assert.match(app,/<PlaceDetailModal\\s+user=\\{user\\}/);
- assert.match(detail,/<VibeValidateModal[\\s\\S]*?user=\\{user\\}/);
- assert.doesNotMatch(detail,/useUser\\(/);
- assert.doesNotMatch(validate,/useUser\\(/);
+ assert.match(app,/<PlaceDetailModal\s+user=\{user\}/);
+ assert.match(detail,/<VibeValidateModal[\s\S]*?user=\{user\}/);
+ assert.doesNotMatch(detail,/useUser\(/);
+ assert.doesNotMatch(validate,/useUser\(/);
 });
