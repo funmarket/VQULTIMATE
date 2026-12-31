@@ -23,12 +23,12 @@ insert into public.place_meetups(id,place_id,place_title,host_user_id,host_name,
 values('a0606000-0000-4000-8000-000000000012','a0606000-0000-4000-8000-000000000010','Wrong','a0606000-0000-4000-8000-000000000001','r06host','Active Meetup','',now(),now()+interval '1 hour',2,array['a0606000-0000-4000-8000-000000000001'::uuid],36.8065,10.1815);
 insert into public.vibe_flash_events(id,title,description,vibe_type,place_id,venue_name,lat,lng,creator_id,creator_name,starts_at,expires_at,max_capacity,going_ids)
 values('a0606000-0000-4000-8000-000000000013','Active Flash','','Flash Meetup','a0606000-0000-4000-8000-000000000010','Wrong',36.8065,10.1815,'a0606000-0000-4000-8000-000000000001','r06host',now(),now()+interval '1 hour',2,array['a0606000-0000-4000-8000-000000000001'::uuid]);
-do $ begin
+do $$ begin
  assert (select lat=34.74 and lng=10.76 and place_title='R06 Sfax venue' from public.place_meetups where id='a0606000-0000-4000-8000-000000000012');
  assert (select lat=34.74 and lng=10.76 and venue_name='R06 Sfax venue' from public.vibe_flash_events where id='a0606000-0000-4000-8000-000000000013');
-end $;
+end $$;
 set local request.jwt.claim.sub='a0606000-0000-4000-8000-000000000002';
-do $ declare res jsonb;begin
+do $$ declare res jsonb;begin
  res:=public.rpc_set_meetup_rsvp('a0606000-0000-4000-8000-000000000012',auth.uid(),true);
  assert res->>'is_attending'='true' and res->>'attendee_count'='2';
  assert public.rpc_set_meetup_rsvp('a0606000-0000-4000-8000-000000000012',auth.uid(),true)=res,'join replay';
@@ -42,20 +42,35 @@ do $ declare res jsonb;begin
  raise exception 'mismatched actor';exception when insufficient_privilege then null;end;
  begin update public.place_meetups set attendee_ids='{}' where id='a0606000-0000-4000-8000-000000000012';
  raise exception 'direct write permitted';exception when insufficient_privilege then null;end;
-end $;
+end $$;
 set local request.jwt.claim.sub='a0606000-0000-4000-8000-000000000003';
-do $ begin
+do $$ begin
  assert not (public.rpc_set_meetup_rsvp('a0606000-0000-4000-8000-000000000012',auth.uid(),true)->>'success')::boolean,'capacity';
  assert not (public.rpc_set_vibe_flash_rsvp('a0606000-0000-4000-8000-000000000013',auth.uid(),'going')->>'success')::boolean,'capacity';
  assert not (public.rpc_set_meetup_rsvp('a0606000-0000-4000-8000-000000000099',auth.uid(),true)->>'success')::boolean,'unknown row';
-end $;
+end $$;
+-- D21 safety remains authoritative, including the legacy toggle path.
+select public.rpc_set_block('usr_a0606000-0000-4000-8000-000000000001','block','R06 blocked fixture');
+do $$ begin
+ assert not (public.rpc_set_vibe_flash_rsvp('a0606000-0000-4000-8000-000000000013',auth.uid(),'interested')->>'success')::boolean;
+ assert not (public.rpc_toggle_vibe_flash_rsvp('a0606000-0000-4000-8000-000000000013','interested')->>'success')::boolean;
+end $$;
+select public.rpc_set_block('usr_a0606000-0000-4000-8000-000000000001',null,'');
+reset role;
+set local request.jwt.claim.sub='';
+update public.account_safety set suspended_until=now()+interval '1 hour' where auth_user_id='a0606000-0000-4000-8000-000000000003';
+set local role authenticated;
+set local request.jwt.claim.sub='a0606000-0000-4000-8000-000000000003';
+do $$ begin
+ assert not (public.rpc_set_vibe_flash_rsvp('a0606000-0000-4000-8000-000000000013',auth.uid(),'interested')->>'success')::boolean;
+end $$;
 reset role;
 set local request.jwt.claim.sub='';
 update public.vibe_flash_events set starts_at=now()-interval '2 hours',expires_at=now()-interval '1 second' where id='a0606000-0000-4000-8000-000000000013';
 update public.place_meetups set starts_at=now()-interval '2 hours',expires_at=now()-interval '1 second' where id='a0606000-0000-4000-8000-000000000012';
 set local role authenticated;
 set local request.jwt.claim.sub='a0606000-0000-4000-8000-000000000002';
-do $ declare res jsonb;begin
+do $$ declare res jsonb;begin
  res:=public.rpc_set_meetup_rsvp('a0606000-0000-4000-8000-000000000012',auth.uid(),false);
  assert res->>'is_attending'='false' and res->>'attendee_count'='1';
  assert public.rpc_set_meetup_rsvp('a0606000-0000-4000-8000-000000000012',auth.uid(),false)=res;
@@ -64,14 +79,14 @@ do $ declare res jsonb;begin
  res:=public.rpc_set_vibe_flash_rsvp('a0606000-0000-4000-8000-000000000013',auth.uid(),'none');
  assert res->>'status'='none' and res->>'going_count'='1';
  assert public.rpc_set_vibe_flash_rsvp('a0606000-0000-4000-8000-000000000013',auth.uid(),'none')=res;
-end $;
+end $$;
 reset role;
 set local request.jwt.claim.sub='';
 update public.places set hidden_at=now() where id='a0606000-0000-4000-8000-000000000010';
 set local role anon;
-do $ begin
+do $$ begin
  assert not exists(select 1 from public.vq_gathering_venues(array['a0606000-0000-4000-8000-000000000010','a0606000-0000-4000-8000-000000000020','unknown']));
  assert not exists(select 1 from public.place_meetups where id='a0606000-0000-4000-8000-000000000012');
  assert not has_function_privilege('anon','public.rpc_set_meetup_rsvp(uuid,uuid,boolean)','execute');
-end $;
+end $$;
 rollback;

@@ -37,7 +37,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
   const goingCount=saved?.goingCount ?? flash.going_ids.length;
   const isMeetup=flash.source==='meetup';
   const expired=Date.parse(flash.expires_at)<=Date.now();
-  const hasVenue=flash.lat!==null && flash.lng!==null && !!flash.place_id;
+  const hasVenue=flash.lat!==null && flash.lng!==null;
   const [checkingGps, setCheckingGps] = useState(false);
   const [proximityStatus, setProximityStatus] = useState<{ distance: number; isWithin33m: boolean } | null>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
@@ -76,7 +76,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
   };
 
   const handleCheckProximity = async () => {
-    if (flash.lat===null || flash.lng===null || !flash.place_id) return;
+    if (flash.lat===null || flash.lng===null) return;
     setCheckingGps(true);
     setGpsError(null);
     const res = await checkPlaceProximity(flash.lat, flash.lng);
@@ -291,7 +291,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
               <span className="font-mono text-amber-700 dark:text-amber-300 font-bold">Arrival</span>
             </div>
 
-            {!hasVenue ? <p>{flash.lat === null || flash.lng === null ? 'Venue location unavailable' : 'Place check-in unavailable for this public point'}</p> : !proximityStatus ? (
+            {!hasVenue ? <p>Venue location unavailable</p> : !proximityStatus ? (
               <button
                 type="button"
                 onClick={handleCheckProximity}
@@ -305,7 +305,8 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
                 <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold text-center">
                   🟢 Verified Inside 33m Zone ({proximityStatus.distance}m away) — Unlocked!
                 </div>
-                {!successClaimed && (
+                {!flash.place_id && <p>Place check-in unavailable for this public point.</p>}
+                {!successClaimed && !!flash.place_id && (
                   <button
                     type="button"
                     onClick={startLiveCheckCamera}

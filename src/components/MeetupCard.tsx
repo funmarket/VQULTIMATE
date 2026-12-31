@@ -44,14 +44,14 @@ export const MeetupCard: React.FC<MeetupCardProps> = ({
     if (!currentUser?.id) { askForAccount(); return; }
     if (isHost || submitting) return;
 
-    setSubmitting(true);
-    const res = await toggleMeetupRsvp(meetup.id, currentUser.id);
+    setPending(scope); setFailure(null);
+    const res = await setMeetupRsvp(meetup.id, currentUser.id, !attending);
+    if (!alive.current || current.current !== scope) return;
     if (res.success) {
-      setAttending(res.isAttending);
-      setAttendeeCount(res.attendeesCount);
+      setSaved({ scope, attending: res.isAttending, count: res.attendeeCount });
       if (onRsvpChanged) onRsvpChanged();
-    }
-    setSubmitting(false);
+    } else setFailure({ scope, message: res.error });
+    setPending(null);
   };
 
   const formattedDate = meetup.is_live_checkin

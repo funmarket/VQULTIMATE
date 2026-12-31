@@ -31,8 +31,9 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
   const currentOwner = useRef(owner); currentOwner.current = owner;
   const request = useRef(0);
   const [loadedOwner, setLoadedOwner] = useState<string|null>(null);
-  const visible = loadedOwner === owner ? flashes : [];
-  const selectedFlash = visible.find(item => item.id === selectedId);
+  const ownFlashes = loadedOwner === owner ? flashes : [];
+  const visible = ownFlashes.filter(item=>Date.parse(item.expires_at)>Date.now());
+  const selectedFlash = ownFlashes.find(item => item.id === selectedId);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [, setNowMs] = useState<number>(() => Date.now());
 
