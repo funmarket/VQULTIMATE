@@ -2,6 +2,8 @@ export const mockState = {
   me: 'usr_me',
   authListeners: new Set(),
   notificationError: false,
+  handshakeCountError: false,
+  dmCountError: false,
   notificationReads: 0,
   notificationDelay: null,
   notificationWriteDelay: null,
@@ -28,6 +30,8 @@ export function resetMockState() {
   mockState.me = 'usr_me';
   mockState.authListeners.clear();
   mockState.notificationError=false;
+  mockState.handshakeCountError=false;
+  mockState.dmCountError=false;
   mockState.notificationReads=0;
   mockState.notificationDelay=null;
   mockState.notificationWriteDelay=null;
@@ -53,7 +57,7 @@ export function resetMockState() {
 function query(table) {
   const filters = [];
   const api = {
-    select() { return api; },
+    select(_columns, options) { api._head = options?.head === true; return api; },
     insert(rows) {
       api._insert = rows;
       if (table === 'direct_messages') {
@@ -85,6 +89,7 @@ function query(table) {
       return Promise.resolve(api._execute()).then(resolve, reject);
     },
     async _execute() {
+      if (mockState.handshakeCountError && table === 'handshakes' && api._head) return { data:null,error:{message:'Handshake count unavailable'},count:null };
       if (mockState.stateError && table === 'dm_requests') {
         return { data: null, error: { message: mockState.stateError }, count: 0 };
       }
@@ -166,6 +171,7 @@ export const supabase = {
       return { data: mockState.requests.filter(row => row.status === 'pending'), error: null };
     }
     if (name === 'rpc_count_incoming_dm_requests') {
+      if(mockState.dmCountError) return {data:null,error:{message:'DM count unavailable'}};
       return { data: mockState.requests.filter(row => row.status === 'pending').length, error: null };
     }
     if (name === 'rpc_respond_dm_request') {

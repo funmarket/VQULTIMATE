@@ -14,6 +14,8 @@ const React=await import('react');
 const {createRoot}=await import('react-dom/client');
 const {act}=React;
 const {useNotificationInbox}=await import('../src/domains/d23_notifications/useNotificationInbox.ts');
+await import('../src/i18n/index.ts');
+const {NotificationModal}=await import('../src/components/NotificationModal.tsx');
 test.beforeEach(()=>{resetMockState();localStorage.clear()});
 test('obsolete unscoped local notifications cannot enter the inbox',async()=>{
  localStorage.setItem('vq_notifications_local',JSON.stringify([{id:'private-A',title:'A private notice',message:'private',type:'system',read:false,created_at:'2026-01-01T00:00:00Z'}]));
@@ -72,4 +74,65 @@ test('pending Handshake and DM requests count once; guest performs no inbox read
  await act(async()=>switchMockActor(null));await view.render(undefined);assert.equal(view.current().status,'guest');
  const before=mockState.notificationReads;await act(async()=>view.current().refresh(true));assert.equal(mockState.notificationReads,before);
  view.close();
+});
+
+test('profile recovery with unchanged auth actor retires completed obsolete promise',async()=>{
+ let release;
+ mockState.notificationDelay=new Promise(r=>release=r);
+ mockState.notifications=[row('old snapshot','usr_me')];
+ const view=mount();await view.render('usr_me');
+ assert.equal(view.current().status,'loading');
+ await view.render(undefined);
+ mockState.notificationDelay=null;
+ await act(async()=>release());
+ mockState.notifications=[row('new snapshot','usr_me')];
+ await view.render('usr_me');
+ assert.equal(view.current().status,'ready');
+ assert.equal(view.current().count,1);
+ assert.deepEqual(view.current().items.map(n=>n.title),['new snapshot']);
+ view.close();
+});
+test('signed-in profile initialization is not a guest session',async()=>{
+ const view=mount();await view.render(undefined);
+ assert.equal(view.current().status,'loading');
+ view.close();
+});
+function mountModal(profile){
+ const host=document.createElement('div');document.body.appendChild(host);const root=createRoot(host);
+ let current;
+ function Harness(){current=useNotificationInbox(profile,true);return React.createElement(NotificationModal,{inbox:current,onClose:()=>{}})}
+ const render=async()=>{await act(async()=>root.render(React.createElement(Harness)))};
+ return {host,current:()=>current,render,close:()=>{act(()=>root.unmount());host.remove()}};
+}
+test('linked legacy Handshake reaches bell and inbox and uses its stored recipient',async()=>{
+ mockState.notificationOwnerIds=['usr_me','legacy_me'];
+ mockState.handshakes=[{id:'legacy-hs',guardian_id:'legacy_me',user_id:'usr_other',status:'pending'}];
+ const view=mountModal('usr_me');await view.render();
+ assert.equal(view.current().count,1);
+ const button=[...view.host.querySelectorAll('button')].find(b=>b.textContent.trim()==='Accept');
+ assert.ok(button,'linked request must be listed');
+ await act(async()=>button.click());
+ assert.equal(mockState.handshakes[0].status,'active');
+ assert.equal(view.current().count,0);
+ view.close();
+});
+test('DMs filter includes existing message request notifications',async()=>{
+ mockState.notifications=[{...row('Message request','usr_me'),type:'dm_request'}];
+ const view=mountModal('usr_me');await view.render();
+ const button=[...view.host.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('DMs'));
+ assert.ok(button);
+ await act(async()=>button.click());
+ assert.match(view.host.textContent,/Message request/);
+ view.close();
+});
+test('failure in either request count is unknown, not zero, and can recover',async()=>{
+ mockState.notifications=[row('ordinary','usr_me')];
+ const view=mount();await view.render('usr_me');
+ assert.equal(view.current().count,1);
+ mockState.handshakeCountError=true;await act(async()=>view.current().refresh(true));
+ assert.equal(view.current().count,null);assert.equal(view.current().items.length,1);
+ mockState.handshakeCountError=false;mockState.dmCountError=true;await act(async()=>view.current().refresh(true));
+ assert.equal(view.current().count,null);assert.equal(view.current().items.length,1);
+ mockState.dmCountError=false;await act(async()=>view.current().refresh(true));
+ assert.equal(view.current().count,1);view.close();
 });
