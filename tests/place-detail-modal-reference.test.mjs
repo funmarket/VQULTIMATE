@@ -103,27 +103,15 @@ test('retiring paid venue API preserves leisure-classification and D03 contracts
   assert.ok(d03IndexContent.includes("export * from './api'"), 'Preserve public domain export');
 });
 
-test('D04 fetchCityPulses prioritizes real user vibes, then leisure places, without fake baseline fallback', () => {
-  const d04ApiPath = resolve('src/domains/d04_geo_presence/api.ts');
-  const d04Content = readFileSync(d04ApiPath, 'utf8');
-
-  // Mode A: user vibes
-  assert.match(d04Content, /mode_a_live/, 'Must support Mode A live user vibes');
-  assert.match(d04Content, /from\('city_pulses'\)/, 'Must query Supabase city_pulses');
-
-  // Mode B: real leisure places fallback
-  assert.match(d04Content, /mode_b_real_places/, 'Must support Mode B real leisure places');
-  assert.match(d04Content, /fetchNearbyPlaces\(coords\)/, 'Mode B must call fetchNearbyPlaces');
-
-  // Sorting Mode B: closest first, then highest rating
-  assert.match(d04Content, /distDiff\)\s*>\s*200/, 'Must sort Mode B by distance then rating');
-
-  // Zero fake fallback: liveCities is NOT populated with CANONICAL_CITY_BASELINES
-  assert.doesNotMatch(
-    d04Content,
-    /liveCities\s*=\s*CANONICAL_CITY_BASELINES\.map/,
-    'fetchCityPulses must NEVER populate liveCities with CANONICAL_CITY_BASELINES'
-  );
+test('D04 fetchCityPulses uses a city catalog or authorized place recommendations, not activity counters', () => {
+  const d04Content = readFileSync(resolve('src/domains/d04_geo_presence/api.ts'), 'utf8');
+  assert.match(d04Content, /from\('city_pulses'\)/);
+  assert.match(d04Content, /source = 'city_catalog'/);
+  assert.match(d04Content, /source = 'real_places_catalog'/);
+  assert.match(d04Content, /nearbyPlaces \?\? fetchNearbyPlaces\(coords\)/);
+  assert.match(d04Content, /distDiff\)\s*>\s*200/);
+  assert.doesNotMatch(d04Content, /CANONICAL_CITY_BASELINES|row\.active_pulses|place\.checkins_count/);
+  assert.match(d04Content, /totalLiveVibes: null/);
 });
 
 test('MapLibre in ExploreTab centers once and prevents unwanted recentering during user browsing', () => {

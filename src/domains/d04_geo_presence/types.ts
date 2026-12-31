@@ -8,8 +8,8 @@ export interface CityPulse {
   city: string;
   region?: string;
   country?: string;
-  activePulses: number;
-  metricLabel: string; // e.g. "active pulses", "live vibes", "confirmations", "vibe intensity"
+  /** Null means no authorized live measurement; zero is a measured zero. */
+  activePulses: number | null;
   imageUrl: string;
   lat: number;
   lng: number;
@@ -30,8 +30,8 @@ export interface CityPulse {
 export interface VibePulsesSummary {
   cities: CityPulse[];
   totalCities: number;
-  totalLiveVibes: number;
+  totalLiveVibes: number | null;
+  status: 'loading' | 'ready' | 'unavailable';
   nearestCityName?: string;
-  source: 'database' | 'calculated_baseline' | 'real_places_catalog';
-  mode?: 'mode_a_live' | 'mode_b_real_places' | 'mode_c_mixed';
+  source: 'city_catalog' | 'real_places_catalog' | 'unavailable';
 }

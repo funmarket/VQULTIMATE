@@ -1,196 +1,75 @@
 import { supabase } from '@/lib/supabase';
-import { fetchNearbyPlaces, VibePlace } from '../d05_places';
+import { fetchNearbyPlaces, type VibePlace } from '../d05_places';
 import { calculateDistanceMeters } from './deviceLocation';
 import { CityPulse, VibePulsesSummary } from './types';
 
-/**
- * Historical reference baseline constants.
- * @deprecated Do NOT use as runtime fallback. Real user vibes or live Google Places leisure data only.
- */
-export const CANONICAL_CITY_BASELINES: Omit<CityPulse, 'distanceKm'>[] = [
-  {
-    id: 'city_tunis',
-    type: 'city',
-    city: 'Tunis',
-    region: 'Tunis Governorate',
-    country: 'Tunisia',
-    activePulses: 128,
-    metricLabel: 'active pulses',
-    imageUrl: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80',
-    lat: 36.8065,
-    lng: 10.1815,
-    isWeekendHighlight: true,
-    weekendBadgeText: 'This Weekend'
-  },
-  {
-    id: 'city_carthage',
-    type: 'city',
-    city: 'Carthage',
-    region: 'Tunis Coastal',
-    country: 'Tunisia',
-    activePulses: 92,
-    metricLabel: 'live vibes',
-    imageUrl: 'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=800&q=80',
-    lat: 36.8531,
-    lng: 10.3228,
-    isWeekendHighlight: false
-  },
-  {
-    id: 'city_la_marsa',
-    type: 'city',
-    city: 'La Marsa',
-    region: 'Tunis Coastal',
-    country: 'Tunisia',
-    activePulses: 87,
-    metricLabel: 'live vibes',
-    imageUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
-    lat: 36.8782,
-    lng: 10.3247,
-    isWeekendHighlight: false
-  },
-  {
-    id: 'city_sidi_bou_said',
-    type: 'city',
-    city: 'Sidi Bou Said',
-    region: 'Tunis Coastal',
-    country: 'Tunisia',
-    activePulses: 103,
-    metricLabel: 'active pulses',
-    imageUrl: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=800&q=80',
-    lat: 36.8700,
-    lng: 10.3414,
-    isWeekendHighlight: false
-  },
-  {
-    id: 'city_ariana',
-    type: 'city',
-    city: 'Ariana',
-    region: 'Ariana Governorate',
-    country: 'Tunisia',
-    activePulses: 64,
-    metricLabel: 'active pulses',
-    imageUrl: 'https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=800&q=80',
-    lat: 36.8665,
-    lng: 10.1647,
-    isWeekendHighlight: false
-  }
-];
-
-/**
- * Determines whether current local time falls on a weekend (Friday, Saturday, or Sunday).
- */
-export function isWeekendNow(): boolean {
-  const day = new Date().getDay();
-  // 0 = Sunday, 5 = Friday, 6 = Saturday
-  return day === 0 || day === 5 || day === 6;
+function validCoordinate(lat: unknown, lng: unknown): boolean {
+  return typeof lat === 'number' && Number.isFinite(lat) && Math.abs(lat) <= 90
+    && typeof lng === 'number' && Number.isFinite(lng) && Math.abs(lng) <= 180;
 }
 
-/**
- * Fetches city-level Vibe Pulses adhering to the strict priority rules:
- * - Mode A: If real user vibes / city pulses exist in the database, show those.
- * - Mode B: If none exist, call fetchNearbyPlaces and show ONLY the leisure places returned by Google Places.
- *   Sort Mode B by closest first, then highest rating.
- * - Zero Fake Baseline Fallback: Never invent pulse counts or inject hardcoded cities.
- */
+/** Current city_pulses rows are a city catalog, not an activity measurement.
+ * F04 will establish the authorized aggregate and time window. No historical
+ * counts, place check-ins, ratings or synthetic coordinates enter Pulse. */
 export async function fetchCityPulses(
-  coords: { lat: number; lng: number } | null
+  coords: { lat: number; lng: number } | null,
+  nearbyPlaces?: Promise<VibePlace[]>
 ): Promise<VibePulsesSummary> {
-  const weekendActive = isWeekendNow();
-  let liveCities: CityPulse[] = [];
-  let source: VibePulsesSummary['source'] = 'real_places_catalog';
-  let mode: VibePulsesSummary['mode'] = 'mode_b_real_places';
+  let cities: CityPulse[] = [];
+  let source: VibePulsesSummary['source'] = 'unavailable';
 
   try {
-    // Mode A: Attempt query to authorized Supabase city_pulses view or table
     const { data, error } = await supabase
       .from('city_pulses')
-      .select('*')
-      .order('active_pulses', { ascending: false })
+      .select('id,city,region,country,image_url,latitude,longitude')
+      .order('city', { ascending: true })
       .limit(50);
-
-    if (!error && data && data.length > 0) {
-      source = 'database';
-      mode = 'mode_a_live';
-      liveCities = (data as any[]).map((row) => ({
-        id: String(row.id || 'city_' + row.city.toLowerCase().replace(/\s+/g, '_')),
-        type: 'city',
-        city: row.city,
-        region: row.region || '',
-        country: row.country || 'Tunisia',
-        activePulses: Number(row.active_pulses || row.pulse_count || 0),
-        metricLabel: row.metric_label || 'active pulses',
-        imageUrl: row.image_url && String(row.image_url).trim() !== '' ? String(row.image_url).trim() : 'https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=800&q=80',
-        lat: Number(row.lat || row.latitude || 36.8065),
-        lng: Number(row.lng || row.longitude || 10.1815),
-        isWeekendHighlight: row.is_weekend ?? (weekendActive && row.city === 'Tunis'),
-        weekendBadgeText: 'This Weekend'
+    if (!error && data) {
+      cities = data.filter(row => row.id && row.city && validCoordinate(row.latitude, row.longitude)).map(row => ({
+        id: String(row.id), type: 'city', city: row.city, region: row.region || undefined,
+        country: row.country || undefined, activePulses: null,
+        imageUrl: typeof row.image_url === 'string' ? row.image_url.trim() : '',
+        lat: row.latitude, lng: row.longitude
       }));
-
-      // Proximity sort Mode A if coordinates are provided
-      if (coords && !isNaN(coords.lat) && !isNaN(coords.lng)) {
-        liveCities = liveCities.map((item) => {
-          const distMeters = calculateDistanceMeters(coords.lat, coords.lng, item.lat, item.lng);
-          return {
-            ...item,
-            distanceKm: Number((distMeters / 1000).toFixed(2))
-          };
-        });
-        liveCities.sort((a, b) => (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999));
+      if (cities.length) source = 'city_catalog';
+      if (coords && validCoordinate(coords.lat, coords.lng)) {
+        cities = cities.map(item => ({
+          ...item,
+          distanceKm: Number((calculateDistanceMeters(coords.lat, coords.lng, item.lat, item.lng) / 1000).toFixed(2))
+        })).sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
       }
     }
   } catch {
-    // Fall through to Mode B
+    // Authorized catalog unavailable; nearby place recommendations remain independent.
   }
 
-  // Mode B: If no live city pulses in database, fetch real leisure places from Google Places
-  if (liveCities.length === 0) {
+  if (cities.length === 0) {
     try {
-      const realPlaces = await fetchNearbyPlaces(coords);
-      if (realPlaces && realPlaces.length > 0) {
-        source = 'real_places_catalog';
-        mode = 'mode_b_real_places';
-        liveCities = realPlaces.map((place) => ({
-          id: place.id,
-          type: 'place',
-          city: place.title,
-          region: place.address,
-          country: 'Tunisia',
-          activePulses: place.checkins_count ?? 0,
-          metricLabel: place.rating ? `check-ins • ★ ${place.rating.toFixed(1)}` : 'check-ins',
-          imageUrl: place.image_url && place.image_url.trim() !== '' ? place.image_url : 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80',
-          lat: place.lat,
-          lng: place.lng,
-          distanceKm: place.distance_km,
-          isWeekendHighlight: !!place.is_legendary,
-          weekendBadgeText: place.is_legendary ? 'Legendary Spot' : undefined,
-          placeData: place
-        }));
-
-        // Sort Mode B by closest first, then highest rating
-        liveCities.sort((a, b) => {
-          const distA = a.placeData?.distance_meters ?? (a.distanceKm ? a.distanceKm * 1000 : 999999);
-          const distB = b.placeData?.distance_meters ?? (b.distanceKm ? b.distanceKm * 1000 : 999999);
-          const distDiff = distA - distB;
-          if (Math.abs(distDiff) > 200) {
-            return distDiff;
-          }
-          return (b.placeData?.rating ?? 0) - (a.placeData?.rating ?? 0);
-        });
-      }
+      // Home passes its already-started D05 request. Other callers may load it once here.
+      const realPlaces = await (nearbyPlaces ?? fetchNearbyPlaces(coords));
+      cities = realPlaces.filter(place => validCoordinate(place.lat, place.lng)).map(place => ({
+        id: place.id, type: 'place', city: place.title, region: place.address,
+        activePulses: null, imageUrl: place.image_url || '',
+        lat: place.lat, lng: place.lng, distanceKm: place.distance_km,
+        isWeekendHighlight: !!place.is_legendary,
+        weekendBadgeText: place.is_legendary ? 'Legendary Spot' : undefined,
+        placeData: place
+      }));
+      if (cities.length) source = 'real_places_catalog';
+      cities.sort((a, b) => {
+        const distA = a.placeData?.distance_meters ?? (a.distanceKm != null ? a.distanceKm * 1000 : 999999);
+        const distB = b.placeData?.distance_meters ?? (b.distanceKm != null ? b.distanceKm * 1000 : 999999);
+        const distDiff = distA - distB;
+        if (Math.abs(distDiff) > 200) return distDiff;
+        return (b.placeData?.rating ?? 0) - (a.placeData?.rating ?? 0);
+      });
     } catch {
-      // Real data only: keep empty array if Google Places returns nothing
+      // D05 catalog unavailable; no fabricated recommendation or zero pulse.
     }
   }
 
-  // ZERO fake baseline fallback: Never invent pulse counts or inject fake cities.
-  const totalLiveVibes = liveCities.reduce((sum, c) => sum + c.activePulses, 0);
-
-  return {
-    cities: liveCities,
-    totalCities: liveCities.length,
-    totalLiveVibes,
-    nearestCityName: coords && liveCities.length > 0 ? liveCities[0]?.city : undefined,
-    source,
-    mode
-  };
+  return { cities, totalCities: cities.length, totalLiveVibes: null,
+    source, status: cities.length ? 'ready' : 'unavailable',
+    nearestCityName: source === 'city_catalog' && coords && validCoordinate(coords.lat, coords.lng)
+      ? cities[0]?.city : undefined };
 }

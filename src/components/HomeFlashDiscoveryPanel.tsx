@@ -1,27 +1,16 @@
 import React, { useState } from 'react';
 import { CalendarDays, Compass, Flame, MapPin, Sparkles, Users, Clock } from 'lucide-react';
-import { FlashEvent } from '../domains/d11_events';
+import { D11Read, FlashDiscovery, FlashEvent } from '../domains/d11_events';
 import { FlashEventDetailModal } from './FlashEventDetailModal';
 import { VibePlace } from '../domains/d05_places';
-import { CityPulse, VibePulsesSummary } from '../domains/d04_geo_presence';
+import { VibePulsesSummary } from '../domains/d04_geo_presence';
 
 interface HomeFlashDiscoveryPanelProps {
-  flashEvent: FlashEvent | null;
-  flashEvents: FlashEvent[];
-  onSelectFlashEvent: (event: FlashEvent) => void;
-  secondsLeft: number;
+  feed: D11Read<FlashDiscovery>;
   places: VibePlace[];
   pulsesSummary: VibePulsesSummary;
-  onCreateFlash: () => void;
   onNavigateTab: (tab: 'explore' | 'vibe') => void;
   onSelectPlace: (place: VibePlace) => void;
-  onNotify: (message: string) => void;
-  onSuggestVibe: () => void;
-  onRsvp: () => void;
-  rsvpEnabled: boolean;
-  suggestionEnabled: boolean;
-  rsvpJoined: boolean;
-  rsvpLoading: boolean;
 }
 
 const shell = 'rounded-[30px] border border-[#DBDBDB] dark:border-fuchsia-500/55 bg-white dark:bg-gradient-to-br dark:from-[#1b1920] dark:via-[#19171e] dark:to-[#17151c] p-4 sm:p-5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)] space-y-5 overflow-hidden';
@@ -35,14 +24,16 @@ function Photo({ src, alt, className = '' }: { src?: string | null; alt: string;
 }
 
 export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = ({
-  flashEvent, flashEvents, onSelectFlashEvent, secondsLeft, places, pulsesSummary, onCreateFlash, onNavigateTab, onSelectPlace, onNotify,
-  onSuggestVibe, onRsvp, rsvpEnabled, suggestionEnabled, rsvpJoined, rsvpLoading
+  feed, places, pulsesSummary, onNavigateTab, onSelectPlace
 }) => {
   const [showAllFlashEvents, setShowAllFlashEvents] = useState(false);
-  const [showFlashDetail, setShowFlashDetail] = useState(false);
+  const [selectedFlash, setSelectedFlash] = useState<FlashEvent | null>(null);
+  const flashEvent = feed.status === 'ready' ? feed.data.active : null;
+  const flashEvents = feed.status === 'ready' ? feed.data.events : [];
+  const secondsLeft = flashEvent ? Math.max(0, Math.ceil((Date.parse(flashEvent.ends_at) - Date.now()) / 1000)) : 0;
   const hasActiveFlash = Boolean(flashEvent && secondsLeft > 0);
   const picturePlaces = places.filter(place => Boolean(place.image_url && place.image_url.trim() !== ''));
-  const realCities = pulsesSummary.cities.filter(city => Boolean(city.imageUrl && city.imageUrl.trim() !== ''));
+  const realCities = pulsesSummary.cities.filter(city => city.type === 'city' && Boolean(city.imageUrl && city.imageUrl.trim() !== ''));
   const suggestions = [
     ...picturePlaces.map(place => ({ id: 'place:' + place.id, kind: 'place' as const, title: place.title, image: place.image_url, place })),
     ...realCities.map(city => ({ id: 'city:' + city.id, kind: 'city' as const, title: city.city, image: city.imageUrl, city }))
@@ -64,7 +55,7 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
     else onNavigateTab('explore');
   };
 
-  const hunt = () => setShowFlashDetail(true);
+  const hunt = () => setSelectedFlash(flashEvent);
 
   const frameHeading = (title: string, detail: string) => (
     <div className="flex items-center justify-between gap-2">
@@ -84,7 +75,7 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
         {frameHeading('Flash Event Alert!', 'LIMITED DROP')}
         <div className="flex gap-2.5">
           <button type="button" onClick={hunt} className={whiteAction}>HUNT NOW! ↗</button>
-          <button type="button" onClick={onCreateFlash} className={outlinedAction}>+ CREATE FLASH</button>
+          <button type="button" disabled aria-label="Create Flash unavailable" className={outlinedAction + " disabled:opacity-60 disabled:cursor-not-allowed"}>+ CREATE FLASH · Unavailable</button>
         </div>
         <div className="space-y-2">
           <h3 className="text-xl font-black text-[#050505] dark:text-white">{flashEvent.title}</h3>
@@ -95,12 +86,11 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
             <span className="block text-sm font-black text-amber-800 dark:text-amber-400">HUNT</span>
             <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">JOIN THE QUEST</span>
           </button>
-          <button type="button" onClick={onRsvp} disabled={!rsvpEnabled || rsvpLoading}
-            aria-label={!rsvpEnabled ? 'RSVP unavailable' : rsvpJoined ? 'Cancel RSVP' : 'Save your spot'}
+          <button type="button" disabled aria-label="RSVP unavailable"
             className="rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] dark:border-neutral-700 dark:bg-[#27232c] px-1 py-3 text-center disabled:cursor-not-allowed disabled:opacity-75">
             <span className="block text-sm font-black text-[#075CE5] dark:text-cyan-400">RSVP</span>
             <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">
-              {!rsvpEnabled ? 'Not available yet' : rsvpLoading ? 'PLEASE WAIT' : rsvpJoined ? 'CANCEL RSVP' : 'SAVE YOUR SPOT'}
+              Not available yet
             </span>
           </button>
           <div className="rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] dark:border-neutral-700 dark:bg-[#27232c] px-1 py-3 text-center" role="group" aria-label="Rewards not configured">
@@ -132,7 +122,7 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
           {galleryVisible.map(event => {
             const place = places.find(place => place.id === event.place_id);
             return (
-              <button type="button" key={event.id} onClick={() => onSelectFlashEvent(event)}
+              <button type="button" key={event.id} onClick={() => setSelectedFlash(event)}
                 className={thumbnail} role="img" aria-label={`View Flash Event: ${event.title}`}>
                 {place?.image_url && place.image_url.trim() !== '' ? <Photo src={place.image_url} alt={event.title} /> : (
                   <div className="flex h-full items-center justify-center"><Sparkles className="h-4 w-4 text-[#075CE5] dark:text-fuchsia-300" /></div>
@@ -149,16 +139,12 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
         </div>
         <p className="text-center text-xs text-[#65676B] dark:text-neutral-400">Discover the drop. Catch the moment.</p>
         <p className="text-center text-xs font-black tracking-widest text-[#075CE5] dark:text-pink-400">VIBEQUEST · FLASH EVENTS</p>
-        {showFlashDetail && (
+        {selectedFlash && feed.status === 'ready' && (
           <FlashEventDetailModal
-            event={flashEvent}
-            place={eventPlace}
-            onClose={() => setShowFlashDetail(false)}
+            event={selectedFlash}
+            place={places.find(place => place.id === selectedFlash.place_id)}
+            onClose={() => setSelectedFlash(null)}
             onViewPlace={onSelectPlace}
-            onRsvp={onRsvp}
-            rsvpEnabled={rsvpEnabled}
-            rsvpJoined={rsvpJoined}
-            rsvpLoading={rsvpLoading}
           />
         )}
       </section>
@@ -170,26 +156,27 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
       {frameHeading('Vibe Suggestions', 'FOR YOU')}
       <div className="flex gap-2.5">
         <button type="button" onClick={() => onNavigateTab('explore')} className={whiteAction}>EXPLORE NOW! ↗</button>
-        <button type="button" onClick={onSuggestVibe} disabled={!suggestionEnabled} aria-label={!suggestionEnabled ? 'Suggestion submissions are not available yet' : 'Suggest Vibe'} className={outlinedAction + ' disabled:opacity-60 disabled:cursor-not-allowed'}>+ SUGGEST VIBE</button>
+        <button type="button" disabled aria-label="Suggest Vibe unavailable" className={outlinedAction + " disabled:opacity-60 disabled:cursor-not-allowed"}>+ SUGGEST VIBE</button>
       </div>
       <div className="space-y-1.5">
+        <p role="status" className="text-xs text-[#65676B] dark:text-neutral-300">Suggestion submissions are not available yet.</p>
         <h3 className="text-lg font-black text-[#050505] dark:text-white">Curated for You</h3>
         <p className="text-xs sm:text-sm leading-relaxed text-[#65676B] dark:text-neutral-300">
-          Places, events, and moments matching your vibe, location, and what's trending right now.
+          Explore places and city guides. Official event discovery and live activity measurements are not available here yet.
         </p>
       </div>
       <div className="grid grid-cols-3 gap-2">
         <button type="button" onClick={() => onNavigateTab('explore')} className="min-w-0 rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] hover:bg-[#E4E6EB] dark:border-neutral-700 dark:bg-[#29252d] p-2 text-center transition">
           <span className="block text-sm font-black text-amber-800 dark:text-amber-400"><MapPin className="mx-auto mb-1 h-4 w-4" /> PLACES</span>
-          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">SPOTS NEAR YOU</span>
+          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">EXPLORE PLACES</span>
         </button>
         <div className="min-w-0 rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] dark:border-neutral-700 dark:bg-[#29252d] p-2 text-center" role="group" aria-label="Events discovery not available yet">
           <span className="block text-sm font-black text-[#075CE5] dark:text-cyan-400"><CalendarDays className="mx-auto mb-1 h-4 w-4" /> EVENTS</span>
-          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 -mx-1 pt-2 text-xs font-bold tracking-tight text-[#65676B] dark:text-neutral-400">HAPPENING SOON</span>
+          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 -mx-1 pt-2 text-xs font-bold tracking-tight text-[#65676B] dark:text-neutral-400">{feed.status === 'unavailable' ? 'UNAVAILABLE' : feed.status === 'loading' ? 'LOADING' : 'EVENTS'}</span>
         </div>
         <button type="button" onClick={() => onNavigateTab('vibe')} className="min-w-0 rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] hover:bg-[#E4E6EB] dark:border-neutral-700 dark:bg-[#29252d] p-2 text-center transition">
           <span className="block text-sm font-black text-pink-700 dark:text-pink-400"><Flame className="mx-auto mb-1 h-4 w-4" /> VIBES</span>
-          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">TRENDING NOW</span>
+          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">EXPLORE VIBES</span>
         </button>
       </div>
 
@@ -199,7 +186,7 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
             <Photo src={hero.image} alt={hero.title} />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/50 pointer-events-none" />
             <button type="button" onClick={() => openSuggestion(hero)} className="absolute inset-0 flex flex-col items-start p-4 text-left text-white">
-              <span className="rounded-full bg-fuchsia-900/90 px-3 py-1 text-xs font-bold">SUGGESTED VIBE</span>
+              <span className="rounded-full bg-fuchsia-900/90 px-3 py-1 text-xs font-bold">{hero.kind === 'place' ? 'SUGGESTED PLACE' : 'CITY GUIDE'}</span>
               <span className="mt-2 text-xl font-black">{hero.title}</span>
               {hero.kind === 'place' && <span className="mt-1 text-xs text-neutral-200"><MapPin className="mr-1 inline h-3.5 w-3.5 text-amber-400" /> {hero.place.address}</span>}
               <span className="mt-auto rounded-xl border border-cyan-400/60 bg-neutral-950/75 px-3 py-2 text-xs font-bold text-cyan-300">VIEW DETAILS</span>

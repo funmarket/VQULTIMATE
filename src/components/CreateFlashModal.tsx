@@ -1,25 +1,17 @@
 import React, { useState } from 'react';
-import { X, Zap, Clock, Shield, AlertCircle } from 'lucide-react';
-import { createFlashEvent } from '../domains/d11_events';
-import { UserProfile } from '../domains/d01_auth';
+import { X, Zap, Clock, Shield } from 'lucide-react';
 import { VibePlace } from '../domains/d05_places';
 
 interface CreateFlashModalProps {
-  user: UserProfile | null;
   canCreate: boolean;
   places: VibePlace[];
   onClose: () => void;
-  onCreated: () => void;
-  onToast: (msg: string) => void;
 }
 
 export const CreateFlashModal: React.FC<CreateFlashModalProps> = ({
-  user,
   canCreate,
   places,
-  onClose,
-  onCreated,
-  onToast
+  onClose
 }) => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -30,52 +22,8 @@ export const CreateFlashModal: React.FC<CreateFlashModalProps> = ({
     return local.toISOString().slice(0, 16);
   });
   const [placeId, setPlaceId] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
   const isAdmin = canCreate;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-
-    if (!isAdmin) {
-      setErrorMsg('Unauthorized: Only server-verified Pro, Business or App Admin accounts can create Flash Events.');
-      return;
-    }
-    if (!title.trim() || !description.trim()) {
-      setErrorMsg('Please enter a title and description for the Flash Event.');
-      return;
-    }
-
-    const startDate = new Date(startsAtInput);
-    if (!Number.isFinite(startDate.getTime()) || startDate.getTime() < Date.now() - 120000) {
-      setErrorMsg('Choose a valid start time in the future.');
-      return;
-    }
-    setLoading(true);
-    const startsAt = startDate.toISOString();
-    const endsAt = new Date(startDate.getTime() + Number(durationMins) * 60 * 1000).toISOString();
-
-    const res = await createFlashEvent({
-      title: title.trim(),
-      description: description.trim(),
-      kind,
-      place_id: placeId || null,
-      starts_at: startsAt,
-      ends_at: endsAt,
-      created_by: user?.id
-    });
-
-    setLoading(false);
-    if (res.success) {
-      onToast('Flash Event saved. It becomes discoverable 60 minutes before its start.');
-      onCreated();
-      onClose();
-    } else {
-      setErrorMsg(res.error || 'The event was not created. Please try again.');
-    }
-  };
+  const handleSubmit = (e: React.FormEvent) => e.preventDefault();
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 dark:bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
@@ -136,7 +84,7 @@ export const CreateFlashModal: React.FC<CreateFlashModalProps> = ({
               onChange={e => setStartsAtInput(e.target.value)}
               className="w-full px-4 py-3 rounded-2xl bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 text-[#050505] dark:text-white text-sm focus:outline-none focus:border-[#0866FF]"
               required />
-            <p className="text-xs text-[#65676B] dark:text-neutral-400">Scheduled events appear 60 minutes before their start and stay visible until they end.</p>
+            <p className="text-xs text-[#65676B] dark:text-neutral-400">Scheduled event publication is not available yet.</p>
           </div>
           <div className="space-y-1.5">
             <label htmlFor="flash-place" className="text-xs font-bold uppercase tracking-wider text-[#262626] dark:text-neutral-300">Event Place (optional)</label>
@@ -179,12 +127,7 @@ export const CreateFlashModal: React.FC<CreateFlashModalProps> = ({
             </div>
           </div>
 
-          {errorMsg && (
-            <div className="p-3 rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-400 text-xs flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
+          <p role="status" className="text-xs text-[#65676B] dark:text-neutral-400">Flash Event creation is unavailable.</p>
 
           <div className="pt-2 flex items-center justify-end space-x-3">
             <button
@@ -196,10 +139,10 @@ export const CreateFlashModal: React.FC<CreateFlashModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={loading || !isAdmin}
+              disabled
               className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold text-xs shadow-lg shadow-orange-500/30 transition cursor-pointer disabled:opacity-50"
             >
-              {loading ? 'Spawning...' : 'Spawn Flash Event'}
+              Spawn Flash Event (unavailable)
             </button>
           </div>
         </form>

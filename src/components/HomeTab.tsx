@@ -3,16 +3,12 @@ import { MapPin, CheckCircle2 } from 'lucide-react';
 import { fetchNearbyPlaces, VibePlace } from '../domains/d05_places';
 import { getDeviceLocation } from '../domains/d04_geo_presence';
 import { fetchCulturalTrails, fetchVibeGuardians, CulturalTrail, VibeGuardian, TrailWaypoint } from '../domains/d06_trails';
-import { fetchActiveFlashEvent, fetchFlashEvents, submitVibeSuggestion, FlashEvent, SuggestionCategory } from '../domains/d11_events';
+import { D11_UNAVAILABLE } from '../domains/d11_events';
 import { fetchCommentsForPost, addCommentToPost, VibeComment } from '../domains/d12_social';
 import { fetchCityPulses, VibePulsesSummary, CityPulse } from '../domains/d04_geo_presence';
 import { UserProfile } from '../domains/d01_auth';
-import { pollWhileVisible } from '../lib/requests';
 import { TrailDetailModal } from './TrailDetailModal';
 import { GuardianDetailModal } from './GuardianDetailModal';
-import { CreateFlashModal } from './CreateFlashModal';
-import { SuggestVibeModal } from './SuggestVibeModal';
-import { FlashEventDetailModal } from './FlashEventDetailModal';
 import { HomeFlashDiscoveryPanel } from './HomeFlashDiscoveryPanel';
 import { HomeSocialFeed } from './HomeSocialFeed';
 import { VibePulsesCarousel } from './VibePulsesCarousel';
@@ -38,19 +34,12 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
   const [pulsesSummary, setPulsesSummary] = useState<VibePulsesSummary>({
     cities: [],
     totalCities: 0,
-    totalLiveVibes: 0,
-    source: 'calculated_baseline'
+    totalLiveVibes: null,
+    source: 'unavailable',
+    status: 'loading'
   });
-  const [flashEvent, setFlashEvent] = useState<FlashEvent | null>(null);
-  const [flashEvents, setFlashEvents] = useState<FlashEvent[]>([]);
-  const [secondsLeft, setSecondsLeft] = useState<number>(0);
   const [selectedTrail, setSelectedTrail] = useState<CulturalTrail | null>(null);
   const [selectedGuardian, setSelectedGuardian] = useState<VibeGuardian | null>(null);
-  const [selectedFlashEvent, setSelectedFlashEvent] = useState<FlashEvent | null>(null);
-  const [isCreateFlashOpen, setIsCreateFlashOpen] = useState(false);
-  const [isSuggestModalOpen, setIsSuggestModalOpen] = useState(false);
-  const [rsvpJoined, setRsvpJoined] = useState(false);
-  const [rsvpLoading, setRsvpLoading] = useState(false);
   const [homeToast, setHomeToast] = useState<string | null>(null);
 
   const currentVibe = user?.interests?.[0] || null;
@@ -60,61 +49,34 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
   const [comments, setComments] = useState<VibeComment[]>([]);
   const [newComment, setNewComment] = useState('');
 
-  const loadFlash = async () => {
-    const ev = await fetchActiveFlashEvent();
-    const evs = await fetchFlashEvents();
-    setFlashEvent(ev);
-    if (ev) setSecondsLeft(ev.seconds_left);
-    setFlashEvents(evs.length > 0 ? evs : (ev ? [ev] : []));
-  };
-
   useEffect(() => {
-    fetchVibeGuardians().then(setGuardians);
-    fetchCulturalTrails().then(setTrails);
-    loadFlash();
-    const stopFlashPoll = pollWhileVisible(loadFlash, 60000);
+    let current = true;
+    fetchVibeGuardians().then(value => { if (current) setGuardians(value); }).catch(console.warn);
+    fetchCulturalTrails().then(value => { if (current) setTrails(value); }).catch(console.warn);
 
-    getDeviceLocation().then((locState) => {
-      fetchNearbyPlaces(locState.coords).then(setPlaces);
-      fetchCityPulses(locState.coords).then(setPulsesSummary);
+    getDeviceLocation().then(locState => {
+      if (!current) return;
+      // One nearby catalog request shared with the D04 fallback; independent city read.
+      const nearby = fetchNearbyPlaces(locState.coords);
+      nearby.then(value => { if (current) setPlaces(value); }).catch(console.warn);
+      fetchCityPulses(locState.coords, nearby).then(value => {
+        if (current) setPulsesSummary(value);
+      }).catch(console.warn);
+    }).catch(() => {
+      if (current) setPulsesSummary({ cities: [], totalCities: 0, totalLiveVibes: null, source: 'unavailable', status: 'unavailable' });
     });
 
-    return stopFlashPoll;
-  }, []);
-
-  useEffect(() => {
-    if (secondsLeft <= 0) return;
-    const timer = setInterval(() => {
-      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [secondsLeft]);
+    return () => { current = false; };
+  }, [user?.id]);
 
   const showToast = (msg: string) => {
     setHomeToast(msg);
     setTimeout(() => setHomeToast(null), 3000);
   };
 
-  const handleRsvp = async () => {
-    if (!flashEvent) return;
-    setRsvpLoading(true);
-    // Real D11 Events RSVP backend contract is not yet provisioned in Supabase (tables flash_events / flash_event_rsvps do not exist).
-    setRsvpLoading(false);
-    showToast('Joining these events is not available yet.');
-  };
-
-  const handleSuggestSubmit = async (value: { title: string; description: string; category: SuggestionCategory }) => {
-    const res = await submitVibeSuggestion(value);
-    if (res.success) {
-      showToast('Vibe suggestion submitted to review queue.');
-      setIsSuggestModalOpen(false);
-    }
-    return res;
-  };
-
   const handleViewCityMap = (city?: CityPulse) => {
     if (city) {
-      showToast(`Exploring map for ${city.city}...`);
+      showToast('Opening Explore map...');
     }
     onNavigateTab('explore');
   };
@@ -168,52 +130,12 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
 
             {/* Canonical Home Flash & Suggestions Discovery Panel */}
       <HomeFlashDiscoveryPanel
-        flashEvent={flashEvent}
-        flashEvents={flashEvents}
-        onSelectFlashEvent={(ev) => setSelectedFlashEvent(ev)}
-        secondsLeft={secondsLeft}
+        feed={D11_UNAVAILABLE}
         places={places}
         pulsesSummary={pulsesSummary}
-        onCreateFlash={() => setIsCreateFlashOpen(true)}
         onNavigateTab={onNavigateTab}
         onSelectPlace={onSelectPlace}
-        onNotify={showToast}
-        onSuggestVibe={() => setIsSuggestModalOpen(true)}
-        onRsvp={handleRsvp}
-        rsvpEnabled={false}
-        suggestionEnabled={true}
-        rsvpJoined={rsvpJoined}
-        rsvpLoading={rsvpLoading}
       />
-
-      {/* Suggest Vibe Modal */}
-      {isSuggestModalOpen && (
-        <SuggestVibeModal
-          onClose={() => setIsSuggestModalOpen(false)}
-          onSubmit={handleSuggestSubmit}
-          onSubmitted={() => {
-            setIsSuggestModalOpen(false);
-            showToast('Vibe suggestion successfully submitted for review.');
-          }}
-        />
-      )}
-
-      {/* Flash Event Detail Modal */}
-      {selectedFlashEvent && (
-        <FlashEventDetailModal
-          event={selectedFlashEvent}
-          place={places.find(p => p.id === selectedFlashEvent.place_id)}
-          onClose={() => setSelectedFlashEvent(null)}
-          onViewPlace={(p) => {
-            setSelectedFlashEvent(null);
-            onSelectPlace(p);
-          }}
-          onRsvp={handleRsvp}
-          rsvpEnabled={false}
-          rsvpJoined={rsvpJoined}
-          rsvpLoading={rsvpLoading}
-        />
-      )}
 
       {/* Vibe Pulses — Exact Visual Reference & Genuine City Aggregation */}
       <VibePulsesCarousel
@@ -229,6 +151,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
 
             {/* Home Events Section */}
       <HomeEventsSection
+        feed={D11_UNAVAILABLE}
         onNavigateTab={onNavigateTab}
         onToast={showToast}
       />
@@ -288,17 +211,6 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
         />
       )}
 
-      {/* Create Flash Event Modal */}
-      {isCreateFlashOpen && (
-        <CreateFlashModal
-          user={user}
-          canCreate={Boolean(user?.role === 'admin' || user?.tier === 'pro' || user?.tier === 'business' || user?.accountType === 'pro')}
-          places={places}
-          onClose={() => setIsCreateFlashOpen(false)}
-          onCreated={loadFlash}
-          onToast={showToast}
-        />
-      )}
     </div>
   );
 };
