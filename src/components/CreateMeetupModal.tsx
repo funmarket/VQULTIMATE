@@ -8,12 +8,13 @@ import { X, Users, Calendar, MapPin, Radio, CheckCircle2, Camera } from 'lucide-
 import { VibePlace } from '../domains/d05_places';
 import { createPlaceMeetup } from '../domains/d10_activities';
 import { PlaceMeetup } from '../domains/d10_activities';
-import { useUser } from '../contexts/UserContext';
+import { askForAccount, type UserProfile } from '../domains/d01_auth';
 
 interface CreateMeetupModalProps {
   isOpen: boolean;
   onClose: () => void;
   place: VibePlace;
+  user: UserProfile | null;
   onCreated?: (meetup: PlaceMeetup) => void;
 }
 
@@ -58,9 +59,9 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
   isOpen,
   onClose,
   place,
+  user,
   onCreated
 }) => {
-  const { user } = useUser();
   const [isLiveCheckin, setIsLiveCheckin] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -68,7 +69,7 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
     const d = new Date();
     d.setHours(d.getHours() + 2);
     d.setMinutes(0, 0, 0);
-    return d.toISOString().slice(0, 16);
+    return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0, 16);
   });
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -90,6 +91,7 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) { askForAccount(); return; }
     if (!title.trim()) {
       setError('Please provide a meetup title or topic.');
       return;
@@ -98,7 +100,7 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
     setSubmitting(true);
     setError(null);
 
-    const hostUserId = user?.id || 'usr_anonymous';
+    const hostUserId = user.id;
     const hostName = user?.username || user?.full_name || 'Vibe Explorer';
     const hostAvatar = user?.avatar_url;
 

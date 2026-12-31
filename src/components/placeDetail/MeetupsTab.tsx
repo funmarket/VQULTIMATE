@@ -1,15 +1,17 @@
 import { Users } from 'lucide-react';
-import type { UserProfile } from '../../domains/d01_auth';
+import { askForAccount, type UserProfile } from '../../domains/d01_auth';
 import type { VibePlace } from '../../domains/d05_places';
 import type { PlaceMeetup } from '../../domains/d10_activities';
 import { CloseDetails } from './CloseDetails';
 
-export function MeetupsTab({ place, user, meetups, onHost, onRsvp, onClose }: {
+export function MeetupsTab({ place, user, meetups, onHost, onRsvp, rsvpPending, rsvpError, onClose }: {
   place: VibePlace;
   user: UserProfile | null;
   meetups: PlaceMeetup[];
   onHost: () => void;
-  onRsvp: (meetupId: string) => void;
+  onRsvp: (meetupId: string, attending: boolean) => void;
+  rsvpPending: string | null;
+  rsvpError: string | null;
   onClose: () => void;
 }) {
   return (
@@ -27,6 +29,7 @@ export function MeetupsTab({ place, user, meetups, onHost, onRsvp, onClose }: {
         </button>
       </div>
 
+      {rsvpError && <p role="alert">{rsvpError}</p>}
       {meetups.length === 0 ? (
         <div className="rounded-2xl bg-[#FAFAFA] dark:bg-neutral-900/60 border border-[#E4E6EB] dark:border-neutral-800/80 p-6 text-center space-y-3">
           <Users className="w-8 h-8 text-[#65676B] dark:text-neutral-400 mx-auto" />
@@ -84,7 +87,8 @@ export function MeetupsTab({ place, user, meetups, onHost, onRsvp, onClose }: {
                   {!isHost && (
                     <button
                       type="button"
-                      onClick={() => onRsvp(m.id)}
+                      disabled={!!rsvpPending || (!isAttending && Date.parse(m.expires_at)<=Date.now())}
+                      onClick={() => user ? onRsvp(m.id, !isAttending) : askForAccount()}
                       className={`text-xs px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
                         isAttending
                           ? 'bg-[#EFEFEF] dark:bg-neutral-800 text-[#050505] dark:text-neutral-300 hover:bg-[#E4E6EB] dark:hover:bg-neutral-700'

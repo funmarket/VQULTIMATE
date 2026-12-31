@@ -412,7 +412,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       />
 
       {/* Vibe Flash Board (below the map) */}
-      <VibeFlashBoard userCoords={locationState.coords ? { lat: locationState.coords.lat, lng: locationState.coords.lng } : undefined} onToast={showToast} />
+      <VibeFlashBoard user={user} userCoords={locationState.coords ? { lat: locationState.coords.lat, lng: locationState.coords.lng } : undefined} onToast={showToast} />
 
       <NearbyWaypoints
         places={places}

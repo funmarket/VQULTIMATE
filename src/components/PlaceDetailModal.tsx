@@ -105,6 +105,8 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                   meetups={detail.meetups}
                   onHost={() => setShowCreateMeetupModal(true)}
                   onRsvp={detail.handleRsvp}
+                  rsvpPending={detail.rsvpPending}
+                  rsvpError={detail.rsvpError}
                   onClose={onClose}
                 />
               )}
@@ -135,7 +137,8 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
       )}
 
       {showCreateMeetupModal && (
-        <CreateMeetupModal
+        <CreateMeetupModal key={JSON.stringify([place.id,user?.id])}
+          user={user}
           isOpen={showCreateMeetupModal}
           onClose={() => setShowCreateMeetupModal(false)}
           place={place}

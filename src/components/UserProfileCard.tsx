@@ -69,10 +69,11 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   }, [currentUser, profile.id, isSelf]);
 
   useEffect(() => {
-    if (profile.id) {
-      fetchMeetupsByUser(profile.id).then(setUserMeetups);
-    }
-  }, [profile.id]);
+    let active=true;
+    setUserMeetups([]);
+    if (profile.id) void fetchMeetupsByUser(profile.id).then(rows=>{if(active)setUserMeetups(rows);}).catch(()=>{});
+    return()=>{active=false;};
+  }, [profile.id,currentUser?.id]);
 
   const handleEcho = async () => {
     setFeedbackError(null);

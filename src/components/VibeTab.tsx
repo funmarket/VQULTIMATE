@@ -110,10 +110,13 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
   };
 
   useEffect(() => {
-    fetchAllMeetups().then(setSpotMeetups);
-    const unsub = subscribeToMeetupUpdates(() => {
-      fetchAllMeetups().then(setSpotMeetups);
-    });
+    let gatheringActive=true, gatheringRun=0;
+    setSpotMeetups([]);
+    const refreshGatherings=()=>{const run=++gatheringRun;void fetchAllMeetups().then(rows=>{
+      if(gatheringActive&&run===gatheringRun)setSpotMeetups(rows);
+    }).catch(()=>{});};
+    refreshGatherings();
+    const unsub=subscribeToMeetupUpdates(refreshGatherings);
 
     if (user?.id) {
       fetchOrbitProfiles(user.id).then(setOrbitProfiles);
@@ -123,7 +126,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
       setEchoProfiles([]);
     }
 
-    return () => unsub();
+    return () => {gatheringActive=false;unsub();};
   }, [user]);
 
   const showToast = (msg: string) => {

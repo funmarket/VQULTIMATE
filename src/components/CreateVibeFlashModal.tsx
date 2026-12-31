@@ -7,11 +7,13 @@ import React, { useState } from 'react';
 import { X, Zap, Sparkles, MapPin, Clock, DollarSign, Shield, Send, Camera } from 'lucide-react';
 import { VibeFlashCategory } from '../domains/d18_challenges';
 import { createVibeFlash } from '../domains/d18_challenges';
-import { useUser } from '../contexts/UserContext';
-import { askForAccount } from '../domains/d01_auth';
+import { getDeviceLocation, type UserCoordinates } from '../domains/d04_geo_presence';
+import { fetchNearbyPlaces, type VibePlace } from '../domains/d05_places';
+import { askForAccount, type UserProfile } from '../domains/d01_auth';
 
 interface CreateVibeFlashModalProps {
   isOpen: boolean;
+  user: UserProfile | null;
   onClose: () => void;
   onCreated: () => void;
 }
@@ -64,21 +66,32 @@ function compressImage(file: File): Promise<string> {
 
 export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
   isOpen,
+  user,
   onClose,
   onCreated
 }) => {
-  const { user } = useUser();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [vibeType, setVibeType] = useState<VibeFlashCategory>('Secret Pop-up');
-  const [venueName, setVenueName] = useState('Secret Underground Loft');
-  const [address, setAddress] = useState('10 Local Discovery Avenue');
+  const [venueName, setVenueName] = useState('');
+  const [address, setAddress] = useState('');
+  const [point, setPoint] = useState<UserCoordinates | null>(null);
+  const [places, setPlaces] = useState<VibePlace[]>([]);
+  const [placeId, setPlaceId] = useState('');
+  const [locating, setLocating] = useState(false);
+  const locateVenue = async () => {
+    setLocating(true); setErrorMsg(null);
+    const gps = await getDeviceLocation();
+    if (!gps.coords) { setErrorMsg(gps.error || 'Location unavailable.'); setLocating(false); return; }
+    setPoint(gps.coords);
+    setPlaces(await fetchNearbyPlaces(gps.coords));
+    setLocating(false);
+  };
   const [durationMinutes, setDurationMinutes] = useState<number>(120);
   const [entryType, setEntryType] = useState<'Free' | 'Paid' | 'Guestlist / Password'>('Free');
   const [entryPriceTnd, setEntryPriceTnd] = useState('');
   const [entryRules, setEntryRules] = useState('');
   const [parkingNotes, setParkingNotes] = useState('');
-  const [vqHuntPool, setVqHuntPool] = useState<number>(0);
   const [maxCapacity, setMaxCapacity] = useState<number>(20);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -108,6 +121,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
       return;
     }
 
+    if (!point || !venueName.trim()) { setErrorMsg('Select a venue or confirm your public venue point.'); return; }
     setSubmitting(true);
     setErrorMsg(null);
 
@@ -117,8 +131,9 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
       vibeType,
       venueName: venueName.trim(),
       address: address.trim(),
-      lat: 36.8065,
-      lng: 10.1815,
+      placeId: placeId || undefined,
+      lat: point.lat,
+      lng: point.lng,
       creatorId: user.id,
       creatorName: user.username || user.full_name || 'Explorer',
       creatorAvatar: user.avatar_url,
@@ -130,7 +145,6 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
       parkingTransportNotes: parkingNotes.trim() || undefined,
       photo_url: photoUrl || undefined,
       photos: photoUrl ? [photoUrl] : [],
-      vqHuntPool,
       maxCapacity
     });
 
@@ -220,7 +234,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
               <input
                 type="text"
                 value={venueName}
-                onChange={e => setVenueName(e.target.value)}
+                onChange={e => { setVenueName(e.target.value); setPlaceId(''); setPoint(null); }}
                 placeholder="e.g. Secret Rooftop Loft"
                 className="w-full px-3.5 py-2.5 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-fuchsia-500 text-xs font-semibold"
               />
@@ -230,11 +244,29 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
               <input
                 type="text"
                 value={address}
-                onChange={e => setAddress(e.target.value)}
+                onChange={e => { setAddress(e.target.value); setPlaceId(''); setPoint(null); }}
                 placeholder="e.g. Medina District"
                 className="w-full px-3.5 py-2.5 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-fuchsia-500 text-xs font-semibold"
               />
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <button type="button" disabled={locating || submitting} onClick={locateVenue}
+              className="py-2 px-3 rounded-xl border border-[#DBDBDB] dark:border-neutral-800 font-semibold">
+              {locating ? 'Finding venue…' : 'Use current location as public venue point'}
+            </button>
+            {places.length > 0 && <label className="block">Or choose a nearby Place
+              <select aria-label="Choose nearby Place" value={placeId} onChange={e => {
+                const selected = places.find(p => p.id === e.target.value);
+                setPlaceId(selected?.id ?? ''); setPoint(selected ? {lat:selected.lat,lng:selected.lng} : null);
+                if (selected) { setVenueName(selected.title);setAddress(selected.address); }
+              }} className="w-full p-2 rounded-xl border border-[#DBDBDB] dark:border-neutral-800 bg-white dark:bg-neutral-900">
+                <option value="">Select a Place</option>
+                {places.map(place => <option key={place.id} value={place.id}>{place.title}</option>)}
+              </select>
+            </label>}
+            <p>{point ? 'Public venue location selected.' : 'Venue location not selected.'}</p>
           </div>
 
           {/* Event Photo Input */}

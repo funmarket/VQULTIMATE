@@ -4,50 +4,58 @@
  * strict 2-cards-visible horizontal scroll layout with scroll-snap and scroll chevrons.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Zap, MapPin, ChevronRight, Compass, Plus, Sparkles, ChevronLeft, Camera } from 'lucide-react';
 import { VibeFlashItem } from '../domains/d18_challenges';
 import { fetchActiveVibeFlashes, subscribeToVibeFlashes } from '../domains/d18_challenges';
 import { VibeFlashDetailModal } from './VibeFlashDetailModal';
 import { CreateVibeFlashModal } from './CreateVibeFlashModal';
-import { useUser } from '../contexts/UserContext';
-import { askForAccount } from '../domains/d01_auth';
+
+import { askForAccount, type UserProfile } from '../domains/d01_auth';
 
 interface VibeFlashBoardProps {
+  user: UserProfile | null;
   userCoords?: { lat: number; lng: number };
   onToast?: (msg: string) => void;
 }
 
 export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
-  userCoords,
+  user,
   onToast
 }) => {
-  const { user } = useUser();
   const [flashes, setFlashes] = useState<VibeFlashItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedFlash, setSelectedFlash] = useState<VibeFlashItem | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const owner = user?.id ?? '';
+  const currentOwner = useRef(owner); currentOwner.current = owner;
+  const request = useRef(0);
+  const [loadedOwner, setLoadedOwner] = useState<string|null>(null);
+  const visible = loadedOwner === owner ? flashes : [];
+  const selectedFlash = visible.find(item => item.id === selectedId);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [, setNowMs] = useState<number>(() => Date.now());
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // Primitive coordinates for stable effect dependencies
-  const userLat = userCoords?.lat;
-  const userLng = userCoords?.lng;
 
-  const loadFlashes = async () => {
-    const items = await fetchActiveVibeFlashes(userLat !== undefined && userLng !== undefined ? { lat: userLat, lng: userLng } : undefined);
-    setFlashes(items);
-    setLoading(false);
-  };
+  const loadFlashes = useCallback(async () => {
+    const run = ++request.current;
+    try {
+      const items = await fetchActiveVibeFlashes();
+      if (run !== request.current || currentOwner.current !== owner) return;
+      setFlashes(items); setLoadedOwner(owner); setError(null); setLoading(false);
+    } catch {
+      if (run === request.current && currentOwner.current === owner) { setError('Gatherings unavailable.'); setLoading(false); }
+    }
+  }, [owner]);
 
   useEffect(() => {
+    setFlashes([]); setLoadedOwner(null); setSelectedId(null); setIsCreateOpen(false);setLoading(true);setError(null);
     void loadFlashes();
-    const unsubscribe = subscribeToVibeFlashes(() => {
-      void loadFlashes();
-    });
-    return () => unsubscribe();
-  }, [userLat, userLng]);
+    const unsubscribe = subscribeToVibeFlashes(loadFlashes);
+    return () => { ++request.current; unsubscribe(); };
+  }, [loadFlashes]);
 
   // 1-minute (60000ms) interval solely for wall-clock time display refresh (NO network fetch or parent re-render strobe)
   useEffect(() => {
@@ -91,7 +99,7 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
                 ⚡ VIBE FLASH BOARD
               </h3>
               <span className="px-2 py-0.5 rounded-full bg-[#E7F3FF] dark:bg-fuchsia-500/20 text-[#075CE5] dark:text-fuchsia-300 border border-[#0866FF]/20 dark:border-fuchsia-500/40 text-xs font-black uppercase tracking-wider">
-                {flashes.length} Active
+                {visible.length} Active
               </span>
             </div>
             <p className="text-xs text-[#65676B] dark:text-neutral-400">
@@ -101,7 +109,7 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          {flashes.length > 2 && (
+          {visible.length > 2 && (
             <div className="hidden sm:flex items-center gap-1 bg-[#EFEFEF] dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl p-1">
               <button
                 type="button"
@@ -134,9 +142,10 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
       </div>
 
       {/* Flashes Carousel: Strict 2-cards-visible horizontal scroll */}
-      {loading ? (
+      {error && <p role="alert">{error} <button onClick={loadFlashes}>Retry</button></p>}
+      {loading || (loadedOwner !== owner && !error) ? (
         <div className="py-8 text-center text-xs text-[#65676B] dark:text-neutral-400">Scanning for active vibe flashes...</div>
-      ) : flashes.length === 0 ? (
+      ) : error && loadedOwner !== owner ? null : visible.length === 0 ? (
         <div className="rounded-2xl bg-[#FAFAFA] dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800 p-6 text-center space-y-2">
           <Compass className="w-8 h-8 text-[#075CE5]/60 dark:text-fuchsia-400/60 mx-auto animate-spin-slow" />
           <h4 className="font-bold text-sm text-[#050505] dark:text-white">No active vibe flashes nearby</h4>
@@ -151,7 +160,7 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
             className="flex flex-nowrap gap-3 overflow-x-auto snap-x snap-mandatory pb-2 scrollbar-thin scrollbar-thumb-fuchsia-500/30 scrollbar-track-transparent"
             style={{ scrollbarWidth: 'thin' }}
           >
-            {flashes.map((item) => {
+            {visible.map((item) => {
               const isLive = new Date(item.starts_at).getTime() <= Date.now();
               const timeLabel = isLive
                 ? '⚡ LIVE NOW'
@@ -160,7 +169,7 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
               return (
                 <div
                   key={item.id}
-                  onClick={() => setSelectedFlash(item)}
+                  onClick={() => setSelectedId(item.id)}
                   className="w-[calc(50%-6px)] min-w-[calc(50%-6px)] max-w-[calc(50%-6px)] shrink-0 snap-start rounded-2xl border border-[#DBDBDB] dark:border-neutral-800/90 bg-[#FAFAFA] dark:bg-neutral-950/90 hover:border-[#0866FF]/50 dark:hover:border-fuchsia-500/50 p-3.5 transition cursor-pointer flex flex-col justify-between space-y-3 group shadow-sm dark:shadow-md"
                 >
                   <div className="space-y-2">
@@ -205,9 +214,9 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
             })}
           </div>
 
-          {flashes.length > 2 && (
+          {visible.length > 2 && (
             <div className="text-right text-xs text-[#65676B] dark:text-neutral-400 pr-1">
-              Swipe ({flashes.length}) →
+              Swipe ({visible.length}) →
             </div>
           )}
         </div>
@@ -215,16 +224,18 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
 
       {/* Modals */}
       {selectedFlash && (
-        <VibeFlashDetailModal
+        <VibeFlashDetailModal key={JSON.stringify([owner,selectedFlash.id])}
+          user={user}
           flash={selectedFlash}
           isOpen={Boolean(selectedFlash)}
-          onClose={() => setSelectedFlash(null)}
+          onClose={() => setSelectedId(null)}
           onToast={onToast}
         />
       )}
 
       {isCreateOpen && (
-        <CreateVibeFlashModal
+        <CreateVibeFlashModal key={owner}
+          user={user}
           isOpen={isCreateOpen}
           onClose={() => setIsCreateOpen(false)}
           onCreated={() => {

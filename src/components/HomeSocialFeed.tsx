@@ -40,11 +40,13 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
 
   useEffect(() => {
     fetchVibePosts().then(setPosts);
-    fetchAllMeetups().then(setMeetups);
-
-    const unsub = subscribeToMeetupUpdates(() => {
-      fetchAllMeetups().then(setMeetups);
-    });
+    let gatheringActive=true, gatheringRun=0;
+    setMeetups([]);
+    const refreshGatherings=()=>{const run=++gatheringRun;void fetchAllMeetups().then(rows=>{
+      if(gatheringActive&&run===gatheringRun)setMeetups(rows);
+    }).catch(()=>{});};
+    refreshGatherings();
+    const unsub=subscribeToMeetupUpdates(refreshGatherings);
 
     if (user?.id) {
       Promise.all([
@@ -62,7 +64,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
       });
     }
 
-    return () => unsub();
+    return () => {gatheringActive=false;unsub();};
   }, [user]);
 
   const handleToggleLike = async (postId: string) => {
@@ -171,7 +173,7 @@ export const HomeSocialFeed: React.FC<HomeSocialFeedProps> = ({ user, onToast, o
   return (
     <div className="space-y-4 pt-2">
       {/* Vibe Flash Board (Top of Home Feed) */}
-      <VibeFlashBoard onToast={onToast} />
+      <VibeFlashBoard user={user} onToast={onToast} />
 
       {/* Social Feed Tabs matching reference image */}
       <div className="border-b border-[#DBDBDB] dark:border-neutral-800 pb-1 flex items-center space-x-6 text-sm">

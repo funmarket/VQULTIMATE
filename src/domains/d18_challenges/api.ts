@@ -1,10 +1,18 @@
 import { supabase } from '../../lib/supabase';
 import { spreadOut } from '../../lib/requests';
 import { VibeFlashEvent, CreateVibeFlashInput, VibeFlashCategory } from './types';
-import { columnsFor, getAppIdMapper } from '../d01_auth';
-import { fetchAllMeetups, toggleMeetupRsvp } from '../d10_activities';
+import { columnsFor, getAppIdMapper, toAuthId } from '../d01_auth';
+import { fetchAllMeetups, setMeetupRsvp, subscribeToMeetupUpdates } from '../d10_activities';
 
-function mapRowToVibeFlash(row: any, appId: (authId: string) => string): VibeFlashEvent {
+import { fetchGatheringVenues, type GatheringVenue } from '../d05_places';
+import { projectMeetupToFlash } from './meetupProjection';
+
+const pointIsValid = (lat: unknown, lng: unknown): boolean =>
+  typeof lat === 'number' && typeof lng === 'number' &&
+  Number.isFinite(lat) && Number.isFinite(lng) &&
+  lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+
+function mapRowToVibeFlash(row: any, appId: (authId: string) => string, venue?: GatheringVenue): VibeFlashEvent {
   const photo = row.photo_url || undefined;
   const cat = (row.vibe_type || 'Secret Pop-up') as VibeFlashCategory;
   const cleanName = String(row.creator_name || 'Explorer').replace(/^@/, '');
@@ -14,9 +22,9 @@ function mapRowToVibeFlash(row: any, appId: (authId: string) => string): VibeFla
     source: 'flash',
     kind: 'vibe_flash',
     place_id: row.place_id || undefined,
-    place_name: row.venue_name,
-    venue_name: row.venue_name,
-    address: row.address || row.venue_name,
+    place_name: venue?.name ?? row.venue_name,
+    venue_name: venue?.name ?? row.venue_name,
+    address: venue?.address ?? row.address ?? row.venue_name,
     title: row.title,
     description: row.description || '',
     category: cat,
@@ -25,8 +33,8 @@ function mapRowToVibeFlash(row: any, appId: (authId: string) => string): VibeFla
     creator_handle: `@${cleanName}`,
     creator_name: cleanName,
     creator_avatar: row.creator_avatar || '⚡',
-    lat: Number(row.lat),
-    lng: Number(row.lng),
+    lat: row.place_id ? venue?.lat ?? null : pointIsValid(row.lat, row.lng) ? row.lat : null,
+    lng: row.place_id ? venue?.lng ?? null : pointIsValid(row.lat, row.lng) ? row.lng : null,
     starts_at: row.starts_at,
     expires_at: row.expires_at,
     vq_bounty: 0,
@@ -42,6 +50,11 @@ function mapRowToVibeFlash(row: any, appId: (authId: string) => string): VibeFla
     photos: photo ? [photo] : [],
     created_at: row.created_at,
   };
+}
+
+async function projectFlashes(rows: any[]): Promise<VibeFlashEvent[]> {
+  const [appId, venues] = await Promise.all([getAppIdMapper(), fetchGatheringVenues(rows.map(row => row.place_id))]);
+  return rows.map(row => mapRowToVibeFlash(row, appId, venues.get(row.place_id)));
 }
 
 const VISITOR_COLUMNS = 'id,title,description,vibe_type,place_id,venue_name,address,lat,lng,creator_id,creator_name,creator_avatar,photo_url,starts_at,expires_at,entry_type,entry_price_tnd,max_capacity,going_count,interested_count,created_at';
@@ -62,11 +75,10 @@ export async function fetchRawVibeFlashes(): Promise<VibeFlashEvent[]> {
       .order('starts_at', { ascending: true })
       .limit(200);
 
-    if (error || !data) return [];
-    const appId = await getAppIdMapper();
-    return data.map(row => mapRowToVibeFlash(row, appId));
-  } catch {
-    return [];
+    if (error || !data) throw error ?? new Error('Flashes unavailable');
+    return projectFlashes(data);
+  } catch (error) {
+    throw error;
   }
 }
 
@@ -83,51 +95,13 @@ export async function fetchActiveVibeFlashes(
 
   const nowMs = Date.now();
   const sixtyMinsFromNowMs = nowMs + 60 * 60 * 1000;
-  const twoHoursAgoMs = nowMs - 2 * 60 * 60 * 1000;
 
   const urgentMeetups: VibeFlashEvent[] = meetups
     .filter((m) => {
       const startMs = new Date(m.starts_at).getTime();
-      return startMs <= sixtyMinsFromNowMs && startMs >= twoHoursAgoMs;
+      return startMs <= sixtyMinsFromNowMs && new Date(m.expires_at).getTime() > nowMs;
     })
-    .map((m) => {
-      const startMs = new Date(m.starts_at).getTime();
-      const expiresAt = new Date(startMs + 2 * 3600 * 1000).toISOString();
-      const photo = m.photo_url || m.photoUrl;
-      const cleanName = m.creator_handle.replace(/^@/, '');
-      return {
-        id: `meetup_${m.id}`,
-        source: 'meetup',
-        kind: 'meetup_flash',
-        place_id: m.place_id,
-        place_name: m.place_name,
-        venue_name: m.place_name,
-        address: m.place_address || m.place_name,
-        title: m.title,
-        description: m.description,
-        category: 'Meetup',
-        vibe_type: 'Meetup',
-        creator_id: m.creator_id,
-        creator_handle: m.creator_handle,
-        creator_name: cleanName,
-        creator_avatar: m.creator_avatar || '👥',
-        lat: 36.8065,
-        lng: 10.1815,
-        starts_at: m.starts_at,
-        expires_at: expiresAt,
-        vq_bounty: 30,
-        entry_type: 'Free',
-        max_capacity: m.max_attendees || 12,
-        // Visitors get the numbers, not who.
-    interested_ids: [],
-        going_ids: m.attendee_ids,
-        claimed_ids: [],
-        photo_url: photo,
-        photoUrl: photo,
-        photos: photo ? [photo] : [],
-        created_at: m.created_at,
-      };
-    });
+    .map(projectMeetupToFlash);
 
   return [...flashes, ...urgentMeetups].sort(
     (a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime()
@@ -141,6 +115,11 @@ export async function createVibeFlash(
     const { data: auth } = await supabase.auth.getUser();
     const creatorId = auth.user?.id;
     if (!creatorId) return { success: false, error: 'Sign in to publish a Vibe Flash.' };
+    const expected = await toAuthId(input.creatorId);
+    if (expected !== creatorId) return { success: false, error: 'Account changed.' };
+    const venue = input.placeId ? (await fetchGatheringVenues([input.placeId])).get(input.placeId) : undefined;
+    if (input.placeId && !venue) return { success: false, error: 'Venue unavailable.' };
+    if (!venue && !pointIsValid(input.lat, input.lng)) return { success: false, error: 'Confirm a real public venue point.' };
     let resolvedPhotoUrl = input.photoUrl || input.photo_url || input.photos?.[0];
 
     if (input.photoFile) {
@@ -171,7 +150,7 @@ export async function createVibeFlash(
     }
 
     const creatorName = (input.creatorHandle || input.creatorName || 'Explorer').replace(/^@/, '');
-    const placeName = (input.placeName || input.venueName || '').trim();
+    const placeName = (venue?.name || input.placeName || input.venueName || '').trim();
     if (!placeName) return { success: false, error: 'Add the venue name.' };
     const category = input.category || input.vibeType || 'Secret Pop-up';
     const startsAtIso = input.startsAt || new Date().toISOString();
@@ -183,15 +162,15 @@ export async function createVibeFlash(
     const payload = {
       place_id: input.placeId || null,
       venue_name: placeName,
-      address: input.address || null,
+      address: venue?.address ?? input.address ?? null,
       title: input.title.trim(),
       description: input.description.trim(),
       vibe_type: category,
       creator_id: creatorId,
       creator_name: creatorName,
       creator_avatar: input.creatorAvatar || null,
-      lat: input.lat,
-      lng: input.lng,
+      lat: venue?.lat ?? input.lat,
+      lng: venue?.lng ?? input.lng,
       starts_at: startsAtIso,
       expires_at: expiresAtIso,
       entry_type: input.entryType || 'Free',
@@ -216,7 +195,7 @@ export async function createVibeFlash(
       return { success: false, error: error?.message || 'Failed to publish Vibe Flash' };
     }
 
-    const created = mapRowToVibeFlash(data, await getAppIdMapper());
+    const [created] = await projectFlashes([data]);
     emitFlashesUpdated();
     return { success: true, flash: created };
   } catch (err: any) {
@@ -226,76 +205,37 @@ export async function createVibeFlash(
 
 export const createVibeFlashEvent = createVibeFlash;
 
-export async function toggleVibeFlashRsvp(
-  flashId: string,
-  userId: string,
-  mode: 'interested' | 'going' = 'going',
-  userHandle = '@VibeExplorer'
-): Promise<{
-  success: boolean;
-  isInterested: boolean;
-  isGoing: boolean;
-  interestedCount: number;
-  goingCount: number;
-  error?: string;
-}> {
+export type FlashRsvpStatus = 'interested' | 'going' | 'none';
+export type FlashRsvpResult =
+  | { success: true; isInterested: boolean; isGoing: boolean; interestedCount: number; goingCount: number }
+  | { success: false; error: string };
+
+export async function setVibeFlashRsvp(flashId: string, userId: string, status: FlashRsvpStatus): Promise<FlashRsvpResult> {
   try {
     if (flashId.startsWith('meetup_')) {
-      const rawMeetupId = flashId.replace(/^meetup_/, '');
-      const res = await toggleMeetupRsvp(rawMeetupId, userId, userHandle);
-      emitFlashesUpdated();
-      return {
-        success: res.success,
-        isInterested: false,
-        isGoing: res.isAttending,
-        interestedCount: 0,
-        goingCount: res.attendeeCount,
-        error: res.error,
-      };
+      if (status === 'interested') return { success: false, error: 'Meetups support Join and Leave only.' };
+      const res = await setMeetupRsvp(flashId.slice(7), userId, status === 'going');
+      if (!res.success) return res;
+      return { success: true, isInterested: false, isGoing: res.isAttending, interestedCount: 0, goingCount: res.attendeeCount };
     }
-
-    const { data, error } = await supabase.rpc('rpc_toggle_vibe_flash_rsvp', {
-      p_flash_id: flashId,
-      p_mode: mode,
+    const actor = await toAuthId(userId);
+    const { data: session } = await supabase.auth.getSession();
+    if (!actor || session.session?.user.id !== actor) return { success: false, error: 'Account changed.' };
+    const { data, error } = await supabase.rpc('rpc_set_vibe_flash_rsvp', {
+      p_flash_id: flashId, p_actor: actor, p_status: status,
     });
-
-    if (error || !data?.success) {
-      return {
-        success: false,
-        isInterested: false,
-        isGoing: false,
-        interestedCount: 0,
-        goingCount: 0,
-        error: error?.message || data?.error,
-      };
+    const { data: after } = await supabase.auth.getSession();
+    if (after.session?.user.id !== actor) return { success: false, error: 'Account changed.' };
+    if (error || !data?.success || !['none','going','interested'].includes(data.status) ||
+        !Number.isInteger(data.interested_count) || !Number.isInteger(data.going_count)) {
+      return { success: false, error: error?.message || data?.error || 'RSVP result unavailable. Retry the same choice.' };
     }
-
     emitFlashesUpdated();
-    return {
-      success: true,
-      isInterested: data.status === 'interested',
-      isGoing: data.status === 'going',
-      interestedCount: Number(data?.interested_count || 0),
-      goingCount: Number(data?.going_count || 0),
-    };
+    return { success: true, isInterested: data.status === 'interested', isGoing: data.status === 'going',
+      interestedCount: data.interested_count, goingCount: data.going_count };
   } catch (err: any) {
-    return {
-      success: false,
-      isInterested: false,
-      isGoing: false,
-      interestedCount: 0,
-      goingCount: 0,
-      error: err?.message,
-    };
+    return { success: false, error: err?.message || 'RSVP unavailable.' };
   }
-}
-
-export async function toggleFlashInterested(flashId: string, userId: string) {
-  return toggleVibeFlashRsvp(flashId, userId, 'interested');
-}
-
-export async function toggleFlashGoing(flashId: string, userId: string, userHandle?: string) {
-  return toggleVibeFlashRsvp(flashId, userId, 'going', userHandle);
 }
 
 let listeners = 0;
@@ -304,10 +244,11 @@ export function subscribeToVibeFlashes(callback: () => void): () => void {
   const handler = () => callback();
   if (typeof window !== 'undefined') {
     window.addEventListener('vibequest:flashes-updated', handler);
-    window.addEventListener('vibequest:meetups-updated', handler);
+    
   }
 
   const live = spreadOut(callback);
+  const stopMeetups = subscribeToMeetupUpdates(live.trigger);
   // One name per listener: realtime reuses a channel by name, and adding to a subscribed one throws.
   const channel = supabase
     .channel(`public:vibe_flash_events_realtime:${++listeners}`)
@@ -317,8 +258,9 @@ export function subscribeToVibeFlashes(callback: () => void): () => void {
   return () => {
     if (typeof window !== 'undefined') {
       window.removeEventListener('vibequest:flashes-updated', handler);
-      window.removeEventListener('vibequest:meetups-updated', handler);
+      
     }
+    stopMeetups();
     live.cancel();
     supabase.removeChannel(channel);
   };

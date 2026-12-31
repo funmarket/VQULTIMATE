@@ -1,6 +1,6 @@
 import { useCallback,useEffect,useLayoutEffect,useRef,useState } from 'react';
 import { fetchPlaceValidations,type PlacePromotion,type PlaceValidationSummary,type VibePlace } from '../../domains/d05_places';
-import { fetchMeetupsByPlaceId,subscribeToMeetupUpdates,toggleMeetupRsvp,type PlaceMeetup } from '../../domains/d10_activities';
+import { fetchMeetupsByPlaceId,subscribeToMeetupUpdates,setMeetupRsvp,type PlaceMeetup } from '../../domains/d10_activities';
 import type { UserProfile } from '../../domains/d01_auth';
 
 export type PlaceDetail=ReturnType<typeof usePlaceDetail>;
@@ -12,9 +12,11 @@ export function usePlaceDetail(place:VibePlace,user:UserProfile|null){
  const [stats,setStats]=useState<{scope:string;summary:PlaceValidationSummary}|null>(null);
  const [checked,setChecked]=useState<string|null>(null);
  const [freshnessVersion,setFreshnessVersion]=useState(0);
+ const [rsvpPending,setRsvpPending]=useState<string|null>(null);
+ const [rsvpError,setRsvpError]=useState<string|null>(null);
  const [meetupView,setMeetupView]=useState<{scope:string;rows:PlaceMeetup[]}|null>(null);
  useLayoutEffect(()=>{
-  current.current=scope;++generation.current;setChecked(null);setStats(null);setMeetupView(null);
+  current.current=scope;++generation.current;setChecked(null);setStats(null);setMeetupView(null);setRsvpPending(null);setRsvpError(null);
  },[scope]);
  useLayoutEffect(()=>{live.current=true;return()=>{live.current=false;++generation.current;};},[]);
  const refresh=useCallback(async()=>{
@@ -25,9 +27,9 @@ export function usePlaceDetail(place:VibePlace,user:UserProfile|null){
  },[scope,place.id,place.rating]);
  useEffect(()=>{void refresh();},[refresh]);
  useEffect(()=>{
-  let active=true;
-  const load=()=>{void fetchMeetupsByPlaceId(place.id).then(rows=>{
-   if(active&&live.current&&current.current===scope)setMeetupView({scope,rows});
+  let active=true, request=0;
+  const load=()=>{const run=++request;void fetchMeetupsByPlaceId(place.id).then(rows=>{
+   if(active&&run===request&&live.current&&current.current===scope)setMeetupView({scope,rows});
   }).catch(()=>{});};
   load();const unsubscribe=subscribeToMeetupUpdates(load);
   return()=>{active=false;unsubscribe();};
@@ -35,12 +37,18 @@ export function usePlaceDetail(place:VibePlace,user:UserProfile|null){
  const summary=stats?.scope===scope?stats.summary:loadingSummary(place.rating);
  const rewardPerCheckin=summary.reward,remainingPool=summary.pool;
  const isActivelyPromoted=summary.status==='available'&&rewardPerCheckin!==null&&remainingPool!==null&&rewardPerCheckin>0&&remainingPool>=rewardPerCheckin;
- const handleRsvp=async(meetupId:string)=>{
-  const res=await toggleMeetupRsvp(meetupId,user?.id||'usr_anonymous');
-  if(res.success&&live.current&&current.current===scope){
-   const rows=await fetchMeetupsByPlaceId(place.id);
-   if(live.current&&current.current===scope)setMeetupView({scope,rows});
-  }
+ const handleRsvp=async(meetupId:string,attending:boolean)=>{
+  if(!user?.id||rsvpPending)return;
+  setRsvpPending(meetupId);setRsvpError(null);
+  const res=await setMeetupRsvp(meetupId,user.id,attending);
+  if(!live.current||current.current!==scope)return;
+  if(res.success){
+   try{
+    const rows=await fetchMeetupsByPlaceId(place.id);
+    if(live.current&&current.current===scope)setMeetupView({scope,rows});
+   }catch{if(live.current&&current.current===scope)setRsvpError('Attendance saved; refresh unavailable.');}
+  }else setRsvpError(res.error);
+  if(live.current&&current.current===scope)setRsvpPending(null);
  };
  const handleValidationSuccess=(_newAvg:number|null,_newCount:number|null)=>{
   if(!live.current||current.current!==scope)return;
@@ -51,5 +59,5 @@ export function usePlaceDetail(place:VibePlace,user:UserProfile|null){
  const addMeetup=(newMeetup:PlaceMeetup)=>{if(live.current&&current.current===scope)setMeetupView(old=>({scope,rows:[newMeetup,...(old?.scope===scope?old.rows:[])]}));};
  return {place,isCheckedIn:checked===scope,freshnessVersion,isActivelyPromoted,rewardPerCheckin,remainingPool,
   refreshStats:refresh,statsStatus:summary.status,checkins:summary.checkins,confidence:summary.averageConfidence,confirmations:summary.count,
-  meetups:meetupView?.scope===scope?meetupView.rows:[],setPromotion,handleRsvp,handleValidationSuccess,addMeetup};
+  meetups:meetupView?.scope===scope?meetupView.rows:[],setPromotion,handleRsvp,rsvpPending,rsvpError,handleValidationSuccess,addMeetup};
 }
