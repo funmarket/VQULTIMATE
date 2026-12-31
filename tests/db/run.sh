@@ -66,4 +66,5 @@ run -At -f tests/db/notification_scope.sql
 run -f supabase/migrations/20261231030000_handshake_review_integrity.sql
 run -At -f tests/db/r03_handshake_integrity.sql
 bash tests/db/r03_concurrency.sh
+bash tests/db/r04_concurrency.sh
 bash tests/db/release_gate.sh
