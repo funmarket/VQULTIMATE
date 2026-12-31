@@ -14,7 +14,7 @@ test('client calls only send arguments the server functions declare', () => {
       if(!declared.length)continue;
       calls++;
       const args=[...body.matchAll(/(p_\w+):/g)].map(x=>x[1]);
-      assert.ok(declared.some(d=>args.every(arg=>new RegExp(`\\b${arg}\\b`).test(d[1])),`${fn} has no compatible signature for ${args.join(',')}`);
+      assert.ok(declared.some(d=>args.every(arg=>new RegExp(`\\b${arg}\\b`) .test(d[1]))),`${fn} has no compatible signature for ${args.join(',')}`);
     }
   }
   assert.equal(calls, 5);
