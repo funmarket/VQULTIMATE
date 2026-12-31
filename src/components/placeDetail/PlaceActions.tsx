@@ -1,4 +1,4 @@
-import { Camera, CheckCircle2, Lock, Navigation, Rocket, Shield } from 'lucide-react';
+import { CheckCircle2, Lock, Navigation, Rocket, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PlaceDetail } from './usePlaceDetail';
 
@@ -12,7 +12,8 @@ export interface PlaceActionHandlers {
 /** Promote or sponsored check-in, check-in, directions and close. */
 export function PlaceActions({ detail, onClose, onViewMap, onPromote, onValidate }: PlaceActionHandlers & { detail: PlaceDetail }) {
   const { t } = useTranslation();
-  const { place, isCheckedIn, isActivelyPromoted, rewardPerCheckin, remainingPool } = detail;
+  const { place, isCheckedIn, isActivelyPromoted, rewardPerCheckin, remainingPool, statsStatus } = detail;
+  if(statsStatus==='missing')return <div role="status" className="text-xs text-amber-600">Place unavailable. <button type="button" className="underline" onClick={onClose}>Close Spot Details</button></div>;
   return (
     <div className="space-y-2.5 pt-2">
       {/* Primary Button Slot: Promoted Check-in CTA OR Promote Business CTA */}
@@ -35,8 +36,8 @@ export function PlaceActions({ detail, onClose, onViewMap, onPromote, onValidate
               </>
             ) : (
               <>
-                <Camera className="w-4 h-4" />
-                <span>📸 Check-in with LiveCheck Receipt (+{rewardPerCheckin} VQ)</span>
+                <Shield className="w-4 h-4" />
+                <span>Sponsored Check-in &amp; Vibe Validate</span>
               </>
             )}
           </button>
@@ -49,7 +50,7 @@ export function PlaceActions({ detail, onClose, onViewMap, onPromote, onValidate
             <span>+{rewardPerCheckin} VQ / check-in</span>
           </div>
         </div>
-      ) : (
+      ) : statsStatus==='available' ? (
         <button
           type="button"
           onClick={onPromote}
@@ -58,7 +59,7 @@ export function PlaceActions({ detail, onClose, onViewMap, onPromote, onValidate
           <Rocket className="w-4 h-4" />
           <span>🚀 Promote This Business (Fund Check-in Rewards)</span>
         </button>
-      )}
+      ) : <p role="status" className="text-xs text-amber-600">{statsStatus==='loading'?'Loading promotion…':'Promotion availability unavailable'}</p>}
 
       {/* Button 2: Check-in & Vibe Validate (Unified Status Button) */}
       {isCheckedIn ? (

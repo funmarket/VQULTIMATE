@@ -1,20 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   X, CheckCircle2, AlertTriangle, XCircle, Shield,
-  Flame, MapPin, Sparkles, Send, Check
+  MapPin, Sparkles, Send, Check
 } from 'lucide-react';
 import { VibePlace } from '../domains/d05_places';
 import {
   submitProximityValidation,
   MAX_PRESENCE_METERS,
-  fetchPlaceValidations,
-  getUserValidationStreak,
-  calculateValidationRewards,
   ValidationResponse
 } from '../domains/d05_places';
-import { useUser } from '../contexts/UserContext';
-import { askForAccount } from '../domains/d01_auth';
+import { askForAccount,type UserProfile } from '../domains/d01_auth';
 import { PassItOn, passOnAllowed } from './karma/PassItOn';
 import { KARMA } from '../lib/features';
 
@@ -22,7 +18,8 @@ interface VibeValidateModalProps {
   isOpen: boolean;
   onClose: () => void;
   place: VibePlace;
-  onValidated?: (newAverage: number | null, newCount: number) => void;
+  user: UserProfile|null;
+  onValidated?: (newAverage: number | null, newCount: number | null) => void;
 }
 
 const YES_LIVE_TAGS = [
@@ -45,10 +42,10 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
   isOpen,
   onClose,
   place,
+  user,
   onValidated
 }) => {
   const { t } = useTranslation();
-  const { user } = useUser();
   const [selectedResponse, setSelectedResponse] = useState<ValidationResponse | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');
@@ -57,15 +54,16 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
     message: string;
     subtext: string;
     type: 'yes' | 'no' | 'abstain';
-    points: number;
+    points: number | null;
     newConfidence: number | null;
     karma?: number;
   } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Proximity & Streak calculations
-  const streak = getUserValidationStreak(user?.id);
-  const { multiplier, yesReward, noReward } = calculateValidationRewards(streak);
+  const live=useRef(false);
+  const command=useRef(0);
+  const closeTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  useLayoutEffect(()=>{live.current=true;return()=>{live.current=false;++command.current;if(closeTimer.current)clearTimeout(closeTimer.current);};},[]);
 
   const isWithinRange = place.distance_meters !== undefined && place.distance_meters <= MAX_PRESENCE_METERS;
 
@@ -76,10 +74,12 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
       ? `${(place.distance_meters / 1000).toFixed(2)} km`
       : null;
 
-  const baselineConfidence = Math.round((place.rating ?? 4.0) * 20);
 
-  // Reset state when modal opens
-  useEffect(() => {
+  // Reset before the first interactive paint so a selection is not overwritten by a late effect.
+  useLayoutEffect(() => {
+    ++command.current;
+    if(closeTimer.current)clearTimeout(closeTimer.current);
+    setSubmitting(false);
     if (isOpen) {
       setSelectedResponse(null);
       setSelectedTags([]);
@@ -87,7 +87,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
       setSuccessResult(null);
       setErrorMessage(null);
     }
-  }, [isOpen, place.id]);
+  }, [isOpen, place.id,user?.id]);
 
   if (!isOpen) return null;
 
@@ -100,6 +100,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
   };
 
   const handleSelectResponse = async (resp: ValidationResponse) => {
+    if(submitting)return;
     if (!user && resp !== 'abstain') {
       askForAccount();
       return;
@@ -119,20 +120,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
         newConfidence: null
       });
 
-      try {
-        await submitProximityValidation({
-          placeId: place.id,
-          placeTitle: place.title,
-          placeRating: place.rating,
-          userId: user?.id || 'usr_anonymous',
-          response: 'abstain',
-          userStreak: streak
-        });
-      } catch {}
-
-      setTimeout(() => {
-        onClose();
-      }, 1200);
+      closeTimer.current=setTimeout(()=>{if(live.current)onClose();},1200);
     }
   };
 
@@ -145,6 +133,8 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
       return;
     }
 
+    const run=++command.current;
+    const current=()=>live.current&&command.current===run;
     setSubmitting(true);
     setErrorMessage(null);
 
@@ -155,12 +145,12 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
         placeRating: place.rating,
         userId: user.id,
         response: selectedResponse,
-        userStreak: streak,
         vibeTags: selectedResponse === 'yes' ? selectedTags : [],
         changeTags: selectedResponse === 'no' ? selectedTags : [],
         comment: comment.trim() || undefined
       });
 
+      if(!current())return;
       if (!result.success) {
         setErrorMessage(result.error || 'Failed to submit verification.');
         setSubmitting(false);
@@ -172,8 +162,8 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
         type: selectedResponse,
         message: selectedResponse === 'yes' ? 'Presence Verified!' : 'Situation Report Recorded',
         subtext:
-          `Confidence ${selectedResponse === 'yes' ? '+15' : '-25'}% applied` +
-          (pointsAwarded > 0 ? ` • +${pointsAwarded} VQ added to your Purse.` : '.'),
+          (result.confidenceChange===null?'Status saved':`Confidence ${result.confidenceChange>=0?'+':''}${result.confidenceChange} points applied`) +
+          (pointsAwarded!==null&&pointsAwarded > 0 ? ` • +${pointsAwarded} VQ added to your Purse.` : '.'),
         points: pointsAwarded,
         newConfidence: result.newConfidence,
         karma: result.karmaEarned
@@ -185,14 +175,12 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
 
       // The window stays open while "pass it on" is being asked.
       if (!(KARMA && result.karmaEarned && passOnAllowed())) {
-        setTimeout(() => {
-          onClose();
-        }, 1400);
+        closeTimer.current=setTimeout(()=>{if(current())onClose();},1400);
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Verification submission error.');
+      if(current())setErrorMessage(err?.message || 'Verification submission error.');
     } finally {
-      setSubmitting(false);
+      if(current())setSubmitting(false);
     }
   };
 
@@ -202,7 +190,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 dark:bg-black/80 backdrop-blur-md animate-fade-in"
     >
-      <div className="relative w-full max-w-lg bg-white dark:bg-[#0d111a] border border-[#DBDBDB] dark:border-neutral-800 rounded-3xl shadow-2xl overflow-hidden border-t-4 border-t-emerald-500 dark:border-t-emerald-400">
+      <div className="relative w-full max-w-lg bg-white dark:bg-[#0d111a] border border-[#DBDBDB] dark:border-neutral-800 rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto overflow-x-hidden overscroll-contain border-t-4 border-t-emerald-500 dark:border-t-emerald-400">
         {/* Header */}
         <div className="flex items-center justify-between p-5 bg-[#FAFAFA] dark:bg-transparent border-b border-[#E4E6EB] dark:border-neutral-800/80">
           <div className="flex items-center gap-3">
@@ -244,11 +232,6 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
               {isWithinRange ? t('freshness.nearbyEstimate', { distance: MAX_PRESENCE_METERS }) : t('freshness.presenceRequired', { distance: MAX_PRESENCE_METERS })}
             </span>
           </div>
-
-          <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-bold text-xs">
-            <Flame className="w-3.5 h-3.5" />
-            <span>Streak {streak}x ({multiplier.toFixed(1)}x Multiplier)</span>
-          </div>
         </div>
 
         {/* Content Body */}
@@ -284,10 +267,10 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
               <p className="text-xs text-[#262626] dark:text-neutral-300 max-w-sm mx-auto leading-relaxed">
                 {successResult.subtext}
               </p>
-              {successResult.points > 0 && (
+              {successResult.points!==null&&successResult.points > 0 && (
                 <div className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-xs font-black border border-amber-200 dark:border-amber-500/30">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>+{successResult.points} PTS Awarded</span>
+                  <span>+{successResult.points} VQ Awarded</span>
                 </div>
               )}
               {KARMA && !!successResult.karma && passOnAllowed() && <PassItOn placeId={place.id} earned={successResult.karma} onDone={onClose} />}
@@ -300,9 +283,6 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                   <h4 className="text-xs font-black uppercase tracking-wider text-[#262626] dark:text-neutral-300">
                     ARE YOU HERE RIGHT NOW?
                   </h4>
-                  <span className="text-xs text-[#65676B] dark:text-neutral-400">
-                    {place.rating ? 'Baseline from rating' : 'Starting confidence'}: {baselineConfidence}%
-                  </span>
                 </div>
 
                 <p className="text-xs text-[#65676B] dark:text-neutral-400">{t('checkins.shared')}</p>
@@ -313,6 +293,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSelectResponse('yes')}
+                    aria-pressed={selectedResponse==='yes'}
                     className={`p-3.5 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between space-y-2 group active:scale-95 ${
                       selectedResponse === 'yes'
                         ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 shadow-lg shadow-emerald-500/20 ring-1 ring-emerald-500'
@@ -334,7 +315,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                       <div className="text-xs text-emerald-700 dark:text-emerald-300/80 font-medium">Matches reality</div>
                     </div>
                     <div className="text-xs text-[#65676B] dark:text-neutral-400 pt-1 border-t border-emerald-200 dark:border-emerald-500/20">
-                      Earn <strong className="text-emerald-700 dark:text-emerald-300">+{yesReward} PTS</strong>
+                      Confirm current conditions
                     </div>
                   </button>
 
@@ -342,6 +323,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSelectResponse('no')}
+                    aria-pressed={selectedResponse==='no'}
                     className={`p-3.5 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between space-y-2 group active:scale-95 ${
                       selectedResponse === 'no'
                         ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/50 shadow-lg shadow-amber-500/20 ring-1 ring-amber-500'
@@ -363,7 +345,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                       <div className="text-xs text-amber-800 dark:text-amber-300/80 font-medium">Something changed</div>
                     </div>
                     <div className="text-xs text-[#65676B] dark:text-neutral-400 pt-1 border-t border-amber-200 dark:border-amber-500/20">
-                      Earn <strong className="text-amber-700 dark:text-amber-300">+{noReward} PTS</strong>
+                      Report current changes
                     </div>
                   </button>
 
@@ -384,7 +366,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                       <div className="text-xs text-[#65676B] dark:text-neutral-400 font-medium">Abstain from voting</div>
                     </div>
                     <div className="text-xs text-[#65676B] dark:text-neutral-400 pt-1 border-t border-[#DBDBDB] dark:border-neutral-800">
-                      0 PTS • Auto-dismiss
+                      No validation saved
                     </div>
                   </button>
                 </div>
@@ -439,7 +421,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                     className="w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider bg-emerald-500 hover:bg-emerald-400 text-neutral-950 transition cursor-pointer shadow-lg shadow-emerald-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>{submitting ? 'Applying...' : `Confirm Yes (+15% Confidence • +${yesReward} PTS)`}</span>
+                    <span>{submitting ? 'Applying...' : 'Confirm Yes'}</span>
                   </button>
                 </form>
               )}
@@ -492,7 +474,7 @@ export const VibeValidateModal: React.FC<VibeValidateModalProps> = ({
                     className="w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider bg-amber-500 hover:bg-amber-400 text-neutral-950 transition cursor-pointer shadow-lg shadow-amber-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>{submitting ? 'Submitting Report...' : `Submit Change Report (-25% Confidence • +${noReward} PTS)`}</span>
+                    <span>{submitting ? 'Submitting Report...' : 'Submit Change Report'}</span>
                   </button>
                 </form>
               )}

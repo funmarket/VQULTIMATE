@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { toAuthId } from '../d01_auth';
 import { acquireHighAccuracyPosition, calculateDistanceMeters } from '../d04_geo_presence';
 
 /**
@@ -90,22 +91,22 @@ export async function checkPlaceProximity(
 }
 
 export async function hasUserScannedReceiptRecently(userId: string, placeId: string): Promise<boolean> {
-  if (!userId || !placeId) return false;
+  if (!userId || !placeId) throw new Error('Receipt status unavailable.');
   try {
+    const actor=await toAuthId(userId);
+    if(!actor)throw new Error('Receipt status unavailable.');
     const cutoff = new Date(Date.now() - 12 * 3600 * 1000).toISOString();
     const { data, error } = await supabase
       .from('place_checkins')
       .select('id')
-      .eq('user_id', userId)
+      .eq('user_id', actor)
       .eq('place_id', placeId)
-      .eq('has_receipt_photo', true)
+      .eq('has_livecheck_receipt', true)
       .gte('created_at', cutoff)
       .limit(1);
-    if (error) return false;
-    return Boolean(data && data.length > 0);
-  } catch {
-    return false;
-  }
+    if (error || !data) throw new Error('Receipt status unavailable.');
+    return data.length>0;
+  } catch { throw new Error('Receipt status unavailable.'); }
 }
 
 export async function recordReceiptScanCooldown(_userId: string, _placeId: string): Promise<void> {

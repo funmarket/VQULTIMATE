@@ -4,7 +4,7 @@
  */
 
 import { supabase } from '@/lib/supabase';
-import { recordCheckinHistory } from './searchHistory';
+import { fetchSinglePlaceStatistics } from './stats';
 
 export interface PlacePromotion {
   id: string;
@@ -147,8 +147,6 @@ export async function createOrFundPromotion(payload: {
 /**
  * Returns true in-app checkin count for a place from Supabase place_checkins.
  */
-export async function fetchPlaceCheckinsCount(placeId: string): Promise<number> {
-  if (!placeId) return 0;
-  const { data, error } = await supabase.rpc('vq_place_stats', { p_place_ids: [placeId] });
-  return error ? 0 : Number(data?.[0]?.checkins ?? 0);
+export async function fetchPlaceCheckinsCount(placeId:string):Promise<number|null>{
+ return (await fetchSinglePlaceStatistics(placeId)).checkins;
 }

@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { VibePlace } from '../domains/d05_places';
 import type { PlaceMeetup } from '../domains/d10_activities';
-import { useUser } from '../contexts/UserContext';
-import { askForAccount } from '../domains/d01_auth';
+import { askForAccount,type UserProfile } from '../domains/d01_auth';
 import { PromoteBusinessModal } from './PromoteBusinessModal';
 import { VibeValidateModal } from './VibeValidateModal';
 import { CreateMeetupModal } from './CreateMeetupModal';
@@ -15,16 +14,17 @@ import { usePlaceDetail } from './placeDetail/usePlaceDetail';
 
 export interface PlaceDetailModalProps {
   place: VibePlace;
+  user: UserProfile|null;
   onClose: () => void;
   onViewMap?: (place: VibePlace) => void;
 }
 
 export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
   place,
+  user,
   onClose,
   onViewMap
 }) => {
-  const { user } = useUser();
   const detail = usePlaceDetail(place, user);
   const [activeTab, setActiveTab] = useState<PlaceTab>('info');
 
@@ -88,7 +88,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
               <PlaceTitle place={place} />
               <PlaceTabs activeTab={activeTab} meetupCount={detail.meetups.length} onChange={setActiveTab} />
               {activeTab === 'info' && (
-                <InfoTab
+                <InfoTab key={place.id}
                   detail={detail}
                   user={user}
                   onClose={onClose}
@@ -97,7 +97,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                   onValidate={handleVibeValidateClick}
                 />
               )}
-              {activeTab === 'mayor' && <MayorTab place={place} user={user} checkins={detail.checkins} onClose={onClose} />}
+              {activeTab === 'mayor' && <MayorTab key={place.id} place={place} user={user} checkins={detail.checkins} onClose={onClose} />}
               {activeTab === 'meetups' && (
                 <MeetupsTab
                   place={place}
@@ -125,10 +125,11 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
       )}
 
       {showValidateModal && (
-        <VibeValidateModal
+        <VibeValidateModal key={JSON.stringify([place.id,user?.id])}
           isOpen={showValidateModal}
           onClose={() => setShowValidateModal(false)}
           place={place}
+          user={user}
           onValidated={detail.handleValidationSuccess}
         />
       )}
