@@ -5,15 +5,16 @@ import { readFileSync } from 'node:fs';
 const read = (p) => readFileSync(p, 'utf8');
 
 test('client calls only send arguments the server functions declare', () => {
-  const sql = read('supabase/migrations/20261224120000_server_side_identity.sql');
+  const sql = read('supabase/migrations/20261224120000_server_side_identity.sql')+'\n'+read('supabase/migrations/20261231040000_place_integrity.sql');
   const files = ['d05_places/validations', 'd05_places/presenceVerifier', 'd05_places/promotions', 'd10_activities/api', 'd18_challenges/api'];
   let calls = 0;
   for (const file of files) {
-    for (const [, fn, body] of read(`src/domains/${file}.ts`).matchAll(/rpc\('(\w+)', \{\n([\s\S]*?)\n\s*\}\)/g)) {
-      const declared = sql.match(new RegExp(`create function public\\.${fn}\\(([^)]*)\\)`));
-      if (!declared) continue;
+    for (const [, fn, body] of read(`src/domains/${file}.ts`).matchAll(/rpc\('(\w+)',\s*\{\n([\s\S]*?)\n\s*\}\)/g)) {
+      const declared=[...sql.matchAll(new RegExp(`create (?:or replace )?function public\\.${fn}\\(([^)]*)\\)`,'g'))];
+      if(!declared.length)continue;
       calls++;
-      for (const [, arg] of body.matchAll(/(p_\w+):/g)) assert.match(declared[1], new RegExp(`\\b${arg}\\b`), `${fn} has no ${arg}`);
+      const args=[...body.matchAll(/(p_\w+):/g)].map(x=>x[1]);
+      assert.ok(declared.some(d=>args.every(arg=>new RegExp(`\\b${arg}\\b`).test(d[1])),`${fn} has no compatible signature for ${args.join(',')}`);
     }
   }
   assert.equal(calls, 5);

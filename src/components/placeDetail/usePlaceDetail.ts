@@ -50,6 +50,6 @@ export function usePlaceDetail(place:VibePlace,user:UserProfile|null){
  const setPromotion=(_promotion:PlacePromotion|null)=>{if(live.current&&current.current===scope)void refresh();};
  const addMeetup=(newMeetup:PlaceMeetup)=>{if(live.current&&current.current===scope)setMeetupView(old=>({scope,rows:[newMeetup,...(old?.scope===scope?old.rows:[])]}));};
  return {place,isCheckedIn:checked===scope,freshnessVersion,isActivelyPromoted,rewardPerCheckin,remainingPool,
-  statsStatus:summary.status,checkins:summary.checkins,confidence:summary.averageConfidence,confirmations:summary.count,
+  refreshStats:refresh,statsStatus:summary.status,checkins:summary.checkins,confidence:summary.averageConfidence,confirmations:summary.count,
   meetups:meetupView?.scope===scope?meetupView.rows:[],setPromotion,handleRsvp,handleValidationSuccess,addMeetup};
 }

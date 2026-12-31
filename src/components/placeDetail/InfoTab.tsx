@@ -54,6 +54,8 @@ export function InfoTab({ detail, user, onClose, onViewMap, onPromote, onValidat
         </span>
       </div>
 
+      {statsStatus==='unavailable' && <button type="button" className="text-xs font-bold text-[#075CE5] dark:text-blue-400" onClick={()=>void detail.refreshStats()}>Retry statistics</button>}
+
       {FRESHNESS && <PlaceFreshness key={place.id} place={place} refreshVersion={detail.freshnessVersion} />}
 
       {KARMA && <PlaceKarma key={`karma-${place.id}`} placeId={place.id} onHere={onValidate} version={detail.freshnessVersion} />}
