@@ -128,21 +128,27 @@ begin if tg_op='DELETE' then b:=old;else b:=new;end if;
  perform private.d14_invalidate(array(select id from auth.users where id::text in(b.blocker_id::text,b.blocked_key)));return null;end $$;
 create trigger d21_discussion_block_signal after insert or update or delete on public.user_blocks for each row execute function private.d21_discussion_block_signal();
 create function private.d21_discussion_suspension_signal() returns trigger language plpgsql security definer set search_path='' as $$
-begin perform private.d14_invalidate(array[new.auth_user_id]);return null;end $$;
+begin
+ perform private.d14_invalidate(array(
+  select new.auth_user_id
+  union select distinct unnest(private.d10_discussion_audience(m.id)) from public.place_meetups m where m.host_user_id=new.auth_user_id and m.expires_at>clock_timestamp()
+  union select distinct unnest(private.d11_announcement_audience(e.id)) from public.flash_events e where e.created_by=new.auth_user_id and e.kind='official' and e.ends_at>clock_timestamp()));
+ return null;
+end $$;
 create trigger d21_discussion_suspension_signal after insert or update of suspended_until on public.account_safety for each row execute function private.d21_discussion_suspension_signal();
 revoke all on function private.d10_discussion_audience(uuid),private.d11_announcement_audience(uuid),private.d14_invalidate(uuid[]),private.d14_message_signal(),private.d10_discussion_signal(),private.d11_rsvp_signal(),private.d11_announcement_signal(),private.d09_discussion_operator_signal(),private.d09_discussion_business_signal(),private.d21_discussion_block_signal(),private.d21_discussion_suspension_signal() from public,anon,authenticated;
 
 -- Invalidate only subscribers affected by a venue visibility or Pro-authority change.
-create function private.d05_discussion_venue_signal() returns trigger language plpgsql security definer set search_path='' as $
+create function private.d05_discussion_venue_signal() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  perform private.d14_invalidate(array(
   select distinct unnest(private.d10_discussion_audience(m.id)) from public.place_meetups m where m.place_id=new.id::text
   union select distinct unnest(private.d11_announcement_audience(e.id)) from public.flash_events e where e.place_id=new.id::text and e.kind='official'));
  return null;
-end $;
+end $$;
 create trigger d05_discussion_venue_signal after update of hidden_at on public.places for each row when(old.hidden_at is distinct from new.hidden_at) execute function private.d05_discussion_venue_signal();
-create function private.d09_discussion_pro_signal() returns trigger language plpgsql security definer set search_path='' as $
-begin perform private.d14_invalidate(array(select id from auth.users where id::text=safety.key(new.id)));return null;end $;
+create function private.d09_discussion_pro_signal() returns trigger language plpgsql security definer set search_path='' as $$
+begin perform private.d14_invalidate(array(select id from auth.users where id::text=safety.key(new.id)));return null;end $$;
 create trigger d09_discussion_pro_signal after update of account_type on public.profiles for each row when(old.account_type is distinct from new.account_type) execute function private.d09_discussion_pro_signal();
 revoke all on function private.d05_discussion_venue_signal(),private.d09_discussion_pro_signal() from public,anon,authenticated;
 
