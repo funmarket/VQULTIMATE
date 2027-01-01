@@ -40,8 +40,9 @@ try{
  // Guest affordance is enabled and opens the established account prompt, not a public writer.
  await entry().waitFor();assert.ok(await entry().isEnabled());
  await entry().focus();await page.keyboard.press('Enter');
- const profile=page.getByRole('dialog',{name:'Profile & Settings',exact:true});await profile.waitFor();
- assert.equal(await dialog().count(),0);await profile.getByRole('button',{name:'Close',exact:true}).click();
+ const prompt=page.getByRole('dialog',{name:'Join in with a free account',exact:true});await prompt.waitFor();
+ assert.equal(await dialog().count(),0);await prompt.getByRole('button',{name:'Keep browsing',exact:true}).click();
+ const profile=page.getByRole('dialog',{name:'Profile & Settings',exact:true});console.log('SV01 guest gate passed');
  await signin(A);
  // On actual failed submission, fields and intent survive. A successful commit with a
  // lost HTTP acknowledgement must reconcile to one persisted receipt on the same intent.
@@ -55,7 +56,7 @@ try{
  await submit().click();
  await dialog().getByRole('heading',{name:'Suggestion submitted',exact:true}).waitFor();
  assert.equal(lost,1);const initial=await own(A);assert.equal(initial.length,1);assert.equal(initial[0].category,'place');assert.equal(initial[0].status,'pending');
- await close();await page.reload();await page.getByText(A.handle,{exact:true}).first().waitFor();await history();await dialog().getByText('SV01 member place',{exact:true}).waitFor();await dialog().getByText('Pending review',{exact:true}).first().waitFor();await close();
+ await close();console.log('SV01 failure and lost acknowledgement passed');await page.reload();await page.getByText(A.handle,{exact:true}).first().waitFor();await history();await dialog().getByText('SV01 member place',{exact:true}).waitFor();await dialog().getByText('Pending review',{exact:true}).first().waitFor();await close();
  // Featured official Event Alert still contains the same entry, without changing the event.
  const published=ok(await O.c.rpc('e01_publish_event',{p_actor:O.id,p_id:event,p_payload:{title:'SV01 featured event',description:'Fixture event',category:'MUSIC',place_id:venue,starts_at:new Date(Date.now()+20*60000).toISOString(),ends_at:new Date(Date.now()+3*3600000).toISOString(),max_capacity:20,admission_kind:'free',featured_alert:true}}),'publish fixture event');
  assert.equal(published.id,event);
@@ -68,7 +69,7 @@ try{
  await submit().click();await Promise.race([committed,delay(15000).then(()=>{throw Error('reload commitment not observed');})]);
  await page.reload();releasePost();await page.getByText(A.handle,{exact:true}).first().waitFor();await entry().click();
  await dialog().getByRole('heading',{name:'Suggestion submitted',exact:true}).waitFor();await close();
- const all=await own(A);assert.equal(all.length,3);assert.deepEqual(new Set(all.map(x=>x.category)),new Set(['place','event','vibe']));
+ console.log('SV01 reload recovery and featured event entry passed');const all=await own(A);assert.equal(all.length,3);assert.deepEqual(new Set(all.map(x=>x.category)),new Set(['place','event','vibe']));
  // The private history is not an Event feed or a published Place.
  assert.equal(sql("select count(*) from public.places where name='SV01 member place'"),'0');assert.equal(sql("select count(*) from public.flash_events where title in ('SV01 upcoming idea','SV01 vibe idea')"),'0');
  // Delayed old-account history must not leak after session replacement.
@@ -78,7 +79,7 @@ try{
  await signout();await signin(B);release();await Promise.race([done,delay(10000).then(()=>{throw Error('old history did not settle');})]);
  await eventually(async()=>await dialog().count()===0,'old account modal closed');
  await history();assert.equal(await dialog().getByText('SV01 member place',{exact:true}).count(),0);assert.equal((await own(B)).length,0);await close();
- await signout();await signin(D);
+ console.log('SV01 session isolation passed');await signout();await signin(D);
  await page.getByRole('button',{name:'Profile Console & Settings'}).click();
  await profile.getByRole('button',{name:/Admin Dashboard/}).click();
  const consoleDialog=page.getByRole('dialog',{name:'Administrator'});await consoleDialog.getByRole('heading',{name:'Pending suggestions',exact:true}).waitFor();
