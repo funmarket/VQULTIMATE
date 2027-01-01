@@ -56,11 +56,12 @@ do $$ declare p jsonb; gallery uuid[]:=array['e0100000-0000-4000-8000-0000000000
  begin perform public.e01_publish_event(auth.uid(),gen_random_uuid(),(p-'gallery_ids')||'{"place_id":"e0100000-0000-4000-8000-000000000011"}');raise exception 'Venue authority used at unrelated venue';exception when insufficient_privilege then null;end;
  foreach item in array gallery loop
   i:=public.r10_begin_media(auth.uid(),item,'event',p,'image/jpeg',12,repeat('a',64));
-  if item=gallery[1] then insert into storage.objects(bucket_id,name,owner_id,metadata) values(i->>'bucket',i->>'path',auth.uid()::text,'{"mimetype":"image/jpeg","size":12}');end if;
+  if item=gallery[1] then insert into storage.objects(bucket_id,name,owner_id,metadata) values(i->>'bucket',i->>'path',auth.uid()::text,'{"mimetype":"image/jpeg","size":12}');perform public.test_d13_fixture_attest(item);end if;
  end loop;
  begin perform public.e01_finalize_event_gallery(auth.uid(),gallery);raise exception 'Missing gallery image published';exception when invalid_parameter_value then null;end;
  i:=public.r10_media_status(auth.uid(),gallery[2]);
  insert into storage.objects(bucket_id,name,owner_id,metadata) values(i->>'bucket',i->>'path',auth.uid()::text,'{"mimetype":"image/jpeg","size":12}');
+ perform public.test_d13_fixture_attest(gallery[2]);
  r:=public.e01_finalize_event_gallery(auth.uid(),gallery);
  assert r->>'organizer_name'='Verified venue' and r->>'organizer_profile_id' is null and jsonb_array_length(r->'gallery_urls')=2 and r->>'admission_currency'='TND';
  assert r=public.e01_finalize_event_gallery(auth.uid(),gallery);

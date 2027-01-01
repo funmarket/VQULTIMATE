@@ -5,6 +5,7 @@ import type {D11Read,OfficialEventCard} from '../domains/d11_events';
 import type {OrganizerAuthorityRead} from '../domains/d09_business';
 import type {UserProfile} from '../domains/d01_auth';
 import {eventPhase,admissionLabel,eventDirections} from './events/eventPresentation';
+import type {GatheringPhase} from '../lib/gatheringPagination';
 
 interface HomeEventsSectionProps{
  user?:UserProfile|null;feed:D11Read<OfficialEventCard[]>;authority?:OrganizerAuthorityRead;
@@ -12,9 +13,10 @@ interface HomeEventsSectionProps{
  onCreate:()=>void;onRsvp:(id:string,desired:boolean)=>void;onSave:(id:string,desired:boolean)=>void;
  onDetails?:(id:string)=>void;onEdit?:(row:OfficialEventCard)=>void;onCancel?:(row:OfficialEventCard)=>void;
  onRetry?:()=>void;onOpenVenue?:(id:string)=>void;renderSafety?:(row:OfficialEventCard)=>React.ReactNode;
+ hasMore?:Record<GatheringPhase,boolean>;loadingMore?:GatheringPhase|null;onLoadMore?:(phase:GatheringPhase)=>void;
  onNavigateTab?:(tab:any)=>void;onToast?:(msg:string)=>void;
 }
-export const HomeEventsSection:React.FC<HomeEventsSectionProps>=({user,feed,authority,pending,error,focusRow,anchorId,onCreate,onRsvp,onSave,onDetails,onEdit,onCancel,onRetry,onOpenVenue,renderSafety})=>{
+export const HomeEventsSection:React.FC<HomeEventsSectionProps>=({user,feed,authority,pending,error,focusRow,anchorId,onCreate,onRsvp,onSave,onDetails,onEdit,onCancel,onRetry,onOpenVenue,renderSafety,hasMore,loadingMore,onLoadMore})=>{
  const events=feed.data||[];
  const [filter,setFilter]=useState<'live'|'upcoming'>('live'),[showAll,setShowAll]=useState(false),[now,setNow]=useState(Date.now);
  useEffect(()=>setNow(Date.now()),[feed.data]);
@@ -139,7 +141,7 @@ export const HomeEventsSection:React.FC<HomeEventsSectionProps>=({user,feed,auth
               </div>
             );
           })
-        ) : feed.status==='ready' ? (
+        ) : feed.status==='ready'&&!hasMore?.[filter] ? (
           <div className="rounded-2xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800 p-6 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
             <Calendar className="w-7 h-7 text-[#075CE5] dark:text-purple-400 mx-auto" />
             <h4 className="font-bold text-xs text-[#050505] dark:text-white">{`No ${filter} events right now`}</h4>
@@ -147,6 +149,7 @@ export const HomeEventsSection:React.FC<HomeEventsSectionProps>=({user,feed,auth
           </div>
         ) : null}
 
+        {hasMore?.[filter]&&onLoadMore&&<div className="text-center"><button type="button" disabled={!!loadingMore} onClick={()=>{setShowAll(true);onLoadMore(filter);}} className="px-5 py-2.5 rounded-2xl border text-xs font-bold text-[#075CE5] dark:text-teal-400 disabled:opacity-60">{loadingMore===filter?'Loading…':'Load more events'}</button></div>}
         {filtered.length > 3 && (
           <div className="text-center pt-1 pb-2">
             <button
@@ -154,7 +157,7 @@ export const HomeEventsSection:React.FC<HomeEventsSectionProps>=({user,feed,auth
               onClick={() => setShowAll(v => !v)}
               className="px-5 py-2.5 rounded-2xl bg-white border border-[#DBDBDB] text-xs font-bold text-[#075CE5] hover:bg-[#F0F2F5] dark:bg-neutral-900 dark:border-neutral-700 dark:text-teal-400 dark:hover:bg-neutral-800 transition cursor-pointer shadow-sm dark:shadow-lg"
             >
-              {showAll ? 'Show Less' : `View All (${filtered.length})`}
+              {showAll ? 'Show Less' : hasMore?.[filter]?'View loaded events':`View All (${filtered.length})`}
             </button>
           </div>
         )}

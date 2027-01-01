@@ -19,6 +19,7 @@ begin
  begin perform public.r10_begin_media(a,gen_random_uuid(),'meetup',p,'text/html',12,repeat('a',64));raise exception 'Invalid MIME allowed';exception when invalid_parameter_value then null;end;
  begin perform public.r10_begin_media(a,gen_random_uuid(),'meetup',p,'image/jpeg',6000000,repeat('a',64));raise exception 'Oversize allowed';exception when invalid_parameter_value then null;end;
  insert into storage.objects(bucket_id,name,owner_id,metadata) values(i->>'bucket',i->>'path',a::text,'{"mimetype":"image/jpeg","size":12}');
+ perform public.test_d13_fixture_attest(id);
  url:='https://example.test/storage/v1/object/public/vibe-media/'||(i->>'path');
  begin
   perform public.r10_finalize_media(a,id,'https://wrong.example/storage/v1/object/public/vibe-media/'||(i->>'path'));

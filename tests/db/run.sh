@@ -90,6 +90,14 @@ run -f supabase/migrations/20270101030000_official_events.sql
 run -At -f tests/db/e01_official_events.sql
 bash tests/db/e01_concurrency.sh
 run -f supabase/migrations/20270101143000_gathering_communication.sql
+run -f supabase/migrations/20270101190000_pulse_activity.sql
+run -f supabase/migrations/20270101200000_d13_media_integrity.sql
+run -f supabase/migrations/20270101201000_g01_history_window.sql
+run -f supabase/migrations/20270101202000_gathering_discovery.sql
+run -At -f tests/db/d04_pulse_activity.sql
+run -At -f tests/db/d13_media_integrity.sql
 run -At -f tests/db/g01_gathering_communication.sql
 bash tests/db/g01_concurrency.sh
+run -At -f tests/db/gathering_discovery.sql
+run -At -f tests/db/vq_event_scale.sql
 bash tests/db/release_gate.sh

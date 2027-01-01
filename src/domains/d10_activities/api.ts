@@ -4,6 +4,7 @@ import { columnsFor, getAppIdMapper, toAuthId, beginProfileSession } from '../d0
 import { PlaceMeetup, CreateMeetupInput } from './types';
 import { publishMediaIntent, selectedImage, acknowledgeMediaIntent, recoverMediaIntent, cancelMediaIntent, publishActivityGallery, recoverActivityGallery, acknowledgeActivityGallery, cancelActivityGallery } from '../d13_media';
 import { fetchGatheringVenues, type GatheringVenue } from '../d05_places';
+import {gatheringPage,validGatheringCursor,GATHERING_PAGE_SIZE,type GatheringCursor,type GatheringPage,type GatheringPhase} from '../../lib/gatheringPagination';
 
 function mapRowToMeetup(row: any, appId: (authId: string) => string, venue?: GatheringVenue): PlaceMeetup {
   const creatorId = appId(row.host_user_id);
@@ -52,11 +53,58 @@ async function projectMeetups(rows: any[]): Promise<PlaceMeetup[]> {
 
 const VISITOR_COLUMNS = 'id,place_id,place_title,place_address,place_category,lat,lng,host_user_id,host_name,host_avatar,title,description,photo_url,starts_at,expires_at,max_capacity,attendee_count,created_at,activity_category,cancelled_at,gallery_urls';
 
+export function invalidateActivityDiscovery(){forgetRequests('activity-feed:');}
 function emitMeetupsUpdated() {
-  forgetRequests('activity-feed:');
+  invalidateActivityDiscovery();
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('vibequest:meetups-updated'));
   }
+}
+
+/** All discovery and exact detail reads retain D10's existing RLS and column policy. */
+async function readActor(profileId?:string|null){
+ const actor=(await supabase.auth.getSession()).data.session?.user.id||null;
+ if(profileId&&await toAuthId(profileId)!==actor)throw Error('Account changed.');
+ return actor;
+}
+async function assertReadActor(actor:string|null){
+ if(((await supabase.auth.getSession()).data.session?.user.id||null)!==actor)throw Error('Account changed.');
+}
+function guestProjection(rows:PlaceMeetup[],profileId?:string|null){
+ return profileId===null?rows.map(row=>({...row,attendee_ids:[],is_attending:false})):rows;
+}
+/** Keyset pagination by actual schedule and stable identity, bounded independently of feed size. */
+export async function fetchMeetupPage(options:{placeId?:string;phase?:GatheringPhase;cursor?:GatheringCursor|null;profileId?:string|null}={}):Promise<GatheringPage<PlaceMeetup>>{
+ const {placeId,phase,cursor,profileId}=options;
+ const actor=await readActor(profileId);
+ if(cursor&&!validGatheringCursor(cursor))throw Error('Invalid activity cursor.');
+ const now=new Date().toISOString();
+ const key='activity-feed:'+JSON.stringify([actor,placeId||null,phase||null,cursor||null,profileId===null]);
+ return shareRequest(key,1000,async()=>{
+  let query=supabase.from('place_meetups').select(await columnsFor(VISITOR_COLUMNS)).is('cancelled_at',null).order('starts_at',{ascending:true}).order('id',{ascending:true}).limit(GATHERING_PAGE_SIZE+1);
+  if(phase)query=query.gt('expires_at',now);
+  else query=query.or(`expires_at.gt.${now},starts_at.gte.${new Date(Date.now()-4*3600*1000).toISOString()}`);
+  if(placeId)query=query.eq('place_id',placeId);
+  if(phase)query=phase==='live'?query.lte('starts_at',now):query.gt('starts_at',now);
+  if(cursor)query=query.or(`starts_at.gt.${cursor.starts_at},and(starts_at.eq.${cursor.starts_at},id.gt.${cursor.id})`);
+  const {data,error}=await query;
+  if(error||!data)throw error||Error('Activities unavailable.');
+  const raw=gatheringPage(data as unknown as GatheringCursor[]);
+  const rows=guestProjection(await projectMeetups(raw.rows),profileId);await assertReadActor(actor);
+  return {rows,next:raw.next};
+ });
+}
+/** Resolve an exact canonical Activity ID under RLS, including a participant's closed history. */
+export async function fetchMeetupById(id:string,profileId?:string|null):Promise<PlaceMeetup|null>{
+ const actor=await readActor(profileId),now=new Date().toISOString();
+ let query=supabase.from('place_meetups').select(await columnsFor(VISITOR_COLUMNS)).eq('id',id).limit(1);
+ query=actor&&profileId!==null
+  ?query.or(`and(cancelled_at.is.null,expires_at.gt.${now}),host_user_id.eq.${actor},attendee_ids.cs.{${actor}}`)
+  :query.is('cancelled_at',null).gt('expires_at',now);
+ const {data,error}=await query.maybeSingle();
+ if(error)throw error;
+ const rows=data?guestProjection(await projectMeetups([data]),profileId):[];
+ await assertReadActor(actor);return rows[0]||null;
 }
 
 export async function fetchAllMeetups(): Promise<PlaceMeetup[]> {

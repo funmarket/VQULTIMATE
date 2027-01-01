@@ -1,6 +1,6 @@
 export type PlaceTab = 'info' | 'mayor' | 'meetups' | 'events';
 
-export function PlaceTabs({ activeTab, meetupCount, onChange }: { activeTab: PlaceTab; meetupCount: number; onChange: (tab: PlaceTab) => void }) {
+export function PlaceTabs({ activeTab, meetupCount, onChange,meetupHasMore }: { activeTab: PlaceTab; meetupCount: number;meetupHasMore?:boolean; onChange: (tab: PlaceTab) => void }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 pt-1" role="tablist" aria-label="Spot tabs">
       <button
@@ -45,7 +45,7 @@ export function PlaceTabs({ activeTab, meetupCount, onChange }: { activeTab: Pla
         }`}
       >
         <span>👥</span>
-        <span>{meetupCount === 0 ? 'Meetups (0)' : `Meetups (${meetupCount})`}</span>
+        <span>{meetupCount === 0 ? 'Meetups (0)' : `Meetups (${meetupCount}${meetupHasMore?'+':''})`}</span>
       </button>
       <button type="button" role="tab" aria-selected={activeTab==='events'} onClick={()=>onChange('events')} className={`py-2 px-3 rounded-xl font-semibold text-xs whitespace-nowrap ${activeTab==='events'?'bg-[#0866FF] dark:bg-blue-600 text-white':'text-[#65676B] dark:text-neutral-400'}`}>Events</button>
     </div>

@@ -34,7 +34,7 @@ test('VibePulsesCarousel component satisfies reference visual and behavioral con
 
   // 7. Aggregate Summary Banner
   assert.match(carouselContent, /totalCities/, 'Must display catalog count with city/place labels');
-  assert.match(carouselContent, /total live vibes/, 'Must display total live vibes summary');
+  assert.match(carouselContent, /active users/, 'Must display measured active member summary');
 
   // 8. Auto-scroll lifecycle & cleanup
   assert.match(carouselContent, /setInterval/, 'Must implement auto-advance timer');
@@ -85,13 +85,14 @@ test('D04 geo-presence city pulse API computes genuine aggregations and sorts by
   // Historical count constants are not a live activity source.
   assert.doesNotMatch(d04Content, /CANONICAL_CITY_BASELINES|active_pulses|checkins_count/);
   assert.match(d04Content, /activePulses: null/);
-  assert.match(d04Content, /totalLiveVibes: null/);
+  assert.match(d04Content, /let totalLiveVibes: number \| null = null/);
+  assert.match(d04Content, /rpc\('d04_pulse_summary'/);
   assert.match(d04Content, /validCoordinate/);
 
   // Proximity sorting logic
   assert.match(d04Content, /calculateDistanceMeters/, 'Must calculate distance using Haversine');
   assert.match(d04Content, /distanceKm/, 'Must calculate distance in km');
-  assert.match(d04Content, /sort\(/, 'Must sort nearest cities first');
+  assert.match(d04Content, /sort\(/, 'Must support nearest-city browsing independent of activity rank');
 
   // Extensible type verification in types.ts
   const d04TypesPath = resolve('src/domains/d04_geo_presence/types.ts');

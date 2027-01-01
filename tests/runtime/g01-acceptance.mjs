@@ -63,6 +63,30 @@ try{
  await activity(member.page).getByLabel('Message',{exact:true}).fill('I am arriving');
  await activity(member.page).getByRole('button',{name:'Send message'}).click();
  await activity(host.page).getByText('I am arriving',{exact:true}).waitFor({timeout:20000});
+
+ // More than one page: an actual Realtime signal refresh must retain the older page,
+ // then a later moderation signal must remove even a message outside the newest fifty.
+ sql("insert into private.d14_gathering_messages(id,activity_id,sender,sender_label,sender_profile_id,content,created_at) select gen_random_uuid(),'"+aid+"','"+A.id+"','g01host','usr_"+A.id+"','G01 history '||i,clock_timestamp()-make_interval(mins=>100-i) from generate_series(1,60) i");
+ const memberChat=activity(member.page);
+ await memberChat.getByText('G01 history 60',{exact:true}).waitFor({timeout:20000});
+ assert.equal(await memberChat.getByText('G01 history 1',{exact:true}).count(),0);
+ const historyLog=memberChat.getByRole('log'),loadEarlier=memberChat.getByRole('button',{name:'Load earlier messages'});
+ await loadEarlier.scrollIntoViewIfNeeded();
+ const scrollBefore=await historyLog.evaluate(el=>{const top=el.getBoundingClientRect().top;const first=Array.from(el.querySelectorAll('[data-gathering-message-id]')).find(row=>row.getBoundingClientRect().bottom>top);return {id:first.dataset.gatheringMessageId,offset:first.getBoundingClientRect().top-top};});
+ await loadEarlier.click();
+ await memberChat.getByText('G01 history 1',{exact:true}).waitFor();
+ const scrollAfter=await historyLog.evaluate((el,id)=>Array.from(el.querySelectorAll('[data-gathering-message-id]')).find(row=>row.dataset.gatheringMessageId===id).getBoundingClientRect().top-el.getBoundingClientRect().top,scrollBefore.id);
+ assert.ok(Math.abs(scrollAfter-scrollBefore.offset)<4,'loading earlier preserves scroll anchor');
+ assert.equal(await memberChat.getByRole('log').locator('article').count(),62);
+ await activity(host.page).getByLabel('Message',{exact:true}).fill('New arrival update');
+ await activity(host.page).getByRole('button',{name:'Send message'}).click();
+ await memberChat.getByText('New arrival update',{exact:true}).waitFor({timeout:20000});
+ assert.equal(await memberChat.getByText('G01 history 1',{exact:true}).count(),1,'older loaded history retained on live refresh');
+ assert.equal(await memberChat.getByRole('log').locator('article').count(),63);
+ sql("update private.d14_gathering_messages set hidden_at=clock_timestamp() where activity_id='"+aid+"' and content='G01 history 2'");
+ await eventually(async()=>await memberChat.getByText('G01 history 2',{exact:true}).count()===0,'moderated old history removed on signal');
+ assert.equal(await memberChat.getByText('G01 history 1',{exact:true}).count(),1,'authorized older history still present');
+ assert.equal(await memberChat.getByText('New arrival update',{exact:true}).count(),1);
  // Use a separate tab of the same signed-in browser to leave.
  const tab=await member.context.newPage();await tab.goto(app);
  // Wait for the persisted session/profile; Home remounts its account-scoped feeds on recovery.
@@ -88,5 +112,5 @@ try{
  // Remove only this suite's synthetic public gatherings before existing regression suites run.
  await browser.close();browser=null;
  sql("delete from public.place_meetups where id in ('"+aid+"','"+sid+"'); delete from public.flash_events where id='"+eid+"';");
- console.log('G01 REAL BROWSER PASSED: same-host saved-only denial, cross-tab leave, live two-way Activity messages, lost acknowledgement and one stored message, organizer-only Event announcements, account isolation.');
+ console.log('G01 REAL BROWSER PASSED: same-host saved-only denial, cross-tab leave, live two-way Activity messages, preserved and reauthorized older history, lost acknowledgement and one stored message, organizer-only Event announcements, account isolation.');
 }finally{await browser?.close();}

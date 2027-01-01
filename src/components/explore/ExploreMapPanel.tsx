@@ -2,13 +2,14 @@ import React, { Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { MapBounds, VibePlace } from '../../domains/d05_places';
-import type { DeviceLocationState } from '../../domains/d04_geo_presence';
+import type { CityMapFocus, DeviceLocationState } from '../../domains/d04_geo_presence';
 
 // The map library is large, so it is only fetched once Explore is on screen.
 const OrbitMap = lazy(() => import('./OrbitMap'));
 
 interface ExploreMapPanelProps {
   isFullScreen: boolean;
+  cityFocus?: CityMapFocus | null;
   mapPlaces: VibePlace[];
   locationState: DeviceLocationState;
   draftCoords: { lat: number; lng: number } | null;
@@ -22,7 +23,7 @@ interface ExploreMapPanelProps {
   mapTruncated: boolean;
 }
 
-export function ExploreMapPanel({ isFullScreen, mapPlaces, locationState, draftCoords, isDraftModeActive, mapInstance, hasInitiallyCenteredRef, setMapReady, setViewport, onSelectPlace, setDraftCoords, mapTruncated }: ExploreMapPanelProps) {
+export function ExploreMapPanel({ isFullScreen, cityFocus, mapPlaces, locationState, draftCoords, isDraftModeActive, mapInstance, hasInitiallyCenteredRef, setMapReady, setViewport, onSelectPlace, setDraftCoords, mapTruncated }: ExploreMapPanelProps) {
   const { t } = useTranslation();
 
   return (
@@ -34,6 +35,7 @@ export function ExploreMapPanel({ isFullScreen, mapPlaces, locationState, draftC
             pageScrolls={!isFullScreen}
             places={mapPlaces}
             userCoords={locationState.coords}
+            initialCityFocus={cityFocus}
             draftCoords={draftCoords}
             draftActive={isDraftModeActive}
             mapRef={mapInstance}
@@ -57,7 +59,7 @@ export function ExploreMapPanel({ isFullScreen, mapPlaces, locationState, draftC
           <div className="flex items-center space-x-2">
             <span className={`w-2 h-2 rounded-full ${locationState.status === 'granted' ? 'bg-[#0866FF] dark:bg-cyan-400 animate-pulse' : 'bg-[#65676B] dark:bg-neutral-500'}`} />
             <span className="font-bold text-[#050505] dark:text-white">
-              {t(locationState.status === 'granted' && locationState.coords ? 'exploreMap.nearYou'
+              {cityFocus ? `Viewing ${cityFocus.label}` : t(locationState.status === 'granted' && locationState.coords ? 'exploreMap.nearYou'
                 : locationState.status === 'requesting' ? 'exploreMap.finding'
                 : 'exploreMap.locationOff')}
             </span>

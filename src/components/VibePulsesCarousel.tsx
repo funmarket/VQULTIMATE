@@ -11,6 +11,7 @@ interface VibePulsesCarouselProps {
   onViewMap: (city?: CityPulse) => void;
   onSelectPlace?: (place: VibePlace) => void;
   onToast?: (message: string) => void;
+  onRefresh?: () => void;
 }
 
 /**
@@ -42,9 +43,16 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
   summary,
   onViewMap,
   onSelectPlace,
-  onToast
+  onToast,
+  onRefresh
 }) => {
-  const { cities, totalCities, totalLiveVibes } = summary;
+  const { totalCities, totalLiveVibes } = summary;
+  const [mode,setMode]=useState<'worldwide'|'city'>('worldwide');
+  const [selectedCityId,setSelectedCityId]=useState('');
+  const catalog=summary.source==='city_catalog'?summary.cities:[];
+  const selectedCity=catalog.find(c=>c.id===selectedCityId)||catalog[0];
+  const cities=mode==='city'&&selectedCity?[selectedCity]:summary.cities;
+  const countLabel=(value:number|null)=>!summary.activity?'Activity data unavailable':value===null?'Small group · count withheld':value===0?'0 active users':`${value}+ active users`;
 
   // The catalog is already ordered by real proximity when available.
   const [activeIndex, setActiveIndex] = useState(0);
@@ -85,7 +93,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
 
   // Automatic scrolling loop (advances every 4.2 seconds unless paused or reduced motion)
   useEffect(() => {
-    if (prefersReducedMotion || isInteracting || cities.length <= 1) {
+    if (mode==='city' || prefersReducedMotion || isInteracting || cities.length <= 1) {
       if (autoAdvanceTimerRef.current) clearInterval(autoAdvanceTimerRef.current);
       return;
     }
@@ -97,7 +105,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
     return () => {
       if (autoAdvanceTimerRef.current) clearInterval(autoAdvanceTimerRef.current);
     };
-  }, [cities.length, handleNext, isInteracting, prefersReducedMotion]);
+  }, [mode,cities.length, handleNext, isInteracting, prefersReducedMotion]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -208,6 +216,21 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
         </div>
       </div>
 
+      {catalog.length>0 && <div className="relative z-10 space-y-2">
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-[#DBDBDB] dark:border-neutral-700" aria-label="Pulse view">
+          <button type="button" aria-pressed={mode==='worldwide'} onClick={()=>{setMode('worldwide');setActiveIndex(0);}} className={'min-h-11 rounded-lg text-xs font-bold '+(mode==='worldwide'?'bg-[#0866FF] text-white':'')}>Worldwide</button>
+          <button type="button" aria-pressed={mode==='city'} onClick={()=>{setSelectedCityId(activeCity.type==='city'?activeCity.id:catalog[0].id);setMode('city');setActiveIndex(0);}} className={'min-h-11 rounded-lg text-xs font-bold '+(mode==='city'?'bg-[#0866FF] text-white':'')}>In this city</button>
+        </div>
+        {mode==='city' && <label className="block text-xs font-semibold">Browse city (not your shared location)
+          <select aria-label="Browse Pulse city" value={selectedCity?.id||''} onChange={e=>{setSelectedCityId(e.target.value);setActiveIndex(0);}} className="block min-h-11 w-full rounded-xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-700 px-3 mt-1 text-sm">
+            {catalog.map(c=><option key={c.id} value={c.id}>{[c.city,c.country].filter(Boolean).join(', ')}</option>)}
+          </select>
+        </label>}
+        <p className="text-xs text-[#65676B] dark:text-neutral-300">Opted-in members active during the last 30 minutes, by self-reported city. No GPS; counts rounded down to groups of five, small groups withheld. {summary.activity && <span>As of {new Date(summary.activity.asOf).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}.</span>}</p>
+        {onRefresh && <button type="button" aria-label="Refresh Pulse activity" onClick={onRefresh} className="min-h-10 text-xs font-semibold text-[#075CE5] dark:text-cyan-400">Refresh activity</button>}
+        {summary.activity && summary.activity.catalogSize>catalog.length && <p className="text-xs">Showing {catalog.length} of {summary.activity.catalogSize} catalog cities. Worldwide totals include the full catalog.</p>}
+      </div>}
+
       {/* 2. Horizontally Arranged Carousel with Active Card Emphasis */}
       <div className="relative w-full overflow-hidden py-3">
         <div className="flex items-center justify-center gap-2 sm:gap-3 px-2">
@@ -277,6 +300,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
                   >
                     {city.city}
                   </h3>
+                  {city.type==='city' && city.country && <p className="text-xs text-white/85 truncate">{city.country}</p>}
 
                   {/* Pulse count with waveform */}
                   <div className="flex items-center gap-1.5 text-xs text-white/90 font-medium">
@@ -284,7 +308,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
                       <PulseWaveIcon size={isActive ? 16 : 14} />
                     </span>
                     <span className={isActive ? 'text-white font-bold' : 'text-zinc-200 text-xs'}>
-                      {city.type === 'place' ? 'Place recommendation' : city.activePulses == null ? 'Activity data unavailable' : `${city.activePulses} active pulses`}
+                      {city.type === 'place' ? 'Place recommendation' : countLabel(city.activePulses)}
                     </span>
                   </div>
 
@@ -346,7 +370,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
 
         {/* Indicators */}
         <div className="flex items-center gap-1.5" role="tablist" aria-label="City carousel indicators">
-          {cities.map((city, idx) => {
+          {cities.length>20?<span role="status" className="text-xs">{activeIndex+1} / {cities.length}</span>:cities.map((city, idx) => {
             const isSelected = idx === activeIndex;
             return (
               <button
@@ -391,7 +415,7 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
           <div>
             <h4 className="font-bold text-sm text-[#050505] dark:text-white leading-tight">Vibe Pulses</h4>
             <p className="text-xs text-[#65676B] dark:text-purple-200/70 font-medium">
-              {totalCities} {summary.source === 'real_places_catalog' ? (totalCities === 1 ? 'place' : 'places') : (totalCities === 1 ? 'city' : 'cities')} • {totalLiveVibes == null ? 'Activity data unavailable' : `${totalLiveVibes} total live vibes`}
+              {mode==='city'&&selectedCity?selectedCity.city:`${totalCities} ${summary.source==='real_places_catalog'?(totalCities===1?'place':'places'):(totalCities===1?'city':'cities')}`} • {summary.source==='real_places_catalog'?'Place recommendations':countLabel(mode==='city'&&selectedCity?selectedCity.activePulses:totalLiveVibes)}
             </p>
           </div>
         </div>
@@ -412,6 +436,12 @@ export const VibePulsesCarousel: React.FC<VibePulsesCarouselProps> = ({
           <ChevronRight className="w-3.5 h-3.5 text-[#65676B] dark:text-zinc-400" />
         </button>
       </div>
+      {mode==='worldwide'&&summary.activity&&summary.activity.countries.length>0&&<details className="rounded-xl border border-[#DBDBDB] dark:border-neutral-700 p-3 text-xs">
+        <summary className="cursor-pointer min-h-10 font-semibold">Countries by active users</summary>
+        <ul className="divide-y divide-[#DBDBDB] dark:divide-neutral-700">
+          {summary.activity.countries.map(row=><li key={row.country} className="flex justify-between gap-3 py-2"><span>{row.country}</span><span>{countLabel(row.activeMembers)}</span></li>)}
+        </ul>
+      </details>}
     </section>
   );
 };

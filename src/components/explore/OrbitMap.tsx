@@ -12,6 +12,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { FeatureCollection, Point } from 'geojson';
 import type { MapBounds, VibePlace } from '../../domains/d05_places';
+import { initialOrbitView, type CityMapFocus } from '../../domains/d04_geo_presence';
 import { clusterOrb, draftPin, placePin, setPinSelected, userBeacon } from './orbitElements';
 
 setWorkerUrl(workerUrl);
@@ -36,6 +37,7 @@ interface Coords { lat: number; lng: number }
 interface OrbitMapProps {
   places: VibePlace[];
   userCoords: Coords | null;
+  initialCityFocus?: CityMapFocus | null;
   draftCoords: Coords | null;
   draftActive: boolean;
   /** The map sits inside a scrolling page: one finger scrolls it, two move the map. */
@@ -91,14 +93,15 @@ export default function OrbitMap(props: OrbitMapProps) {
   useEffect(() => {
     if (!container.current) return;
     const start = latest.current.userCoords;
+    const view = initialOrbitView(latest.current.initialCityFocus, start);
     let map: MapLibreMap;
     try {
       map = new MapLibreMap({
         container: container.current,
         style: STYLE_URL,
-        // Device coordinates if known; the user beacon is only drawn for a real position.
-        center: start ? [start.lng, start.lat] : DEFAULT_CENTER,
-        zoom: start ? 13.5 : DEFAULT_ZOOM,
+        // The selected city is a browse target; the beacon still uses only real device coordinates.
+        center: view?.center ?? DEFAULT_CENTER,
+        zoom: view?.zoom ?? DEFAULT_ZOOM,
         pitch: 0,
         bearing: 0,
         cooperativeGestures: latest.current.pageScrolls,

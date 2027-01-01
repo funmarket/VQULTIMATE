@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Footprints, MapPin, Bookmark, Navigation, Users, CalendarDays, ImageOff } from 'lucide-react';
 import type { PlaceMeetup } from '../domains/d10_activities';
 import type { UserProfile } from '../domains/d01_auth';
+import type {GatheringPhase} from '../lib/gatheringPagination';
 import { Avatar } from './Avatar';
 import {GatheringCommunicationButton} from './messaging/GatheringCommunication';
 
@@ -21,6 +22,8 @@ interface HomeActivitiesSectionProps {
  renderSafety?:(row:PlaceMeetup)=>React.ReactNode;
  onCancel?:(row:PlaceMeetup)=>void;
  onRetry?:()=>void;
+ hasMore?:Record<GatheringPhase,boolean>;loadingMore?:GatheringPhase|null;onLoadMore?:(phase:GatheringPhase)=>void;
+ detailOnly?:boolean;onDetails?:(id:string)=>void;
  onNavigateTab?:(tab:any)=>void;
  onToast?:(msg:string)=>void;
 }
@@ -29,7 +32,7 @@ function activityPhase(row:PlaceMeetup,now:number){
  if(row.cancelled_at||Date.parse(row.expires_at)<=now)return 'closed';
  return Date.parse(row.starts_at)>now?'upcoming':'live';
 }
-export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,feed,savedIds=emptySaves,pending,error,onCreate,onRsvp,onSave,onEdit,onCancel,onRetry,focusRow,onOpenVenue,renderSafety})=>{
+export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,feed,savedIds=emptySaves,pending,error,onCreate,onRsvp,onSave,onEdit,onCancel,onRetry,focusRow,onOpenVenue,renderSafety,hasMore,loadingMore,onLoadMore,detailOnly,onDetails})=>{
  const [filter,setFilter]=useState<'live'|'upcoming'>('live');
  const [showAll,setShowAll]=useState(false);
  const [now,setNow]=useState(()=>Date.now());
@@ -40,11 +43,12 @@ export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,f
   const next=feed.data.flatMap(row=>[Date.parse(row.starts_at),Date.parse(row.expires_at)]).filter(t=>t>now).sort((a,b)=>a-b)[0];
   if(next!==undefined){const timer=setTimeout(()=>setNow(Date.now()),Math.min(2147483647,Math.max(10,next-now+20)));return ()=>clearTimeout(timer);}
  },[feed.data,now]);
- const filtered=feed.data.filter(row=>activityPhase(row,now)===filter);
+ const filtered=detailOnly?feed.data:feed.data.filter(row=>activityPhase(row,now)===filter);
  const visible=showAll?filtered:filtered.slice(0,3);
   return (
     <section aria-label="Activities" className="space-y-4 pt-2">
       {/* Header */}
+      {!detailOnly&&<>
       <div className="flex items-center space-x-2.5">
         <div className="p-2 rounded-2xl bg-[#E7F3FF] text-[#075CE5] border border-[#0866FF]/20 dark:bg-teal-500/20 dark:text-teal-400 dark:border-teal-500/40 shadow-sm dark:shadow">
           <Footprints className="w-5 h-5 text-[#075CE5] dark:text-teal-400" />
@@ -94,6 +98,7 @@ export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,f
         </button>
       </div>
 
+      </>}
       {/* Photo-First Vertical Cards List (ACME V9) */}
       <div className="space-y-4">
         {error && <p role="alert" className="text-xs text-rose-600 dark:text-rose-300">{error}</p>}
@@ -105,7 +110,7 @@ export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,f
             const isHost=!!user?.id && act.host_user_id===user.id;
             const attending=!!user?.id && (act.is_attending ?? act.attendee_ids.includes(user.id));
             const count=act.attendee_count ?? act.attendee_ids.length;
-            const isLive=activityPhase(act,now)==='live';
+            const isLive=activityPhase(act,now)==='live',closed=activityPhase(act,now)==='closed';
             const photos=act.gallery_urls?.length?act.gallery_urls:act.photo_url?[act.photo_url]:[];
             const destination=act.lat!==null&&act.lng!==null&&Number.isFinite(act.lat)&&Number.isFinite(act.lng)?'https://www.google.com/maps/dir/?'+new URLSearchParams({api:'1',destination:act.lat+','+act.lng}):null;
             const busy=pending===act.id;
@@ -123,7 +128,7 @@ export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,f
                     </span>
                   </div>
                   <h3 className="text-lg sm:text-xl font-black text-[#050505] dark:text-white tracking-tight leading-snug">
-                    {act.title}
+                    {onDetails&&!detailOnly?<button type="button" className="text-start" onClick={()=>onDetails(act.id)}>{act.title}</button>:act.title}
                   </h3>
                 </div>
 
@@ -150,17 +155,17 @@ export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,f
                     {!isHost&&renderSafety?.(act)}
                   </div>
                   <div className="flex items-center gap-1.5"><CalendarDays size={14}/><span>{new Date(act.starts_at).toLocaleString()} – {new Date(act.expires_at).toLocaleString()}</span></div>
-                  {act.description&&<p>{act.description}</p>}
+                  {act.description&&<p>{act.description}</p>}{closed&&<p role="status">{act.cancelled_at?'Activity cancelled':'Activity ended'}</p>}
                   <div className="font-semibold flex items-center gap-1.5"><Users size={14}/><span>{count} / {act.max_attendees} going</span></div>
                 </div>
 
                 {/* All actions use the saved Activity ID. */}
                 <div className="pt-3 border-t border-[#E4E6EB] dark:border-neutral-800/80 flex flex-wrap items-center gap-2">
                   {isHost ? <>
-                    <button type="button" disabled={busy} onClick={()=>onEdit?.(act)} className="flex-1 py-3 px-3 rounded-xl bg-[#E7F3FF] text-[#075CE5] dark:bg-teal-950 dark:text-teal-300 text-xs font-bold">Edit</button>
-                    <button type="button" disabled={busy} onClick={()=>onCancel?.(act)} className="py-3 px-3 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-xs font-bold">Cancel activity</button>
-                  </>:<button type="button" disabled={busy||(!attending&&count>=act.max_attendees)} onClick={()=>onRsvp(act.id,!attending)} className="flex-1 py-3 px-3 rounded-xl bg-[#0866FF] text-white dark:bg-teal-500 dark:text-neutral-950 text-xs font-bold disabled:opacity-50">{attending?'Leave':count>=act.max_attendees?'Full':'Join'}</button>}
-                  <button type="button" disabled={busy||savedIds===null} aria-pressed={isSaved} onClick={()=>onSave?.(act.id,!isSaved)} className="py-3 px-3 rounded-xl bg-[#E4E6EB] dark:bg-neutral-900 text-xs font-bold flex items-center gap-1 disabled:opacity-50">
+                    <button type="button" disabled={busy||closed} onClick={()=>onEdit?.(act)} className="flex-1 py-3 px-3 rounded-xl bg-[#E7F3FF] text-[#075CE5] dark:bg-teal-950 dark:text-teal-300 text-xs font-bold">Edit</button>
+                    <button type="button" disabled={busy||closed} onClick={()=>onCancel?.(act)} className="py-3 px-3 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-xs font-bold">Cancel activity</button>
+                  </>:<button type="button" disabled={busy||(!attending&&(closed||count>=act.max_attendees))} onClick={()=>onRsvp(act.id,!attending)} className="flex-1 py-3 px-3 rounded-xl bg-[#0866FF] text-white dark:bg-teal-500 dark:text-neutral-950 text-xs font-bold disabled:opacity-50">{attending?'Leave':closed?'Join closed':count>=act.max_attendees?'Full':'Join'}</button>}
+                  <button type="button" disabled={busy||savedIds===null||!!act.cancelled_at&&!isSaved} aria-pressed={isSaved} onClick={()=>onSave?.(act.id,!isSaved)} className="py-3 px-3 rounded-xl bg-[#E4E6EB] dark:bg-neutral-900 text-xs font-bold flex items-center gap-1 disabled:opacity-50">
                     <Bookmark className={isSaved?'w-4 h-4 fill-current':'w-4 h-4'}/>{isSaved?'Saved':'Save'}
                   </button>
                   <GatheringCommunicationButton kind="activity" id={act.id} title={act.title} profileId={user?.id} eligible={isHost||attending}/>
@@ -169,7 +174,7 @@ export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,f
               </div>
             );
           })
-        ) : feed.status==='ready' ? (
+        ) : feed.status==='ready'&&!hasMore?.[filter]&&!detailOnly ? (
           <div className="rounded-2xl bg-white dark:bg-neutral-900/60 border border-[#DBDBDB] dark:border-neutral-800 p-6 text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-none">
             <Footprints className="w-7 h-7 text-[#075CE5] dark:text-teal-400 mx-auto" />
             <h4 className="font-bold text-xs text-[#050505] dark:text-white">No {filter} activities right now</h4>
@@ -177,14 +182,15 @@ export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,f
           </div>
         ) : null}
 
-        {filtered.length > 3 && (
+        {!detailOnly&&hasMore?.[filter]&&onLoadMore&&<div className="text-center"><button type="button" disabled={!!loadingMore} onClick={()=>{setShowAll(true);onLoadMore(filter);}} className="px-5 py-2.5 rounded-2xl border text-xs font-bold text-[#075CE5] dark:text-teal-400 disabled:opacity-60">{loadingMore===filter?'Loading…':'Load more activities'}</button></div>}
+        {!detailOnly&&filtered.length > 3 && (
           <div className="text-center pt-1 pb-2">
             <button
               type="button"
               onClick={() => setShowAll(v => !v)}
               className="px-5 py-2.5 rounded-2xl bg-white border border-[#DBDBDB] text-xs font-bold text-[#075CE5] hover:bg-[#F0F2F5] dark:bg-neutral-900 dark:border-neutral-700 dark:text-teal-400 dark:hover:bg-neutral-800 transition cursor-pointer shadow-sm dark:shadow-lg"
             >
-              {showAll ? 'Show Less' : `View All (${filtered.length})`}
+              {showAll ? 'Show Less' : hasMore?.[filter]?'View loaded activities':`View All (${filtered.length})`}
             </button>
           </div>
         )}

@@ -22,11 +22,14 @@ test('Home Events distinguishes unavailable, loading and genuinely empty results
   assert.match(render({status:'ready',data:[]}),/No live events right now/);
 });
 test('Pulse preserves measured zero and does not label unknown as live user activity', () => {
-  const render=(count,type='city')=>renderToStaticMarkup(React.createElement(VibePulsesCarousel,{summary:{cities:[{id:'one',type,city:'Sfax',lat:34.7,lng:10.7,imageUrl:'',activePulses:count,metricLabel:'active pulses'}],totalCities:1,totalLiveVibes:count,source:type==='city'?'city_catalog':'real_places_catalog',status:'ready'},onViewMap:()=>{}}));
+  const render=(count,type='city',measured=false)=>renderToStaticMarkup(React.createElement(VibePulsesCarousel,{summary:{cities:[{id:'one',type,city:'Sfax',country:'Tunisia',lat:34.7,lng:10.7,imageUrl:'',activePulses:count}],totalCities:1,totalLiveVibes:count,source:type==='city'?'city_catalog':'real_places_catalog',status:'ready',activity:measured?{asOf:'2027-01-01T10:00:00Z',windowMinutes:30,privacyBucket:5,catalogSize:1,countries:[{country:'Tunisia',activeMembers:count}]}:undefined},onViewMap:()=>{}}));
   assert.match(render(null),/Activity data unavailable/);
-  assert.doesNotMatch(render(null),/0 total live vibes/);
-  assert.match(render(0),/0 active pulses/);
-  assert.match(render(0),/0 total live vibes/);
+  assert.doesNotMatch(render(null),/0 active users/);
+  assert.doesNotMatch(render(474),/474/,'catalog-only count cannot become live activity');
+  assert.match(render(0,'city',true),/0 active users/);
+  assert.match(render(null,'city',true),/Small group/);
+  assert.match(render(5,'city',true),/5\+ active users/);
+  assert.match(render(5,'city',true),/Countries by active users/);
   assert.match(render(null,'place'),/Place recommendation/);
 });
 test('Home never schedules D11 stub reads or enables a dead submission', () => {

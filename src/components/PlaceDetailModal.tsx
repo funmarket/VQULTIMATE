@@ -87,7 +87,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
             <PlaceHero place={place} promoted={detail.isActivelyPromoted} onClose={onClose} />
             <div className="p-5 sm:p-6 space-y-4">
               <PlaceTitle place={place} />
-              <PlaceTabs activeTab={activeTab} meetupCount={detail.meetups.length} onChange={setActiveTab} />
+              <PlaceTabs activeTab={activeTab} meetupCount={detail.meetups.length} meetupHasMore={detail.meetupHasMore} onChange={setActiveTab} />
               {activeTab === 'info' && (
                 <InfoTab key={place.id}
                   detail={detail}
@@ -110,6 +110,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                   onRsvp={detail.handleRsvp}
                   rsvpPending={detail.rsvpPending}
                   rsvpError={detail.rsvpError}
+                  hasMore={detail.meetupHasMore} loadingMore={detail.meetupLoadingMore} onLoadMore={detail.loadMoreMeetups}
                   onClose={onClose}
                 />
               )}

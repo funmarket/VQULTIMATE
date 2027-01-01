@@ -3,13 +3,15 @@ import {beginProfileSession,toAuthId} from '../d01_auth';
 import {publishGatheringGallery,recoverGatheringGallery,acknowledgeGatheringGallery,cancelGatheringGallery} from '../d13_media';
 import {shareRequest,forgetRequests} from '../../lib/requests';
 import type {EventInput,OfficialEventCard,D11Read} from './types';
+import {gatheringPage,validGatheringCursor,type GatheringPage,type GatheringCursor,type GatheringPhase} from '../../lib/gatheringPagination';
 
 export const D11_UNAVAILABLE={status:'unavailable',reason:'Events unavailable'} as const;
 const keyFor=(actor:string)=>'vq:e01:'+actor;
 type Draft={id:string;payload:EventInput;signature:string};
 const scope='official-event';
 function draftFor(actor:string):Draft|null{try{return JSON.parse(localStorage.getItem(keyFor(actor))||'null');}catch{return null;}}
-function emit(){forgetRequests('e01-events:');if(typeof window!=='undefined')window.dispatchEvent(new Event('vq:official-events-updated'));}
+export function invalidateEventDiscovery(){forgetRequests('e01-events:');}
+function emit(){invalidateEventDiscovery();if(typeof window!=='undefined')window.dispatchEvent(new Event('vq:official-events-updated'));}
 async function getActor(id:string){
  const actor=await toAuthId(id);if(!actor)throw Error('Account changed.');return actor;
 }
@@ -34,7 +36,31 @@ export async function fetchOfficialEvents(placeId?:string|null,profileId?:string
   return {status:'ready',data:profileId===null?rows.map(row=>({...row,is_attending:false,is_saved:false,can_manage:false,can_edit:false})):rows};
  }catch(e:any){return {status:'unavailable',reason:e?.message||'Events unavailable'};}
 }
-export async function fetchOfficialEvent(id:string):Promise<OfficialEventCard|null>{return (await queryEvents(null,id))[0]||null;}
+function eventGuestProjection(row:OfficialEventCard,profileId?:string|null){
+ return profileId===null?{...row,is_attending:false,is_saved:false,can_manage:false,can_edit:false}:row;
+}
+export async function fetchOfficialEventsPage(options:{placeId?:string|null;phase:GatheringPhase|'featured';cursor?:GatheringCursor|null;profileId?:string|null}):Promise<GatheringPage<OfficialEventCard>>{
+ const {placeId,phase,cursor,profileId}=options;
+ const actor=(await supabase.auth.getSession()).data.session?.user.id||null;
+ if(profileId&&await toAuthId(profileId)!==actor)throw Error('Account changed.');
+ if(cursor&&!validGatheringCursor(cursor))throw Error('Invalid event cursor.');
+ return shareRequest('e01-events:page:'+JSON.stringify([actor,placeId||null,phase,cursor||null,profileId===null]),900,async()=>{
+  const {data,error}=await supabase.rpc('e01_list_events_page',{p_place_id:placeId||null,p_phase:phase,p_after_start:cursor?.starts_at||null,p_after_id:cursor?.id||null});
+  if(actor!==((await supabase.auth.getSession()).data.session?.user.id||null))throw Error('Account changed.');
+  if(error||!Array.isArray(data)||!data.every(isEvent))throw error||Error('Event feed unavailable.');
+  return gatheringPage(data.map(row=>eventGuestProjection(row,profileId)));
+ });
+}
+export async function fetchOfficialEvent(id:string,profileId?:string|null):Promise<OfficialEventCard|null>{
+ const actor=(await supabase.auth.getSession()).data.session?.user.id||null;
+ if(profileId&&await toAuthId(profileId)!==actor)throw Error('Account changed.');
+ const {data,error}=await supabase.rpc('e01_list_events',{p_place_id:null,p_event_id:id});
+ if(actor!==((await supabase.auth.getSession()).data.session?.user.id||null))throw Error('Account changed.');
+ if(error||!Array.isArray(data)||!data.every(isEvent))throw error||Error('Event unavailable.');
+ const row=data[0]||null;
+ if(profileId===null&&row&&(row.cancelled_at||Date.parse(row.ends_at)<=Date.now()))return null;
+ return row?eventGuestProjection(row,profileId):null;
+}
 export async function recoverOfficialEvent(profileId:string):Promise<OfficialEventCard|null>{
  const actor=await getActor(profileId),guard=await beginProfileSession(actor);
  try {
