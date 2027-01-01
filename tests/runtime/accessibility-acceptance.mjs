@@ -26,6 +26,13 @@ async function roundTrip(page,trigger,dialog){
   await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
   assert.ok(await trigger.evaluate(el=>el===document.activeElement),'Space activation also restores focus');
 }
+async function navigate(page,name){
+  const button=page.getByRole('navigation').getByRole('button',{name,exact:true});
+  await button.focus();
+  // Existing scroll-hide navigation deliberately returns on keyboard focus.
+  await page.waitForFunction(label=>{const b=[...document.querySelectorAll('nav button')].find(x=>x.textContent.trim()===label);if(!b)return false;const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1;},name);
+  await page.keyboard.press('Enter');
+}
 async function layout(page){
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'no page-level horizontal overflow');
   const nav=page.getByRole('navigation');
@@ -63,7 +70,7 @@ try {
       const guideName=(await guide.getAttribute('aria-label')).slice('Inspect guardian: '.length);
       await roundTrip(page,guide,page.getByRole('dialog',{name:guideName,exact:true}));
       await layout(page);
-      await page.getByRole('button',{name:'Explore',exact:true}).click();
+      await navigate(page,'Explore');
       const categories=page.getByRole('group',{name:'Place categories'});
       const all=categories.getByRole('button',{name:'All',exact:true});await all.waitFor();
       const food=categories.getByRole('button',{name:'Food',exact:true});
@@ -73,7 +80,7 @@ try {
       assert.ok(sizes.every(([w,h])=>w>=24&&h>=24),JSON.stringify(sizes));
       await page.getByRole('button',{name:/Add a place Paste a link/}).click();
       await page.getByRole('tab',{name:'Link or name'}).waitFor();await layout(page);
-      await page.getByRole('button',{name:'Vibe',exact:true}).click();
+      await navigate(page,'Vibe');
       const rail=page.getByRole('group',{name:'Community profiles'});await rail.waitFor();
       const person=rail.getByRole('button',{name:/View profile: /}).first();await person.waitFor();
       const personName=(await person.getAttribute('aria-label')).slice('View profile: '.length);
@@ -83,10 +90,10 @@ try {
       const drift=tabs.getByRole('tab',{name:'DRIFT'});assert.equal(await drift.getAttribute('aria-selected'),'true');
       assert.ok(await drift.evaluate(el=>el===document.activeElement));await page.keyboard.press('Home');
       assert.equal(await gossip.getAttribute('aria-selected'),'true');await layout(page);
-      await page.getByRole('button',{name:'Share',exact:true}).click();await page.getByRole('heading',{name:'Share Good Vibes'}).waitFor();await layout(page);
+      await navigate(page,'Share');await page.getByRole('heading',{name:'Share Good Vibes'}).waitFor();await layout(page);
       await profileButton.click();await settings.getByRole('button',{name:'Purse',exact:true}).click();
       await page.getByText('VQ Genesis Wallet',{exact:true}).waitFor();await layout(page);
-      await page.getByRole('button',{name:'Home',exact:true}).click();
+      await navigate(page,'Home');
       console.log('ACCESSIBILITY guest '+width+' '+(dark?'dark':'light')+' keyboard detail and navigation passed');
     }
     await ctx.close();
