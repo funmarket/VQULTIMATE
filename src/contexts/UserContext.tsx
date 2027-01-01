@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { UserProfile, getCurrentUserProfile, subscribeAuthProfile, beginProfileSession } from '../domains/d01_auth';
+import { UserProfile, getCurrentUserProfile, subscribeAuthProfile, beginProfileSession, toAuthId } from '../domains/d01_auth';
+
+import { resumeMediaCleanup } from '../domains/d13_media';
 
 interface UserContextValue {
   user: UserProfile | null;
@@ -47,6 +49,11 @@ function useOwnedProfile(enabled: boolean): UserContextValue {
 
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const value = useOwnedProfile(true);
+  useEffect(()=>{
+    let current=true;
+    if(value.user)void toAuthId(value.user.id).then(actor=>{if(current&&actor)return resumeMediaCleanup(actor);}).catch(()=>undefined);
+    return ()=>{current=false;};
+  },[value.user?.id]);
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 };
 

@@ -81,4 +81,6 @@ run -At -f tests/db/r06_integrity.sql
 bash tests/db/r06_concurrency.sh
 run -f supabase/migrations/20261231220300_profile_atomic_save.sql
 run -At -f tests/db/r08_profile_save.sql
+run -f supabase/migrations/20270101003000_media_intents.sql
+run -At -f tests/db/r10_media_intents.sql
 bash tests/db/release_gate.sh

@@ -2,6 +2,7 @@ import { supabase } from '../../lib/supabase';
 import { spreadOut } from '../../lib/requests';
 import { columnsFor, getAppIdMapper, toAuthId } from '../d01_auth';
 import { PlaceMeetup, CreateMeetupInput } from './types';
+import { publishMediaIntent, selectedImage, acknowledgeMediaIntent, recoverMediaIntent, cancelMediaIntent } from '../d13_media';
 import { fetchGatheringVenues, type GatheringVenue } from '../d05_places';
 
 function mapRowToMeetup(row: any, appId: (authId: string) => string, venue?: GatheringVenue): PlaceMeetup {
@@ -109,7 +110,7 @@ export async function createPlaceMeetup(
   input: CreateMeetupInput
 ): Promise<{ success: boolean; meetup?: PlaceMeetup; error?: string }> {
   try {
-    let resolvedPhotoUrl = input.photoUrl || input.photo_url;
+    const resolvedPhotoUrl = input.photoUrl || input.photo_url;
     const { data: auth } = await supabase.auth.getUser();
     const creatorId = auth.user?.id;
     if (!creatorId) return { success: false, error: 'Sign in to organize a meetup.' };
@@ -119,32 +120,7 @@ export async function createPlaceMeetup(
     const venue = (await fetchGatheringVenues([input.placeId])).get(input.placeId);
     if (!venue) return { success: false, error: 'Venue unavailable.' };
 
-    if (input.photoFile) {
-      const ext = (input.photoFile.name.split('.').pop() || 'jpg').replace(/[^a-zA-Z0-9]/g, '');
-      const path = `meetups/${input.placeId}/${creatorId}_${Date.now()}.${ext}`;
-      const { error: uploadErr } = await supabase.storage
-        .from('vibe-media')
-        .upload(path, input.photoFile, { cacheControl: '3600', upsert: false });
-      if (!uploadErr) {
-        const { data: pub } = supabase.storage.from('vibe-media').getPublicUrl(path);
-        resolvedPhotoUrl = pub?.publicUrl;
-      }
-    } else if (resolvedPhotoUrl && resolvedPhotoUrl.startsWith('data:image/')) {
-      try {
-        const res = await fetch(resolvedPhotoUrl);
-        const blob = await res.blob();
-        const path = `meetups/${input.placeId}/${creatorId}_${Date.now()}.jpg`;
-        const { error: uploadErr } = await supabase.storage
-          .from('vibe-media')
-          .upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false });
-        if (!uploadErr) {
-          const { data: pub } = supabase.storage.from('vibe-media').getPublicUrl(path);
-          if (pub?.publicUrl) resolvedPhotoUrl = pub.publicUrl;
-        }
-      } catch {
-        // Keep data URL if storage upload fails
-      }
-    }
+    const photo = await selectedImage(input.photoFile, resolvedPhotoUrl);
 
     const startsAtIso =
       input.startsAt || input.scheduledAt || new Date(Date.now() + 30 * 60000).toISOString();
@@ -164,18 +140,18 @@ export async function createPlaceMeetup(
       expires_at: new Date(new Date(startsAtIso).getTime() + 2 * 3600 * 1000).toISOString(),
       max_capacity: input.maxAttendees || 8,
       attendee_ids: [creatorId],
-      photo_url: resolvedPhotoUrl || null,
+      photo_url: photo ? null : resolvedPhotoUrl || null,
     };
 
-    const { data, error } = await supabase
-      .from('place_meetups')
-      .insert(payload)
-      .select(await columnsFor(VISITOR_COLUMNS))
-      .single();
-
-    if (error || !data) {
-      return { success: false, error: error?.message || 'Failed to create meetup in Supabase' };
+    let data: any;
+    if (photo) {
+      data = await publishMediaIntent(creatorId,'meetup',input.placeId,payload,photo,!!input.isLiveCheckin || !input.startsAt && !input.scheduledAt);
+    } else {
+      const result = await supabase.from('place_meetups').insert(payload).select(await columnsFor(VISITOR_COLUMNS)).single();
+      if (result.error || !result.data) return { success:false, error:result.error?.message || 'Failed to create meetup in Supabase' };
+      data = result.data;
     }
+    if ((await supabase.auth.getSession()).data.session?.user.id !== creatorId) return {success:false,error:'Account changed.'};
 
     const [created] = await projectMeetups([data]);
     emitMeetupsUpdated();
@@ -230,4 +206,17 @@ export function subscribeToMeetupUpdates(callback: () => void): () => void {
     live.cancel();
     supabase.removeChannel(channel);
   };
+}
+
+export async function recoverMeetupPublication(profileId:string,placeId:string){
+ const actor=await toAuthId(profileId);if(!actor)return null;
+ const data=await recoverMediaIntent(actor,'meetup',placeId);
+ if(!data)return null;
+ const [created]=await projectMeetups([data]);emitMeetupsUpdated();return created;
+}
+export async function acknowledgeMeetupPublication(profileId:string,placeId:string){
+ const actor=await toAuthId(profileId);if(actor&&(await supabase.auth.getSession()).data.session?.user.id===actor)acknowledgeMediaIntent(actor,'meetup',placeId);
+}
+export async function cancelMeetupPublication(profileId:string,placeId:string){
+ const actor=await toAuthId(profileId);if(actor)await cancelMediaIntent(actor,'meetup',placeId);
 }
