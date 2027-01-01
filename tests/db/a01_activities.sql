@@ -23,15 +23,19 @@ begin
  p:=p||jsonb_build_object('gallery_ids',ids,'title','Two real photos');
  foreach item in array ids loop
   i:=public.r10_begin_media(a,item,'meetup',p,'image/jpeg',12,repeat('a',64));
-  insert into storage.objects(bucket_id,name,owner_id,metadata) values(i->>'bucket',i->>'path',a::text,'{"mimetype":"image/jpeg","size":12}');
+  if item=ids[1] then insert into storage.objects(bucket_id,name,owner_id,metadata) values(i->>'bucket',i->>'path',a::text,'{"mimetype":"image/jpeg","size":12}');end if;
  end loop;
+ begin perform public.a01_finalize_activity_gallery(a,ids);raise exception 'Missing second upload was silently published';exception when invalid_parameter_value then null;end;
+ assert not exists(select 1 from public.place_meetups m where m.id=any(ids));
+ i:=public.r10_media_status(a,ids[2]);
+ insert into storage.objects(bucket_id,name,owner_id,metadata) values(i->>'bucket',i->>'path',a::text,'{"mimetype":"image/jpeg","size":12}');
  begin perform public.r10_finalize_media(a,ids[1],null);raise exception 'Single finalize bypass';exception when invalid_parameter_value then null;end;
  r:=public.a01_finalize_activity_gallery(a,ids);
  assert jsonb_array_length(r->'gallery_urls')=2 and r->>'id'=ids[1]::text;
  assert public.a01_finalize_activity_gallery(a,ids)=r;
  assert public.r10_claim_media_cleanup(a,ids[2])->>'state'='attached';
- assert (select count(*) from public.place_meetups where id=any(ids))=1;
- begin update public.place_meetups set cancelled_at=now() where id=ids[1];raise exception 'Direct cancellation permitted';exception when insufficient_privilege then null;end;
+ assert (select count(*) from public.place_meetups m where m.id=any(ids))=1;
+ begin update public.place_meetups m set cancelled_at=now() where m.id=ids[1];raise exception 'Direct cancellation permitted';exception when insufficient_privilege then null;end;
 end $$;
 set local request.jwt.claim.sub='a0100000-0000-4000-8000-000000000002';
 do $$ declare a uuid:=auth.uid(); id uuid:='a0100000-0000-4000-8000-000000000011'; r jsonb;begin

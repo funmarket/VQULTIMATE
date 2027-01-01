@@ -79,5 +79,19 @@ try{
  const refused=ok(await B.c.rpc('rpc_set_meetup_rsvp',{p_actor:B.id,p_meetup_id:id,p_attending:true}),'cancelled RSVP');
  assert.equal(refused.success,false);
  assert.equal(sql("select count(*) from public.place_meetups where id='"+id+"'"),'1');
+ await page.getByRole('button',{name:'Share',exact:true}).click();
+ await page.getByRole('button',{name:'+ Create Activity',exact:true}).click();
+ dialog=page.getByRole('dialog',{name:'Create activity'});
+ const future='A01 scheduled activity without photo';
+ await dialog.getByLabel('Activity Title').fill(future);
+ await dialog.getByLabel('Category',{exact:true}).selectOption('SOCIAL');
+ await dialog.getByLabel('Search Places').fill('A01');
+ await dialog.getByLabel('Choose Place').selectOption(venue);
+ await dialog.getByLabel('Activity status').selectOption('scheduled');
+ await context.route('**/rest/v1/rpc/a01_publish_activity',async route=>{const response=await route.fetch();assert.ok(response.ok());await route.abort('failed');},{times:1});
+ await dialog.getByRole('button',{name:'Post Activity'}).click();
+ await page.getByRole('button',{name:'Upcoming Activities',exact:true}).click();
+ await page.getByRole('heading',{name:future,exact:true}).waitFor();
+ assert.equal(sql("select count(*) from public.place_meetups where title='"+future+"' and photo_url is null and starts_at>clock_timestamp()"),'1');
  console.log('A01 REAL BROWSER PASSED: Home publication and two-photo Storage, lost acknowledgement, reload, guest/member isolation, RSVP and Save, same Place leave, edit, cancellation.');
 }finally{await browser?.close();}
