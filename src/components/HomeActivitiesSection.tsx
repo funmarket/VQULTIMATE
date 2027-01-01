@@ -5,6 +5,7 @@ import type { UserProfile } from '../domains/d01_auth';
 import type {GatheringPhase} from '../lib/gatheringPagination';
 import { Avatar } from './Avatar';
 import {GatheringCommunicationButton} from './messaging/GatheringCommunication';
+import {GatheringReminderButton} from './notifications/GatheringReminderButton';
 
 export type ActivityFeed = {status:'loading'|'ready'|'unavailable';data:PlaceMeetup[]};
 interface HomeActivitiesSectionProps {
@@ -169,6 +170,7 @@ export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,f
                     <Bookmark className={isSaved?'w-4 h-4 fill-current':'w-4 h-4'}/>{isSaved?'Saved':'Save'}
                   </button>
                   <GatheringCommunicationButton kind="activity" id={act.id} title={act.title} profileId={user?.id} eligible={isHost||attending}/>
+                  {detailOnly&&<GatheringReminderButton kind="activity" id={act.id} profileId={user?.id} revision={JSON.stringify([act.starts_at,act.expires_at,act.cancelled_at,attending,isHost,closed,isLive])}/>}
                   {destination?<a href={destination} target="_blank" rel="noopener noreferrer" className="py-3 px-3 rounded-xl bg-[#E4E6EB] dark:bg-neutral-900 text-xs font-bold flex items-center gap-1"><Navigation size={14}/>Directions</a>:<span className="text-xs">Venue location unavailable</span>}
                 </div>
               </div>

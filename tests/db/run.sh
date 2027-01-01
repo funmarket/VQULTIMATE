@@ -94,6 +94,9 @@ run -f supabase/migrations/20270101190000_pulse_activity.sql
 run -f supabase/migrations/20270101200000_d13_media_integrity.sql
 run -f supabase/migrations/20270101201000_g01_history_window.sql
 run -f supabase/migrations/20270101202000_gathering_discovery.sql
+run -f supabase/migrations/20270101223000_gathering_reminders.sql
+run -At -f tests/db/g02_reminders.sql
+bash tests/db/g02_concurrency.sh
 run -At -f tests/db/d04_pulse_activity.sql
 run -At -f tests/db/d13_media_integrity.sql
 run -At -f tests/db/g01_gathering_communication.sql

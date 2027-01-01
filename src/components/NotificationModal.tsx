@@ -1,16 +1,15 @@
 import React, { useState, useMemo } from 'react';
 import { Bell, X, Inbox, MessageSquare } from 'lucide-react';
 import { HandshakeRequests } from './HandshakeRequests';
-import type { NotificationInbox } from '../domains/d23_notifications';
+import type { NotificationInbox, NotificationDestination } from '../domains/d23_notifications';
 
 interface NotificationModalProps {
   inbox: NotificationInbox;
   onClose: () => void;
-  onOpenChat?: (targetUser: any) => void;
-  onOpenRequests?: () => void;
+  onOpenDestination?: (destination: NotificationDestination) => void;
 }
 
-export const NotificationModal: React.FC<NotificationModalProps> = ({ inbox, onClose, onOpenChat, onOpenRequests }) => {
+export const NotificationModal: React.FC<NotificationModalProps> = ({ inbox, onClose, onOpenDestination }) => {
   const notifications = inbox.items;
   const [activeFilter, setActiveFilter] = useState<'all' | 'unread' | 'matches' | 'alerts' | 'dms'>('all');
 
@@ -140,22 +139,20 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({ inbox, onC
                       </span>
                     </div>
                     <p className="text-xs text-[#262626] dark:text-neutral-300 mt-1 leading-relaxed">{n.message}</p>
-                    {n.action_label && (
+                    {n.action_label && n.destination && onOpenDestination && (
                       <div className="pt-2.5">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             if (!inbox.canAct()) return;
-                            if (n.action_url === 'requests' && onOpenRequests) {
-                              onOpenRequests();
-                            } else if (onOpenChat && n.action_url) {
-                              onOpenChat({ id: n.action_url, name: n.title, handle: 'voyager', avatar: '' });
-                            }
+                            if (!n.destination) return;
+                            if (!n.read) void inbox.markRead(n.id);
+                            onOpenDestination(n.destination);
                           }}
                           className="px-3.5 py-1.5 rounded-xl border border-[#0866FF]/30 dark:border-amber-500/60 bg-[#E7F3FF] dark:bg-amber-500/10 text-[#075CE5] dark:text-amber-300 hover:bg-[#DCEBFF] dark:hover:bg-amber-500/20 font-extrabold text-xs transition flex items-center space-x-1 cursor-pointer shadow-sm dark:shadow"
                         >
                           <span>{n.action_label}</span>
-                          <span>↗</span>
+                          <span aria-hidden="true">↗</span>
                         </button>
                       </div>
                     )}

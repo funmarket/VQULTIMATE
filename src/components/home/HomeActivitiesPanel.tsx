@@ -11,7 +11,7 @@ import { CreateVibeFlashModal } from '../CreateVibeFlashModal';
 
 type Cursors=Record<GatheringPhase,GatheringCursor|null>;
 const emptyCursors:Cursors={live:null,upcoming:null};
-export function HomeActivitiesPanel({user,onToast,onSelectPlace,requestedActivityId}:{user:UserProfile|null;onToast:(message:string)=>void;onSelectPlace?:(place:VibePlace)=>void;requestedActivityId?:string|null}){
+export function HomeActivitiesPanel({user,onToast,onSelectPlace,requestedActivityId,onRequestedActivityOpened}:{user:UserProfile|null;onToast:(message:string)=>void;onSelectPlace?:(place:VibePlace)=>void;requestedActivityId?:string|null;onRequestedActivityOpened?:()=>void}){
  const scope=user?.id||'guest',current=useRef(scope);current.current=scope;
  const [view,setView]=useState<{scope:string;feed:ActivityFeed;cursors:Cursors}|null>(null);
  const feed:ActivityFeed=view?.scope===scope?view.feed:{status:'loading',data:[]};
@@ -68,7 +68,7 @@ export function HomeActivitiesPanel({user,onToast,onSelectPlace,requestedActivit
   window.addEventListener('focus',focus);window.addEventListener('online',focus);document.addEventListener('visibilitychange',focus);
   return()=>{mounted.current=false;generation.current++;detailSequence.current++;detailTarget.current=null;stop();stopHidden();window.removeEventListener('focus',focus);window.removeEventListener('online',focus);document.removeEventListener('visibilitychange',focus);};
  },[scope,refresh,refreshSaved,closeDetails]);
- useEffect(()=>{if(requestedActivityId)openDetails(requestedActivityId);},[requestedActivityId,openDetails]);
+ useEffect(()=>{if(requestedActivityId){openDetails(requestedActivityId);onRequestedActivityOpened?.();}},[requestedActivityId,openDetails,onRequestedActivityOpened]);
  const loadMore=async(phase:GatheringPhase)=>{
   const cursor=cursors[phase];if(!cursor||pageBusy.current)return;
   const run=generation.current;pageBusy.current=true;setLoadingMore(phase);setError(null);
