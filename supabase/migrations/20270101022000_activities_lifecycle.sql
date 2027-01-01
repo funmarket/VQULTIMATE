@@ -145,14 +145,14 @@ language sql stable security definer set search_path='' as $$
 $$;
 
 create function private.a01_gallery_gate() returns trigger language plpgsql security definer set search_path='' as $$
-declare i private.r10_media_intents; u text; path text;
+declare i private.r10_media_intents; u text; v_path text;
 begin
  if auth.uid() is null then return new;end if;
  if tg_op='UPDATE' and new.gallery_urls is not distinct from old.gallery_urls then return new;end if;
  if cardinality(new.gallery_urls)=0 then return new;end if;
  foreach u in array new.gallery_urls loop
-  path:=split_part(u,'/storage/v1/object/public/vibe-media/',2);
-  select * into i from private.r10_media_intents m where m.path=path and m.actor=auth.uid();
+  v_path:=split_part(u,'/storage/v1/object/public/vibe-media/',2);
+  select * into i from private.r10_media_intents m where m.path=v_path and m.actor=auth.uid();
   if not found or i.domain<>'meetup' or i.state<>'committing' or (i.payload->'gallery_ids'->>0) is distinct from new.id::text then
     raise exception 'Gallery is not attachable' using errcode='42501';
   end if;
