@@ -24,8 +24,8 @@ try{
  const A=await actor('discoverhost'),B=await actor('discovermember');
  sql("update public.profiles set account_type='pro' where id='usr_"+A.id+"'; insert into public.places(id,name,lat,lng,address) values('"+venue+"','Discovery Sfax venue',34.74,10.76,'Real discovery fixture')");
  sql("begin;set local role authenticated;set local request.jwt.claim.sub='"+A.id+"';do $$ declare i int; id uuid; begin for i in 1..205 loop "+
- "id:=('c0df0000-0000-4000-8001-'||lpad(i::text,12,'0'))::uuid;perform public.a01_publish_activity(auth.uid(),id,jsonb_build_object('place_id','"+venue+"','title','Activity discovery '+i,'activity_category','SOCIAL','starts_at',now()+interval '2 hours','expires_at',now()+interval '3 hours','max_capacity',10));"+
- "id:=('c0df0000-0000-4000-8002-'||lpad(i::text,12,'0'))::uuid;perform public.e01_publish_event(auth.uid(),id,jsonb_build_object('place_id','"+venue+"','title','Event discovery '+i,'category','MUSIC','starts_at',now()+interval '2 hours','ends_at',now()+interval '3 hours','max_capacity',10,'admission_kind','free'));end loop;end $$;commit;");
+ "id:=('c0df0000-0000-4000-8001-'||lpad(i::text,12,'0'))::uuid;perform public.a01_publish_activity(auth.uid(),id,jsonb_build_object('place_id','"+venue+"','title','Activity discovery '||i,'activity_category','SOCIAL','starts_at',now()+interval '2 hours','expires_at',now()+interval '3 hours','max_capacity',10));"+
+ "id:=('c0df0000-0000-4000-8002-'||lpad(i::text,12,'0'))::uuid;perform public.e01_publish_event(auth.uid(),id,jsonb_build_object('place_id','"+venue+"','title','Event discovery '||i,'category','MUSIC','starts_at',now()+interval '2 hours','ends_at',now()+interval '3 hours','max_capacity',10,'admission_kind','free'));end loop;end $$;commit;");
  browser=await chromium.launch({headless:true});
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
  await context.route('**/*',r=>['localhost','127.0.0.1'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
