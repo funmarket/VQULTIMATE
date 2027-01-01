@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
-import { getCurrentUserProfile } from '../d01_auth';
-import { publishMediaIntent, acknowledgeMediaIntent } from '../d13_media';
+import { getCurrentUserProfile, toAuthId } from '../d01_auth';
+import { publishMediaIntent, acknowledgeMediaIntent, recoverMediaIntent, cancelMediaIntent } from '../d13_media';
 import type { VibeGuardian } from '../d06_trails';
 
 export interface GuardianRegistration {
@@ -60,6 +60,20 @@ export async function registerGuardian(input:GuardianRegistration):Promise<VibeG
   if ((await supabase.auth.getSession()).data.session?.user.id !== actor) throw new Error('Account changed.');
   const guardian=toGuardian(data as GuardianRow,await profileMap([profile.id]));
   if ((await supabase.auth.getSession()).data.session?.user.id !== actor) throw new Error('Account changed.');
-  acknowledgeMediaIntent(actor,'guardian',profile.id);
   return guardian;
+}
+
+export async function recoverGuardianPublication(profileId:string){
+ const actor=await toAuthId(profileId);if(!actor)return null;
+ const data=await recoverMediaIntent(actor,'guardian',profileId);
+ if(!data)return null;
+ const result=toGuardian(data as GuardianRow,await profileMap([profileId]));
+ if((await supabase.auth.getSession()).data.session?.user.id!==actor)return null;
+ return result;
+}
+export async function acknowledgeGuardianPublication(profileId:string){
+ const actor=await toAuthId(profileId);if(actor&&(await supabase.auth.getSession()).data.session?.user.id===actor)acknowledgeMediaIntent(actor,'guardian',profileId);
+}
+export async function cancelGuardianPublication(profileId:string){
+ const actor=await toAuthId(profileId);if(actor)await cancelMediaIntent(actor,'guardian',profileId);
 }

@@ -73,5 +73,35 @@ try{
  assert.equal(sql("select count(*) from public.guardian_selfie_proofs where private_storage_path='"+proof+"'"),'1');
  assert.equal(ok(await B.c.rpc('r10_media_status',{p_actor:B.id,p_id:created.meetup.id}),'nonowner status'),null);
  assert.ok((await B.c.rpc('r10_finalize_media',{p_actor:B.id,p_id:created.meetup.id,p_public_url:created.meetup.photo_url})).error);
+ // A lost Storage acknowledgement recovers only the identical file.
+ let uploadIntercepted=false;
+ await context.route('**/storage/v1/object/vibe-media/vibe_flashes/r10/**',async route=>{
+  if(route.request().method()!=='POST'||uploadIntercepted)return route.continue();
+  uploadIntercepted=true;const response=await route.fetch();assert.ok(response.ok(),await response.text());await route.abort('failed');
+ });
+ const flash=await page.evaluate(async({profile,venue})=>{
+  const {createVibeFlash}=await import('/src/domains/d18_challenges/index.ts');
+  const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;canvas.getContext('2d').fillRect(0,0,4,4);
+  return createVibeFlash({creatorId:profile,creatorName:'r10alice',title:'R10 upload replay',description:'',placeId:venue,venueName:'R10 Sfax venue',lat:34.74,lng:10.76,photo_url:canvas.toDataURL('image/jpeg')});
+ },args);
+ assert.equal(flash.success,true,flash.error);assert.equal(uploadIntercepted,true);
+ assert.equal(sql("select count(*) from public.vibe_flash_events where title='R10 upload replay'"),'1');
+ assert.ok((await fetch(flash.flash.photo_url)).ok);
+ // Cleanup can be retried after a Storage API failure, without losing the database claim.
+ let removeBlocked=false;
+ await context.route('**/storage/v1/object/media',async route=>{
+  if(route.request().method()!=='DELETE'||removeBlocked)return route.continue();
+  removeBlocked=true;await route.abort('failed');
+ });
+ const cancelled=await page.evaluate(async({actor})=>{
+  const {publishMediaIntent,resumeMediaCleanup}=await import('/src/domains/d13_media/index.ts');
+  const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;
+  const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg'));
+  try{await publishMediaIntent(actor,'guardian','cleanup-retry',{profile_id:'missing',guardian_type:'local',city:'Sfax',bio:'test',linked_trail_ids:[]},blob)}catch{}
+  await resumeMediaCleanup(actor);
+  return true;
+ },args);
+ assert.equal(cancelled,true);assert.equal(removeBlocked,true);
+ assert.equal(sql("select count(*) from private.r10_media_intents where actor='"+A.id+"' and state='cleaning'"),'0');
  console.log('R10 REAL BROWSER PASSED: saved-response recovery after reload, public photo, private Guardian proof, three failed publications compensated, attached image protected and nonowner refused.');
 }finally{await browser?.close();}

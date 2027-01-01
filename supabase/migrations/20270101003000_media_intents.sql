@@ -74,9 +74,9 @@ create policy r10_media_stage_gate on storage.objects as restrictive for insert 
 create policy r10_media_delete_gate on storage.objects as restrictive for delete to authenticated
  using(private.r10_delete_allowed(bucket_id,name));
 create function private.r10_claimed_object(p_bucket text,p_path text) returns boolean
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $$
  select exists(select 1 from private.r10_media_intents i where i.bucket=p_bucket and i.path=p_path and i.actor=auth.uid() and i.state='cleaning')
-$;
+$$;
 revoke all on function private.r10_claimed_object(text,text) from public,anon,authenticated;
 grant execute on function private.r10_claimed_object(text,text) to authenticated;
 create policy r10_claimed_media_delete on storage.objects for delete to authenticated
@@ -89,7 +89,6 @@ declare i private.r10_media_intents; v_path text; d text; v text;
 begin
  if auth.uid() is null then return new;end if;
  if tg_table_name='guardian_selfie_proofs' then
-   if tg_op='UPDATE' and new.private_storage_path is not distinct from old.private_storage_path then return new;end if;
    v_path:=new.private_storage_path;d:='guardian';
  elsif tg_table_name='trail_media' then
    if tg_op='UPDATE' and new.object_path is not distinct from old.object_path then return new;end if;
@@ -103,7 +102,7 @@ begin
    v_path:=split_part(v,'/storage/v1/object/public/vibe-media/',2);
    d:=case tg_table_name when 'place_meetups' then 'meetup' else 'flash' end;
  end if;
- select * into i from private.r10_media_intents m where m.path=v_path for update;
+ select * into i from private.r10_media_intents m where m.path=v_path;
  if not found then
    if d in ('guardian','trail') and v_path !~ '/r10-[0-9a-f-]+[.](jpg|png|webp)$' then return new;end if;
    raise exception 'Managed media intent required' using errcode='42501';
@@ -176,7 +175,10 @@ begin
  if exists(select 1 from public.guardian_selfie_proofs where private_storage_path=i.path)
  or exists(select 1 from public.trail_media where object_path=i.path)
  or exists(select 1 from public.place_meetups where split_part(photo_url,'/storage/v1/object/public/vibe-media/',2)=i.path)
- or exists(select 1 from public.vibe_flash_events where split_part(photo_url,'/storage/v1/object/public/vibe-media/',2)=i.path) then
+ or exists(select 1 from public.vibe_flash_events where split_part(photo_url,'/storage/v1/object/public/vibe-media/',2)=i.path)
+ or (i.bucket='vibe-media' and (exists(select 1 from public.vibe_posts where split_part(image_url,'/storage/v1/object/public/vibe-media/',2)=i.path)
+ or exists(select 1 from public.vibe_trails where split_part(image_url,'/storage/v1/object/public/vibe-media/',2)=i.path)
+ or exists(select 1 from public.places where split_part(image_url,'/storage/v1/object/public/vibe-media/',2)=i.path))) then
    return jsonb_build_object('state','referenced');end if;
  update private.r10_media_intents set state='cleaning' where id=p_id;
  return jsonb_build_object('state','cleaning','id',i.id,'bucket',i.bucket,'path',i.path);

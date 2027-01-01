@@ -19,7 +19,9 @@ test('Local action opens existing verified selfie form with an explicit local ro
   assert.match(selfie, /initialGuardianType\?: 'local' \| 'pro'/);
   assert.match(selfie, /initialGuardianType \?\? \(user\?\.accountType === 'pro' \? 'pro' : 'local'\)/);
   assert.match(selfie, /await registerGuardian\(/);
-  assert.match(guardians, /supabase\.rpc\('vq_register_guardian'/);
+  assert.match(guardians, /publishMediaIntent\(actor,'guardian'/);
+  const migration=readFileSync(new URL('../supabase/migrations/20270101003000_media_intents.sql',import.meta.url),'utf8');
+  assert.match(migration,/from public\.vq_register_guardian\(/);
 });
 
 test('Local shortcut cannot silently replace an existing Pro Guide', () => {

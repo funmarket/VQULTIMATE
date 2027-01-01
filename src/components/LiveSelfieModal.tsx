@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Camera, X } from 'lucide-react';
 import type { UserProfile } from '../domains/d01_auth';
-import { registerGuardian } from '../domains/d07_guardians';
+import { registerGuardian, recoverGuardianPublication, acknowledgeGuardianPublication, cancelGuardianPublication } from '../domains/d07_guardians';
 import type { VibeGuardian } from '../domains/d06_trails';
 import { SelfieCameraStep } from './guardian/SelfieCameraStep';
 import { GuardianProfileFormStep } from './guardian/GuardianProfileFormStep';
@@ -41,6 +41,22 @@ export const LiveSelfieModal: React.FC<LiveSelfieModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(()=>{
+    let current=true;
+    if(user)recoverGuardianPublication(user.id).then(saved=>{
+      if(current&&saved){
+        onGuardianSaved?.(saved);onVerified(saved.selfieCapturedAt);
+        void acknowledgeGuardianPublication(user.id);
+        onToast('Guardian registration saved. Fresh selfie recorded.');onClose();
+      }
+    }).catch(()=>undefined);
+    return ()=>{current=false;};
+  },[user?.id]);
+  const closeDraft=()=>{
+    if(saving)return;
+    if(user)void cancelGuardianPublication(user.id).catch(()=>undefined);
+    onClose();
+  };
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach(track => track.stop());
     streamRef.current = null;
@@ -116,6 +132,8 @@ export const LiveSelfieModal: React.FC<LiveSelfieModalProps> = ({
     tick(3);
   };
   const retake = () => {
+    if(saving)return;
+    if(user)void cancelGuardianPublication(user.id).catch(()=>undefined);
     setCapturedPhotoUrl(null);
     setCapturedBlob(null);
     setStep('camera');
@@ -139,6 +157,7 @@ export const LiveSelfieModal: React.FC<LiveSelfieModalProps> = ({
         linkedTrailIds:trails.map(trail => trail.id),selfie:capturedBlob
       });
       onGuardianSaved?.(guardian);
+      void acknowledgeGuardianPublication(user.id);
       onVerified(guardian.selfieCapturedAt);
       onToast('Guardian registration saved. Fresh selfie recorded.');
       onClose();
@@ -164,7 +183,7 @@ export const LiveSelfieModal: React.FC<LiveSelfieModalProps> = ({
                 {step === 'camera' ? 'Front-Camera Selfie' : 'Guardian Profile Details'}
               </h3>
             </div>
-            <button type="button" aria-label="Close Guardian registration" onClick={onClose}
+            <button type="button" aria-label="Close Guardian registration" onClick={closeDraft}
               className="w-8 h-8 rounded-full bg-[#EFEFEF] dark:bg-white/5 hover:bg-[#E4E6EB] dark:hover:bg-white/10 flex items-center justify-center text-[#65676B] dark:text-zinc-400 hover:text-[#050505] dark:hover:text-white cursor-pointer transition">
               <X className="w-4 h-4" />
             </button>

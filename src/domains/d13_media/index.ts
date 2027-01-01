@@ -127,7 +127,7 @@ export async function publishMediaIntent(actor:string,domain:Domain,scope:string
    if(intent.state==='attached')return intent.receipt;
    if(intent.state!=='staged')throw new Error('Upload is no longer available.');
    const bucket=supabase.storage.from(intent.bucket);
-   const upload=await bucket.upload(intent.path,blob,{contentType:blob.type,upsert:false});
+   const upload=await bucket.upload(intent.path,blob,{contentType:blob.type,upsert:false}).catch(error=>({error}));
    await guard.assertCurrent();
    if(upload.error){
     // Compare real bytes before recovering a completed upload with a lost response.
@@ -141,7 +141,7 @@ export async function publishMediaIntent(actor:string,domain:Domain,scope:string
    }
    const url=intent.bucket==='vibe-media'?bucket.getPublicUrl(intent.path).data.publicUrl:null;
    await guard.assertCurrent();
-   const finalized=await supabase.rpc('r10_finalize_media',{p_actor:actor,p_id:intent.id,p_public_url:url});
+   const finalized=await supabase.rpc('r10_finalize_media',{p_actor:actor,p_id:intent.id,p_public_url:url}).then(result=>result,error=>({data:null,error}));
    await guard.assertCurrent();
    if(finalized.error||!finalized.data){
     let saved:Intent|null=null;
