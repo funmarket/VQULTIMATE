@@ -124,6 +124,7 @@ export default function App() {
               <ShareTab
                 user={user}
                 onPostSuccess={() => setActiveTab('vibe')}
+                onActivityCreated={() => setActiveTab('home')}
               />
             )}
             {activeTab === 'vibe' && <VibeTab key={user?.id || "guest"} user={user} onNavigateShare={() => setActiveTab('share')} />}

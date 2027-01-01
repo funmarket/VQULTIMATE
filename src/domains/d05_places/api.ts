@@ -134,3 +134,21 @@ export async function fetchGatheringVenues(ids: string[]): Promise<Map<string, G
   return new Map(data.filter(row => typeof row.lat === 'number' && typeof row.lng === 'number' &&
     Number.isFinite(row.lat) && Number.isFinite(row.lng)).map(row => [row.place_id, row]));
 }
+
+/** Public catalog selection, independent of device GPS. */
+export async function searchGatheringVenues(query:string,signal?:AbortSignal):Promise<GatheringVenue[]>{
+ const request=supabase.rpc('vq_search_gathering_venues',{p_query:query});
+ const {data,error}=await (signal?request.abortSignal(signal):request);
+ if(error||!Array.isArray(data))throw error||new Error('Venue search unavailable.');
+ return data;
+}
+
+/** Open a gathering's actual visible Place from any surface, without GPS or fake data. */
+export async function fetchGatheringPlace(id:string):Promise<VibePlace|null>{
+ const {data,error}=await supabase.from('places').select('id,name,address,category,description,image_url,lat,lng,created_by,pulse_intensity,opening_hours,phone,price_band,is_legendary').eq('id',id).maybeSingle();
+ if(error)throw error;
+ if(!data)return null;
+ const stats=(await fetchPlaceStatistics([id])).get(id);
+ if(stats?.status==='missing')return null;
+ return {...data,title:data.name,description:data.description||'',image_url:data.image_url||'',address:data.address||'',created_by:data.created_by||'',category:data.category as VibeCategory,stats_status:stats?.status??'unavailable',checkins_count:stats?.checkins??undefined,vibe_confidence:stats?.confidence??undefined,confirmations_count:stats?.confirmations??undefined};
+}

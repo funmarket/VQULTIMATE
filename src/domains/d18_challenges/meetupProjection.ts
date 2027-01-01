@@ -31,10 +31,11 @@ export function projectMeetupToFlash(m: PlaceMeetup): VibeFlashEvent {
         // Visitors get the numbers, not who.
     interested_ids: [],
         going_ids: m.attendee_ids,
+        going_count: m.attendee_count ?? m.attendee_ids.length,
         claimed_ids: [],
         photo_url: photo,
         photoUrl: photo,
-        photos: photo ? [photo] : [],
+        photos: m.gallery_urls?.length ? m.gallery_urls : photo ? [photo] : [],
         created_at: m.created_at,
       };
 }

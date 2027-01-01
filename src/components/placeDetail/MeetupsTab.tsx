@@ -74,7 +74,7 @@ export function MeetupsTab({ place, user, meetups, meetupStatus, onHost, onRsvp,
                     </p>
                   </div>
                   <span className="text-xs px-2 py-0.5 rounded-md bg-[#EFEFEF] dark:bg-neutral-800 text-[#050505] dark:text-neutral-300 font-bold shrink-0">
-                    {m.attendee_ids.length} going
+                    {(m.attendee_count ?? m.attendee_ids.length)} going
                   </span>
                 </div>
 

@@ -90,6 +90,24 @@ export async function recoverMediaIntent(actor:string,domain:Domain,scope:string
  }finally{guard.dispose();}
 }
 
+async function stageOwnedImage(actor:string,intent:Intent,blob:Blob,digest:string,guard:Awaited<ReturnType<typeof beginProfileSession>>){
+ const bucket=supabase.storage.from(intent.bucket);
+   const upload=await bucket.upload(intent.path,blob,{contentType:blob.type,upsert:false}).catch(error=>({error}));
+   await guard.assertCurrent();
+   if(upload.error){
+    // Compare real bytes before recovering a completed upload with a lost response.
+    const existing=await bucket.download(intent.path);
+    await guard.assertCurrent();
+    if(existing.error||!existing.data||existing.data.size!==blob.size||await sha(existing.data)!==digest){
+     // A claim fences a delayed upload/attach; failed cleanup remains durable.
+     await cleanup(actor,intent.id,guard).catch(()=>undefined);
+     throw new Error('Selected photo upload was not confirmed.');
+    }
+   }
+
+ return bucket;
+}
+
 export async function publishMediaIntent(actor:string,domain:Domain,scope:string,payload:Payload,blob:Blob,generatedClock=false):Promise<any>{
  if(!accepted.has(blob.type)||!blob.size||blob.size>MAX||(domain==='guardian'&&blob.type!=='image/jpeg'))throw new Error('Choose a valid JPG, PNG or WebP image of at most 5 MB.');
  const digest=await sha(blob), key=keyFor(actor,domain,scope);
@@ -126,19 +144,7 @@ export async function publishMediaIntent(actor:string,domain:Domain,scope:string
    await guard.assertCurrent();
    if(intent.state==='attached')return intent.receipt;
    if(intent.state!=='staged')throw new Error('Upload is no longer available.');
-   const bucket=supabase.storage.from(intent.bucket);
-   const upload=await bucket.upload(intent.path,blob,{contentType:blob.type,upsert:false}).catch(error=>({error}));
-   await guard.assertCurrent();
-   if(upload.error){
-    // Compare real bytes before recovering a completed upload with a lost response.
-    const existing=await bucket.download(intent.path);
-    await guard.assertCurrent();
-    if(existing.error||!existing.data||existing.data.size!==blob.size||await sha(existing.data)!==digest){
-     // A claim fences a delayed upload/attach; failed cleanup remains durable.
-     await cleanup(actor,draft.id,guard).catch(()=>undefined);
-     throw new Error('Selected photo upload was not confirmed.');
-    }
-   }
+   const bucket=await stageOwnedImage(actor,intent,blob,digest,guard);
    const url=intent.bucket==='vibe-media'?bucket.getPublicUrl(intent.path).data.publicUrl:null;
    await guard.assertCurrent();
    const finalized=await supabase.rpc('r10_finalize_media',{p_actor:actor,p_id:intent.id,p_public_url:url}).then(result=>result,error=>({data:null,error}));
@@ -160,4 +166,72 @@ export async function publishMediaIntent(actor:string,domain:Domain,scope:string
 /** Successful readback completes the local UI acknowledgement. */
 export function acknowledgeMediaIntent(actor:string,domain:Domain,scope:string){
  localStorage.removeItem(keyFor(actor,domain,scope));
+}
+
+/** The Activity gallery uses the existing R10 intent/Storage/cleanup primitives.
+ * All selected images are staged first; one D10 transaction attaches them together. */
+type GalleryDraft={ids:string[];signature:string;payload:Payload};
+const galleryKey=(actor:string,scope:string)=>keyFor(actor,'meetup',scope+':gallery');
+function readGallery(actor:string,scope:string):GalleryDraft|null{
+ try{return JSON.parse(localStorage.getItem(galleryKey(actor,scope))||'null');}catch{return null;}
+}
+export async function recoverActivityGallery(actor:string,scope:string){
+ const draft=readGallery(actor,scope);if(!draft)return null;
+ const guard=await beginProfileSession(actor);
+ try{const result=await status(actor,draft.ids[0]);await guard.assertCurrent();return result?.state==='attached'?result.receipt:null;}finally{guard.dispose();}
+}
+export function acknowledgeActivityGallery(actor:string,scope:string){localStorage.removeItem(galleryKey(actor,scope));}
+export async function cancelActivityGallery(actor:string,scope:string){
+ const draft=readGallery(actor,scope);if(!draft)return;
+ const guard=await beginProfileSession(actor);
+ try{for(const id of draft.ids)await cleanup(actor,id,guard);acknowledgeActivityGallery(actor,scope);}finally{guard.dispose();}
+}
+export async function publishActivityGallery(actor:string,scope:string,payload:Payload,blobs:Blob[],generatedClock=false){
+ if(!blobs.length||blobs.length>4||blobs.some(b=>!accepted.has(b.type)||b.size<1||b.size>MAX))throw new Error('Choose one to four JPG, PNG or WebP images, up to 5 MB each.');
+ const digests=await Promise.all(blobs.map(sha)),key=galleryKey(actor,scope),semantic={...payload};
+ if(generatedClock)delete semantic.starts_at;
+ const signature=JSON.stringify(normalized({payload:semantic,images:blobs.map((b,i)=>({digest:digests[i],mime:b.type,bytes:b.size}))}));
+ const running=inFlight.get(key);if(running){if(readGallery(actor,scope)?.signature!==signature)throw new Error('A different activity is still publishing.');return running;}
+ const job=(async()=>{
+  const guard=await beginProfileSession(actor);
+  try{
+   let draft=readGallery(actor,scope);
+   if(draft){
+    const prior=await status(actor,draft.ids[0]);await guard.assertCurrent();
+    if(prior?.state==='attached')return prior.receipt;
+    const states=await Promise.all(draft.ids.map(id=>status(actor,id)));
+    await guard.assertCurrent();
+    if(draft.signature!==signature||states.some(s=>s?.state==='cleaning'||s?.state==='cleaned')){
+      for(const id of draft.ids)await cleanup(actor,id,guard);
+      draft=null;
+    }
+   }
+   if(!draft){const ids=blobs.map(()=>crypto.randomUUID());draft={ids,signature,payload:{...payload,gallery_ids:ids}};}
+   localStorage.setItem(key,JSON.stringify(draft));
+   for(let i=0;i<blobs.length;i++){
+    await guard.assertCurrent();
+    const begun=await supabase.rpc('r10_begin_media',{p_actor:actor,p_id:draft.ids[i],p_domain:'meetup',p_payload:draft.payload,p_mime:blobs[i].type,p_bytes:blobs[i].size,p_digest:digests[i]});
+    if(begun.error||!begun.data)throw begun.error||new Error('Media upload unavailable.');
+    const intent=begun.data as Intent;
+    if(intent.state==='attached'){const saved=await status(actor,draft.ids[0]);await guard.assertCurrent();if(saved?.state==='attached')return saved.receipt;}
+    if(intent.state!=='staged')throw new Error('Selected photo is no longer attachable.');
+    try{await stageOwnedImage(actor,intent,blobs[i],digests[i],guard);}catch(e:any){
+     if(e?.message==='Selected photo upload was not confirmed.')for(const id of draft.ids)await cleanup(actor,id,guard).catch(()=>undefined);
+     throw e;
+    }
+   }
+   await guard.assertCurrent();
+   const result=await supabase.rpc('a01_finalize_activity_gallery',{p_actor:actor,p_ids:draft.ids}).then(r=>r,error=>({data:null,error}));
+   await guard.assertCurrent();
+   if(result.error||!result.data){
+    const saved=await status(actor,draft.ids[0]).catch(()=>null);await guard.assertCurrent();
+    if(saved?.state==='attached')return saved.receipt;
+    if(definite(result.error))for(const id of draft.ids)await cleanup(actor,id,guard).catch(()=>undefined);
+    throw result.error||new Error('Publication unconfirmed. Retry the same selection.');
+   }
+   return result.data;
+  }finally{guard.dispose();}
+ })();
+ inFlight.set(key,job);
+ try{return await job;}finally{if(inFlight.get(key)===job)inFlight.delete(key);}
 }

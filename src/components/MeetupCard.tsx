@@ -30,7 +30,7 @@ export const MeetupCard: React.FC<MeetupCardProps> = ({
   useEffect(() => { setSaved(null); setPending(null); setFailure(null); }, [scope]);
   useEffect(() => { setSaved(null); }, [meetup]);
   const attending = saved?.scope === scope ? saved.attending : !!currentUser?.id && meetup.attendee_ids.includes(currentUser.id);
-  const attendeeCount = saved?.scope === scope ? saved.count : meetup.attendee_ids.length;
+  const attendeeCount = saved?.scope === scope ? saved.count : (meetup.attendee_count ?? meetup.attendee_ids.length);
   const submitting = pending === scope;
 
   const isHost = currentUser?.id && (

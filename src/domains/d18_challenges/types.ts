@@ -37,6 +37,7 @@ export interface VibeFlashEvent {
   max_capacity: number;
   interested_ids: string[];
   going_ids: string[];
+  going_count?: number;
   claimed_ids: string[];
   photo_url?: string;
   photoUrl?: string;

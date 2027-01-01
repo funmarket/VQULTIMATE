@@ -10,7 +10,7 @@ const row={id:'a-fixture',title:'City photography walk',category:'ART & CULTURE'
 test('Home shows saved activities, actual attendance and an active create action',()=>{
  const view=renderToStaticMarkup(React.createElement(HomeActivitiesSection,{user:null,feed:{status:'ready',data:[row]},onNavigateTab:()=>{},onToast:()=>{},onCreate:()=>{},onRsvp:()=>{}}));
  assert.match(view,/City photography walk/);
- assert.match(view,/2\s*\/\s*5/);
+ assert.match(view.replace(/<!--.*?-->/g,''),/2\s*\/\s*5/);
  assert.match(view,/Join/);
  assert.doesNotMatch(view,/images\.unsplash\.com/);
 });
@@ -20,4 +20,14 @@ test('Home creation is connected to D10 and never uses simulated publish success
  assert.doesNotMatch(source,/setTimeout\(r, 800\)|act-\$\{Date\.now\(\)\}|Sidi Bou Said|images\.unsplash\.com/);
  const home=read('src/components/HomeActivitiesSection.tsx');
  assert.doesNotMatch(home,/Creating activities is not available yet|useState<ActivityItem\[\]>\(\[\]\)/);
+});
+
+test('Activity feed differentiates unknown from genuinely empty and exposes real directions',()=>{
+ const render=feed=>renderToStaticMarkup(React.createElement(HomeActivitiesSection,{user:null,feed,onCreate:()=>{},onRsvp:()=>{}}));
+ assert.match(render({status:'unavailable',data:[]}),/Activities unavailable/);
+ assert.doesNotMatch(render({status:'unavailable',data:[]}),/No live activities/);
+ assert.match(render({status:'ready',data:[]}),/No live activities/);
+ assert.match(render({status:'ready',data:[row]}),/google\.com\/maps\/dir/);
+ assert.doesNotMatch(render({status:'ready',data:[{...row,lat:null,lng:null}]}),/google\.com\/maps\/dir/);
+ assert.doesNotMatch(render({status:'ready',data:[{...row,cancelled_at:'2025-01-01'}]}),/City photography walk/);
 });

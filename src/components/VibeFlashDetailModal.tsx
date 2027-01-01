@@ -34,7 +34,7 @@ export const VibeFlashDetailModal: React.FC<VibeFlashDetailModalProps> = ({
   const interested=saved?.isInterested ?? (!!user?.id && flash.interested_ids.includes(user.id));
   const going=saved?.isGoing ?? (!!user?.id && flash.going_ids.includes(user.id));
   const interestedCount=saved?.interestedCount ?? flash.interested_ids.length;
-  const goingCount=saved?.goingCount ?? flash.going_ids.length;
+  const goingCount=saved?.goingCount ?? flash.going_count ?? flash.going_ids.length;
   const isMeetup=flash.source==='meetup';
   const expired=Date.parse(flash.expires_at)<=Date.now();
   const hasVenue=flash.lat!==null && flash.lng!==null;
