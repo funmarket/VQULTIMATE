@@ -3,10 +3,10 @@
  * Allows creators to launch secret after-hours flash events with duration, entry rules, VQ Hunt pools, and 1 event photo.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Zap, Sparkles, MapPin, Clock, DollarSign, Shield, Send, Camera } from 'lucide-react';
 import { VibeFlashCategory } from '../domains/d18_challenges';
-import { createVibeFlash } from '../domains/d18_challenges';
+import { createVibeFlash, recoverFlashPublication, acknowledgeFlashPublication, cancelFlashPublication } from '../domains/d18_challenges';
 import { getDeviceLocation, type UserCoordinates } from '../domains/d04_geo_presence';
 import { fetchNearbyPlaces, type VibePlace } from '../domains/d05_places';
 import { askForAccount, type UserProfile } from '../domains/d01_auth';
@@ -98,6 +98,19 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const [photoFailed,setPhotoFailed]=useState(false);
+  useEffect(()=>{
+    let current=true;
+    if(isOpen&&user)recoverFlashPublication(user.id).then(saved=>{
+      if(current&&saved){onCreated();void acknowledgeFlashPublication(user.id);}
+    }).catch(()=>undefined);
+    return ()=>{current=false;};
+  },[isOpen,user?.id]);
+  const closeDraft=()=>{
+    if(submitting)return;
+    if(user)void cancelFlashPublication(user.id).catch(()=>undefined);
+    onClose();
+  };
   if (!isOpen) return null;
 
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -105,9 +118,9 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
     if (!file) return;
     try {
       const compressed = await compressImage(file);
-      setPhotoUrl(compressed);
+      setPhotoUrl(compressed);setPhotoFailed(false);
     } catch {
-      setErrorMsg('Failed to process uploaded photo.');
+      setPhotoFailed(true);setErrorMsg('Failed to process uploaded photo.');
     }
   };
 
@@ -117,6 +130,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
       askForAccount();
       return;
     }
+    if(photoFailed){setErrorMsg('Select a valid photo before publishing.');return;}
     if (!title.trim()) {
       setErrorMsg('Please enter a Vibe Flash title.');
       return;
@@ -155,6 +169,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
       return;
     }
 
+    void acknowledgeFlashPublication(user.id);
     onCreated();
   };
 
@@ -181,7 +196,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
             </div>
           </div>
           <button
-            onClick={onClose}
+            onClick={closeDraft}
             aria-label="Close"
             className="p-2 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white rounded-xl hover:bg-[#EFEFEF] dark:hover:bg-neutral-800 transition cursor-pointer"
           >
@@ -281,7 +296,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
                 <img src={photoUrl} alt="Event preview" className="w-full h-full object-cover" />
                 <button
                   type="button"
-                  onClick={() => setPhotoUrl(null)}
+                  onClick={() => {setPhotoUrl(null);setPhotoFailed(false);}}
                   className="absolute top-2 right-2 px-2.5 py-1 rounded-xl bg-black/80 text-white font-bold text-xs hover:bg-red-600 transition cursor-pointer"
                 >
                   ✕ Remove Photo

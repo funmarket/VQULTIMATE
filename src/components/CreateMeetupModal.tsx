@@ -3,10 +3,10 @@
  * Allows creating pop-up venue gatherings with live/scheduled options, description, and 1 optional photo.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Users, Calendar, MapPin, Radio, CheckCircle2, Camera } from 'lucide-react';
 import { VibePlace } from '../domains/d05_places';
-import { createPlaceMeetup } from '../domains/d10_activities';
+import { createPlaceMeetup, recoverMeetupPublication, acknowledgeMeetupPublication, cancelMeetupPublication } from '../domains/d10_activities';
 import { PlaceMeetup } from '../domains/d10_activities';
 import { askForAccount, type UserProfile } from '../domains/d01_auth';
 
@@ -76,6 +76,19 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [createdMeetup, setCreatedMeetup] = useState<PlaceMeetup | null>(null);
 
+  const [photoFailed,setPhotoFailed]=useState(false);
+  useEffect(()=>{
+    let current=true;
+    if(isOpen&&user)recoverMeetupPublication(user.id,place.id).then(saved=>{
+      if(current&&saved){setCreatedMeetup(saved);onCreated?.(saved);void acknowledgeMeetupPublication(user.id,place.id);}
+    }).catch(()=>undefined);
+    return ()=>{current=false;};
+  },[isOpen,user?.id,place.id]);
+  const closeDraft=()=>{
+    if(submitting)return;
+    if(user)void cancelMeetupPublication(user.id,place.id).catch(()=>undefined);
+    onClose();
+  };
   if (!isOpen) return null;
 
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -83,15 +96,16 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
     if (!file) return;
     try {
       const compressed = await compressImage(file);
-      setPhotoUrl(compressed);
+      setPhotoUrl(compressed);setPhotoFailed(false);
     } catch {
-      setError('Failed to process meetup photo.');
+      setPhotoFailed(true);setError('Failed to process meetup photo.');
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) { askForAccount(); return; }
+    if(photoFailed){setError('Select a valid photo before publishing.');return;}
     if (!title.trim()) {
       setError('Please provide a meetup title or topic.');
       return;
@@ -126,6 +140,7 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
 
       if (res.success && res.meetup) {
         setCreatedMeetup(res.meetup);
+        void acknowledgeMeetupPublication(user.id,place.id);
         if (onCreated) {
           onCreated(res.meetup);
         }
@@ -166,7 +181,7 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
             </div>
           </div>
           <button
-            onClick={onClose}
+            onClick={closeDraft}
             aria-label="Close create meetup modal"
             className="p-1.5 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white rounded-lg hover:bg-[#EFEFEF] dark:hover:bg-neutral-800 transition"
           >
@@ -262,7 +277,7 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
                   <img src={photoUrl} alt="Meetup preview" className="w-full h-full object-cover" />
                   <button
                     type="button"
-                    onClick={() => setPhotoUrl(null)}
+                    onClick={() => {setPhotoUrl(null);setPhotoFailed(false);}}
                     className="absolute top-2 right-2 px-2.5 py-1 rounded-xl bg-black/80 text-white font-bold text-xs hover:bg-red-600 transition cursor-pointer"
                   >
                     ✕ Remove Photo
@@ -301,7 +316,7 @@ export const CreateMeetupModal: React.FC<CreateMeetupModalProps> = ({
             <div className="flex gap-2.5 pt-1">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={closeDraft}
                 className="flex-1 py-3 px-4 rounded-xl text-sm font-semibold bg-[#EFEFEF] dark:bg-neutral-800 text-[#050505] dark:text-neutral-300 hover:bg-[#E4E6EB] dark:hover:bg-neutral-700 transition"
               >
                 Cancel

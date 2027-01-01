@@ -5,6 +5,7 @@ import { columnsFor, getAppIdMapper, toAuthId } from '../d01_auth';
 import { fetchAllMeetups, setMeetupRsvp, subscribeToMeetupUpdates } from '../d10_activities';
 
 import { fetchGatheringVenues, type GatheringVenue } from '../d05_places';
+import { publishMediaIntent, selectedImage, acknowledgeMediaIntent, recoverMediaIntent, cancelMediaIntent } from '../d13_media';
 import { projectMeetupToFlash } from './meetupProjection';
 
 const pointIsValid = (lat: unknown, lng: unknown): boolean =>
@@ -125,34 +126,9 @@ export async function createVibeFlash(
     const venue = input.placeId ? (await fetchGatheringVenues([input.placeId])).get(input.placeId) : undefined;
     if (input.placeId && !venue) return { success: false, error: 'Venue unavailable.' };
     if (!venue && !pointIsValid(input.lat, input.lng)) return { success: false, error: 'Confirm a real public venue point.' };
-    let resolvedPhotoUrl = input.photoUrl || input.photo_url || input.photos?.[0];
+    const resolvedPhotoUrl = input.photoUrl || input.photo_url || input.photos?.[0];
 
-    if (input.photoFile) {
-      const ext = (input.photoFile.name.split('.').pop() || 'jpg').replace(/[^a-zA-Z0-9]/g, '');
-      const path = `vibe_flashes/${input.creatorId}_${Date.now()}.${ext}`;
-      const { error: uploadErr } = await supabase.storage
-        .from('vibe-media')
-        .upload(path, input.photoFile, { cacheControl: '3600', upsert: false });
-      if (!uploadErr) {
-        const { data: pub } = supabase.storage.from('vibe-media').getPublicUrl(path);
-        resolvedPhotoUrl = pub?.publicUrl;
-      }
-    } else if (resolvedPhotoUrl && resolvedPhotoUrl.startsWith('data:image/')) {
-      try {
-        const res = await fetch(resolvedPhotoUrl);
-        const blob = await res.blob();
-        const path = `vibe_flashes/${input.creatorId}_${Date.now()}.jpg`;
-        const { error: uploadErr } = await supabase.storage
-          .from('vibe-media')
-          .upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false });
-        if (!uploadErr) {
-          const { data: pub } = supabase.storage.from('vibe-media').getPublicUrl(path);
-          if (pub?.publicUrl) resolvedPhotoUrl = pub.publicUrl;
-        }
-      } catch {
-        // Keep data URL if storage upload fails
-      }
-    }
+    const photo = await selectedImage(input.photoFile, resolvedPhotoUrl);
 
     const creatorName = (input.creatorHandle || input.creatorName || 'Explorer').replace(/^@/, '');
     const placeName = (venue?.name || input.placeName || input.venueName || '').trim();
@@ -187,18 +163,18 @@ export async function createVibeFlash(
       vq_hunt_pool: 0,
       vq_reward_per_hunter: 0,
       going_ids: [creatorId],
-      photo_url: resolvedPhotoUrl || null,
+      photo_url: photo ? null : resolvedPhotoUrl || null,
     };
 
-    const { data, error } = await supabase
-      .from('vibe_flash_events')
-      .insert(payload)
-      .select(await columnsFor(VISITOR_COLUMNS))
-      .single();
-
-    if (error || !data) {
-      return { success: false, error: error?.message || 'Failed to publish Vibe Flash' };
+    let data: any;
+    if (photo) {
+      data = await publishMediaIntent(creatorId,'flash','compose',payload,photo,true);
+    } else {
+      const result=await supabase.from('vibe_flash_events').insert(payload).select(await columnsFor(VISITOR_COLUMNS)).single();
+      if(result.error||!result.data)return {success:false,error:result.error?.message||'Failed to publish Vibe Flash'};
+      data=result.data;
     }
+    if ((await supabase.auth.getSession()).data.session?.user.id !== creatorId) return {success:false,error:'Account changed.'};
 
     const [created] = await projectFlashes([data]);
     emitFlashesUpdated();
@@ -269,4 +245,17 @@ export function subscribeToVibeFlashes(callback: () => void): () => void {
     live.cancel();
     supabase.removeChannel(channel);
   };
+}
+
+export async function recoverFlashPublication(profileId:string){
+ const actor=await toAuthId(profileId);if(!actor)return null;
+ const data=await recoverMediaIntent(actor,'flash','compose');
+ if(!data)return null;
+ const [created]=await projectFlashes([data]);emitFlashesUpdated();return created;
+}
+export async function acknowledgeFlashPublication(profileId:string){
+ const actor=await toAuthId(profileId);if(actor&&(await supabase.auth.getSession()).data.session?.user.id===actor)acknowledgeMediaIntent(actor,'flash','compose');
+}
+export async function cancelFlashPublication(profileId:string){
+ const actor=await toAuthId(profileId);if(actor)await cancelMediaIntent(actor,'flash','compose');
 }

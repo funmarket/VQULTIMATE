@@ -17,12 +17,13 @@ test('stop name and address are independent editable fields and required', () =>
   assert.match(studio, /stops\.some\(\(s\) => !s\.address\.trim\(\)\)/);
 });
 
-test('creator selects validated photos and saves them through the D07 owner', () => {
+test('creator selects validated photos and saves them through the D06 and D13 owners', () => {
   assert.match(studio, /validateTrailPhotos\(photoFiles, freePhotoSlots\)/);
   assert.match(studio, /await requireTrailGallery\(\)/);
   assert.match(studio, /await uploadTrailPhotos\(published\.id, photoFiles, coverPhotoIndex\)/);
-  assert.match(gallery, /supabase\.storage\.from\('media'\)\.upload/);
-  assert.match(gallery, /\.from\('trail_media'\)\.insert/);
+  assert.match(gallery, /publishMediaIntent\(auth\.user\.id,'trail'/);
+  assert.match(read('src/domains/d13_media/index.ts'), /bucket\.upload\(intent\.path,blob/);
+  assert.match(read('supabase/migrations/20270101003000_media_intents.sql'), /insert into public\.trail_media\(trail_id,object_path,sort_order,is_cover\)/);
   assert.match(gallery, /'image\/jpeg': 'jpg'/);
   assert.match(gallery, /'image\/webp': 'webp'/);
 });

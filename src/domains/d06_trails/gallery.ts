@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { CommunityTrail } from './types';
+import { publishMediaIntent, acknowledgeMediaIntent, recoverMediaIntent } from '../d13_media';
 import { getCurrentUserProfile } from '../d01_auth';
 
 export type TrailGalleryPhoto = {
@@ -72,30 +73,23 @@ export async function uploadTrailPhotos(
     .eq('auth_user_id', auth.user.id).eq('active', true).maybeSingle();
   if (adminError) throw new Error(adminError.message);
   const limit = photoLimit(profile.accountType, admin?.role === 'platform_admin');
-  validateTrailPhotos(files, limit - (existing?.length || 0) - (trail.image_url ? 1 : 0));
+  const recovered=await Promise.all(files.map((file,i)=>recoverMediaIntent(auth.user!.id,'trail',trailId+':'+i,file)));
+  const alreadySaved=recovered.filter(Boolean).length;
+  validateTrailPhotos(files, limit - (existing?.length || 0) - (trail.image_url ? 1 : 0) + alreadySaved);
 
   let completed = 0;
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
-    const path = `${auth.user.id}/trails/${trailId}/${crypto.randomUUID()}.${PHOTO_TYPES[file.type]}`;
-    const { error: uploadError } = await supabase.storage.from('media').upload(path, file, {
-      contentType: file.type,
-      upsert: false,
-    });
-    if (uploadError) throw new Error(`${completed} photos saved. Upload failed: ${uploadError.message}`);
-    const { error: linkError } = await supabase.from('trail_media').insert({
-      trail_id: trailId,
-      object_path: path,
-      sort_order: (existing?.length || 0) + i,
-      is_cover: i === coverIndex,
-    });
-    if (linkError) {
-      // Only the newly uploaded, unattached file can be cleaned up.
-      await supabase.storage.from('media').remove([path]);
-      throw new Error(`${completed} photos saved. Gallery registration failed: ${linkError.message}`);
+    // Each selected file has its own intent; retries never delete a registered gallery row.
+    const scope=trailId+':'+i;
+    try {
+      await publishMediaIntent(auth.user.id,'trail',scope,{trail_id:trailId,sort_order:(existing?.length||0)-alreadySaved+i,is_cover:i===coverIndex},file);
+    } catch(error:any) {
+      throw new Error(`${completed} photos saved. Gallery registration failed: ${error?.message||'Not confirmed'}`);
     }
     completed++;
   }
+  for(let i=0;i<files.length;i++)acknowledgeMediaIntent(auth.user.id,'trail',trailId+':'+i);
 }
 
 /** Signed URLs are temporary display URLs, never persisted as a Trail's cover. */

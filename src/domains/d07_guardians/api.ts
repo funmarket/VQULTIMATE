@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
-import { getCurrentUserProfile } from '../d01_auth';
+import { getCurrentUserProfile, toAuthId } from '../d01_auth';
+import { publishMediaIntent, acknowledgeMediaIntent, recoverMediaIntent, cancelMediaIntent } from '../d13_media';
 import type { VibeGuardian } from '../d06_trails';
 
 export interface GuardianRegistration {
@@ -50,16 +51,30 @@ export async function registerGuardian(input:GuardianRegistration):Promise<VibeG
   if(input.selfie.type!=='image/jpeg'||!input.selfie.size) throw new Error('A fresh front-camera selfie is required.');
   const {data:auth,error:authError}=await supabase.auth.getUser();
   if(authError||!auth.user) throw new Error('Your authenticated session is unavailable.');
-  const path=auth.user.id+'/guardians/'+crypto.randomUUID()+'.jpg';
-  const {error:uploadError}=await supabase.storage.from('media').upload(path,input.selfie,{contentType:'image/jpeg',upsert:false});
-  if(uploadError) throw new Error('Selfie upload failed: '+uploadError.message);
-  const {data,error}=await supabase.rpc('vq_register_guardian',{
-    p_profile_id:profile.id,p_guardian_type:input.guardianType,
-    p_city:input.city,p_bio:input.bio,
-    p_pricing_mode:input.guardianType==='pro'?input.pricingType:null,
-    p_rate:input.guardianType==='pro'?input.rate:null,
-    p_linked_trail_ids:input.linkedTrailIds,p_selfie_path:path
-  });
-  if(error||!data) throw new Error('Guardian registration was not saved: '+(error?.message||'No result'));
-  return toGuardian(data as GuardianRow,await profileMap([profile.id]));
+  const actor=auth.user.id;
+  if(await toAuthId(profile.id)!==actor)throw new Error('Account changed.');
+  const data=await publishMediaIntent(actor,'guardian',profile.id,{
+    profile_id:profile.id,guardian_type:input.guardianType,city:input.city,bio:input.bio,
+    pricing_mode:input.guardianType==='pro'?input.pricingType:null,
+    rate:input.guardianType==='pro'?input.rate:null,linked_trail_ids:input.linkedTrailIds
+  },input.selfie);
+  if ((await supabase.auth.getSession()).data.session?.user.id !== actor) throw new Error('Account changed.');
+  const guardian=toGuardian(data as GuardianRow,await profileMap([profile.id]));
+  if ((await supabase.auth.getSession()).data.session?.user.id !== actor) throw new Error('Account changed.');
+  return guardian;
+}
+
+export async function recoverGuardianPublication(profileId:string){
+ const actor=await toAuthId(profileId);if(!actor)return null;
+ const data=await recoverMediaIntent(actor,'guardian',profileId);
+ if(!data)return null;
+ const result=toGuardian(data as GuardianRow,await profileMap([profileId]));
+ if((await supabase.auth.getSession()).data.session?.user.id!==actor)return null;
+ return result;
+}
+export async function acknowledgeGuardianPublication(profileId:string){
+ const actor=await toAuthId(profileId);if(actor&&(await supabase.auth.getSession()).data.session?.user.id===actor)acknowledgeMediaIntent(actor,'guardian',profileId);
+}
+export async function cancelGuardianPublication(profileId:string){
+ const actor=await toAuthId(profileId);if(actor)await cancelMediaIntent(actor,'guardian',profileId);
 }
