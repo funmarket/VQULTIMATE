@@ -200,27 +200,24 @@ export async function setMeetupRsvp(meetupId: string, userId: string, attending:
   }
 }
 
-let listeners = 0;
-
-export function subscribeToMeetupUpdates(callback: () => void): () => void {
-  const handler = () => callback();
-  if (typeof window !== 'undefined') {
-    window.addEventListener('vibequest:meetups-updated', handler);
-  }
-  const live = spreadOut(()=>{forgetRequests('activity-feed:');callback();});
-  // One name per listener: realtime reuses a channel by name, and adding to a subscribed one throws.
-  const channel = supabase
-    .channel(`public:place_meetups_realtime:${++listeners}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'place_meetups' }, live.trigger)
-    .subscribe();
-
-  return () => {
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('vibequest:meetups-updated', handler);
-    }
-    live.cancel();
-    supabase.removeChannel(channel);
+// The Home rail, social feed and Explore views share one D10 invalidation channel.
+let channelSequence=0;
+const meetupListeners=new Set<()=>void>();
+let stopSharedMeetups:(()=>void)|null=null;
+export function subscribeToMeetupUpdates(callback:()=>void):()=>void{
+ meetupListeners.add(callback);
+ if(!stopSharedMeetups){
+  const refresh=()=>{forgetRequests('activity-feed:');for(const listener of meetupListeners)listener();};
+  if(typeof window!=='undefined')window.addEventListener('vibequest:meetups-updated',refresh);
+  const live=spreadOut(refresh);
+  const channel=supabase.channel('public:place_meetups_realtime:'+ ++channelSequence)
+   .on('postgres_changes',{event:'*',schema:'public',table:'place_meetups'},live.trigger).subscribe();
+  stopSharedMeetups=()=>{
+   if(typeof window!=='undefined')window.removeEventListener('vibequest:meetups-updated',refresh);
+   live.cancel();void supabase.removeChannel(channel);
   };
+ }
+ return()=>{meetupListeners.delete(callback);if(!meetupListeners.size&&stopSharedMeetups){stopSharedMeetups();stopSharedMeetups=null;}};
 }
 
 export async function recoverMeetupPublication(profileId:string,placeId:string){

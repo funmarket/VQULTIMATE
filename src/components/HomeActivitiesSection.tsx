@@ -42,7 +42,7 @@ export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,f
  const filtered=feed.data.filter(row=>activityPhase(row,now)===filter);
  const visible=showAll?filtered:filtered.slice(0,3);
   return (
-    <div className="space-y-4 pt-2">
+    <section aria-label="Activities" className="space-y-4 pt-2">
       {/* Header */}
       <div className="flex items-center space-x-2.5">
         <div className="p-2 rounded-2xl bg-[#E7F3FF] text-[#075CE5] border border-[#0866FF]/20 dark:bg-teal-500/20 dark:text-teal-400 dark:border-teal-500/40 shadow-sm dark:shadow">
@@ -188,6 +188,6 @@ export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,f
         )}
       </div>
 
-    </div>
+    </section>
   );
 };

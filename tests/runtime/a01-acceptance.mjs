@@ -31,7 +31,7 @@ try{
  const signOut=async()=>{await page.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.ts');await supabase.auth.signOut({scope:'local'});});};
  const home=async()=>{await page.getByRole('button',{name:'Home',exact:true}).waitFor();await page.getByRole('button',{name:'Home',exact:true}).click();};
  const name='A01 city photography walk';
- const card=()=>page.getByRole('heading',{name,exact:true}).locator('xpath=../..');
+ const card=()=>page.getByRole('region',{name:'Activities',exact:true}).getByRole('heading',{name,exact:true}).locator('xpath=../..');
  await signIn(A);await home();
  await page.getByRole('button',{name:'+ Create Activity',exact:true}).click();
  let dialog=page.getByRole('dialog',{name:'Create activity'});
@@ -91,7 +91,7 @@ try{
  await context.route('**/rest/v1/rpc/a01_publish_activity',async route=>{const response=await route.fetch();assert.ok(response.ok());await route.abort('failed');},{times:1});
  await dialog.getByRole('button',{name:'Post Activity'}).click();
  await page.getByRole('button',{name:'Upcoming Activities',exact:true}).click();
- await page.getByRole('heading',{name:future,exact:true}).waitFor();
+ await page.getByRole('region',{name:'Activities',exact:true}).getByRole('heading',{name:future,exact:true}).waitFor();
  assert.equal(sql("select count(*) from public.place_meetups where title='"+future+"' and photo_url is null and starts_at>clock_timestamp()"),'1');
  console.log('A01 REAL BROWSER PASSED: Home publication and two-photo Storage, lost acknowledgement, reload, guest/member isolation, RSVP and Save, same Place leave, edit, cancellation.');
 }finally{await browser?.close();}
