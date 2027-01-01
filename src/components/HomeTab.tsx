@@ -175,7 +175,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
         onToast={showToast}
         onRefresh={() => reloadPulse.current?.()}
       />
-      <PulseParticipationControl key={user?.id || 'guest'} participation={pulseParticipation} cities={pulsesSummary.cities}
+      <PulseParticipationControl key={'pulse-participation-'+(user?.id || 'guest')} participation={pulseParticipation} cities={pulsesSummary.cities}
         onChange={async cityId => { if (await pulseParticipation.changeCity(cityId)) reloadPulse.current?.(); }} />
 
       <HomeTrailsRail trails={trails} onSelect={setSelectedTrail} />
@@ -186,7 +186,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
       <OfficialEventsPanel controller={events} anchorId="home-official-events"/>
 
       {/* Home Activities Section */}
-      <HomeActivitiesPanel key={user?.id||'guest'} user={user} onToast={showToast} onSelectPlace={onSelectPlace}/>
+      <HomeActivitiesPanel key={'home-activities-'+(user?.id||'guest')} user={user} onToast={showToast} onSelectPlace={onSelectPlace}/>
 
       {/* ========================================================
           SOCIAL FEED: MY NETWORK | LOCAL VIBES | FOR YOU

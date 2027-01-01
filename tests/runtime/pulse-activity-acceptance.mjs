@@ -49,6 +49,7 @@ try {
   }
   assert.equal(await region.count(),1,'exactly one consent region after auth transition');
   assert.equal(await state.count(),1,'exactly one consent status after auth transition');
+  assert.equal(await p.getByRole('region',{name:'Activities',exact:true}).count(),1,'exactly one Home Activities region after account transition');
  }
  const pulse=p=>p.getByRole('region',{name:'Vibe Pulses',exact:true});
  const signIn=async(page,who)=>{

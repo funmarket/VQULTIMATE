@@ -31,3 +31,9 @@ test('Pulse only renews explicit consent from authenticated real foreground inte
   assert.match(api,/rpc\('d04_pulse_summary'/);
   assert.doesNotMatch(api,/active_pulses|checkins_count|CANONICAL_CITY_BASELINES/);
 });
+
+test('account-scoped Home siblings have distinct keys across login, update and logout',()=>{
+ const home=read('src/components/HomeTab.tsx');
+ assert.match(home,/<PulseParticipationControl key=\{'pulse-participation-'\+\(user\?\.id\s*\|\|\s*'guest'\)\}/);
+ assert.match(home,/<HomeActivitiesPanel key=\{'home-activities-'\+\(user\?\.id\s*\|\|\s*'guest'\)\}/);
+});
