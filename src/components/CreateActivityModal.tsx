@@ -86,11 +86,11 @@ export const CreateActivityModal:React.FC<CreateActivityModalProps>=({user,exist
     <button aria-label="Close" type="button" disabled={busy} onClick={()=>void close()} className="p-2 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800"><X size={18}/></button>
    </header>
    <form onSubmit={submit} className="space-y-4">
-    <label className="block text-xs font-bold">Activity Title<input required maxLength={120} className={field} value={title} onChange={e=>setTitle(e.target.value)}/></label>
-    <label className="block text-xs font-bold">Description<textarea className={field} maxLength={2000} rows={3} value={description} onChange={e=>setDescription(e.target.value)}/></label>
+    <label className="block text-xs font-bold">Activity Title<input aria-label="Activity Title" required maxLength={120} className={field} value={title} onChange={e=>setTitle(e.target.value)}/></label>
+    <label className="block text-xs font-bold">Description<textarea aria-label="Description" className={field} maxLength={2000} rows={3} value={description} onChange={e=>setDescription(e.target.value)}/></label>
     <div className="grid grid-cols-2 gap-3">
-     <label className="block text-xs font-bold">Category<select required className={field} value={category} onChange={e=>setCategory(e.target.value)}><option value="">Select category</option>{categories.map(value=><option key={value} value={value}>{value}</option>)}</select></label>
-     <label className="block text-xs font-bold">Capacity<input type="number" required min={1} max={500} className={field} value={capacity} onChange={e=>setCapacity(Number(e.target.value))}/></label>
+     <label className="block text-xs font-bold">Category<select aria-label="Category" required className={field} value={category} onChange={e=>setCategory(e.target.value)}><option value="">Select category</option>{categories.map(value=><option key={value} value={value}>{value}</option>)}</select></label>
+     <label className="block text-xs font-bold">Capacity<input aria-label="Capacity" type="number" required min={1} max={500} className={field} value={capacity} onChange={e=>setCapacity(Number(e.target.value))}/></label>
     </div>
     <div className="space-y-2">
      <div className="flex items-center gap-1 text-xs font-bold"><MapPin size={14}/>Meeting point</div>
@@ -102,7 +102,7 @@ export const CreateActivityModal:React.FC<CreateActivityModalProps>=({user,exist
        {venueStatus==='ready'&&!venues.length&&<p className="text-xs">No matching places.</p>}
      </>}
     </div>
-    {!existing&&<label className="block text-xs font-bold">Status<select className={field} value={when} onChange={e=>setWhen(e.target.value as 'now'|'scheduled')}><option value="now">Live Now</option><option value="scheduled">Upcoming</option></select></label>}
+    {!existing&&<label className="block text-xs font-bold">Status<select aria-label="Activity status" className={field} value={when} onChange={e=>setWhen(e.target.value as 'now'|'scheduled')}><option value="now">Live Now</option><option value="scheduled">Upcoming</option></select></label>}
     <div className="grid grid-cols-2 gap-3">
      {when==='scheduled'&&<label className="block min-w-0 text-xs font-bold">Start date and time<input required type="datetime-local" className={field} value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></label>}
      <label className="block min-w-0 text-xs font-bold">End date and time<input required type="datetime-local" className={field} value={endsAt} onChange={e=>setEndsAt(e.target.value)}/></label>
