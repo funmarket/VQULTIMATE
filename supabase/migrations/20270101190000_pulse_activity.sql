@@ -80,7 +80,7 @@ $$;
 revoke all on function private.d04_pulse_bucket(bigint) from public,anon,authenticated;
 
 create function public.d04_pulse_summary()
-returns jsonb language plpgsql volatile security definer set search_path='' as $
+returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare v_now timestamptz:=clock_timestamp();v_result jsonb;
 begin
   with catalog as materialized (

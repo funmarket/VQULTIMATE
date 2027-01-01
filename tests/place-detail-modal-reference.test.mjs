@@ -103,7 +103,7 @@ test('retiring paid venue API preserves leisure-classification and D03 contracts
   assert.ok(d03IndexContent.includes("export * from './api'"), 'Preserve public domain export');
 });
 
-test('D04 fetchCityPulses uses a city catalog or authorized place recommendations, not activity counters', () => {
+test('D04 fetchCityPulses uses real authorized activity measurements with honest catalog fallback', () => {
   const d04Content = readFileSync(resolve('src/domains/d04_geo_presence/api.ts'), 'utf8');
   assert.match(d04Content, /from\('city_pulses'\)/);
   assert.match(d04Content, /source = 'city_catalog'/);
@@ -111,7 +111,9 @@ test('D04 fetchCityPulses uses a city catalog or authorized place recommendation
   assert.match(d04Content, /nearbyPlaces \?\? fetchNearbyPlaces\(coords\)/);
   assert.match(d04Content, /distDiff\)\s*>\s*200/);
   assert.doesNotMatch(d04Content, /CANONICAL_CITY_BASELINES|row\.active_pulses|place\.checkins_count/);
-  assert.match(d04Content, /totalLiveVibes: null/);
+  assert.match(d04Content, /rpc\('d04_pulse_summary'\)/);
+  assert.match(d04Content, /totalLiveVibes = data.total_count/);
+  assert.match(d04Content, /totalLiveVibes: source === 'city_catalog' \? totalLiveVibes : null/);
 });
 
 test('MapLibre in ExploreTab centers once and prevents unwanted recentering during user browsing', () => {
