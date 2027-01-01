@@ -67,7 +67,9 @@ try{
  let commitSeen,releasePost;const committed=new Promise(r=>commitSeen=r),postGate=new Promise(r=>releasePost=r);
  await ctx.route('**/rest/v1/rpc/sv01_submit',async r=>{const res=await r.fetch();assert.ok(res.ok(),await res.text());commitSeen();await postGate;try{await r.abort('failed');}catch{}},{times:1});
  await submit().click();await Promise.race([committed,delay(15000).then(()=>{throw Error('reload commitment not observed');})]);
- await page.reload();releasePost();await page.getByText(A.handle,{exact:true}).first().waitFor();await entry().click();
+ await page.reload();releasePost();await page.getByText(A.handle,{exact:true}).first().waitFor();
+ // Wait for the same real featured presentation to finish loading; don't act in a transient guest shell.
+ await alert.waitFor();await alert.getByRole('button',{name:'Suggest a Vibe',exact:true}).click();
  try{await dialog().getByRole('heading',{name:'Suggestion submitted',exact:true}).waitFor();}catch(e){
  console.error('SV01 reload diagnostics',JSON.stringify({dialogs:await page.getByRole('dialog').allTextContents(),draftPresent:await page.evaluate(actor=>!!localStorage.getItem('vq:sv01:'+actor),A.id),saved:(await own(A)).map(x=>({category:x.category,status:x.status}))}));throw e;
  }await close();

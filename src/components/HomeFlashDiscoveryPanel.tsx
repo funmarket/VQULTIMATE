@@ -34,7 +34,6 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
   profileId,feed, places, pulsesSummary, onNavigateTab, onSelectPlace,onBrowseEvents,onOpenEvent,onCreateEvent,canCreateEvent
 }) => {
   const [suggestion,setSuggestion]=useState<{profileId:string;mode:SuggestionMode}|null>(null);
-  useEffect(()=>{setSuggestion(null);},[profileId]);
   const openSuggestionForm=(mode:SuggestionMode)=>{if(!profileId){askForAccount();return;}setSuggestion({profileId,mode});};
   const suggestionModal=suggestion&&suggestion.profileId===profileId?<SuggestVibeModal profileId={suggestion.profileId} initialMode={suggestion.mode} onClose={()=>setSuggestion(null)}/>:null;
   const suggestionAction=<button type="button" aria-label="Suggest a Vibe" onClick={()=>openSuggestionForm('submit')} className={outlinedAction}>+ SUGGEST VIBE</button>;
