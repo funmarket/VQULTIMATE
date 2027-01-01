@@ -86,4 +86,7 @@ run -At -f tests/db/r10_media_intents.sql
 bash tests/db/r10_concurrency.sh
 run -f supabase/migrations/20270101022000_activities_lifecycle.sql
 run -At -f tests/db/a01_activities.sql
+run -f supabase/migrations/20270101030000_official_events.sql
+run -At -f tests/db/e01_official_events.sql
+bash tests/db/e01_concurrency.sh
 bash tests/db/release_gate.sh

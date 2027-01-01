@@ -7,6 +7,7 @@ import { VibeValidateModal } from './VibeValidateModal';
 import { CreateMeetupModal } from './CreateMeetupModal';
 import { InfoTab } from './placeDetail/InfoTab';
 import { MayorTab } from './placeDetail/MayorTab';
+import {EventDirectory} from './events/OfficialEventsPanel';
 import { MeetupsTab } from './placeDetail/MeetupsTab';
 import { PlaceHero, PlaceTitle } from './placeDetail/PlaceHero';
 import { PlaceTabs, type PlaceTab } from './placeDetail/PlaceTabs';
@@ -98,6 +99,7 @@ export const PlaceDetailModal: React.FC<PlaceDetailModalProps> = ({
                 />
               )}
               {activeTab === 'mayor' && <MayorTab key={place.id} place={place} user={user} checkins={detail.checkins} onClose={onClose} />}
+              {activeTab === 'events' && <EventDirectory key={place.id+'-'+(user?.id||'guest')} user={user} placeId={place.id}/>}
               {activeTab === 'meetups' && (
                 <MeetupsTab
                   place={place}

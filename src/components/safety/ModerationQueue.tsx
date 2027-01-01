@@ -10,6 +10,7 @@ const DECISIONS = [
   { label: 'Keep it and suspend for 7 days', remove: false, suspendDays: 7 },
 ] as const;
 const SUBJECTS: Record<string, string> = {
+  event:'Official Event',
   profile: 'Profile', post: 'Post', comment: 'Comment', direct_message: 'Private message', drift_message: 'Drift room message',
   drift_private_message: 'Private Drift message', drift_person: 'Person in Drift', meetup: 'Meetup', flash: 'Vibe Flash', trail: 'Trail', place: 'Place',
 };

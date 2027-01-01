@@ -3,7 +3,8 @@ import { MapPin, CheckCircle2 } from 'lucide-react';
 import { fetchNearbyPlaces, VibePlace } from '../domains/d05_places';
 import { getDeviceLocation } from '../domains/d04_geo_presence';
 import { fetchCulturalTrails, fetchVibeGuardians, CulturalTrail, VibeGuardian, TrailWaypoint } from '../domains/d06_trails';
-import { D11_UNAVAILABLE } from '../domains/d11_events';
+import {useOfficialEvents} from './events/useOfficialEvents';
+import {OfficialEventsPanel} from './events/OfficialEventsPanel';
 import { fetchCommentsForPost, addCommentToPost, VibeComment } from '../domains/d12_social';
 import { fetchCityPulses, VibePulsesSummary, CityPulse } from '../domains/d04_geo_presence';
 import { UserProfile } from '../domains/d01_auth';
@@ -12,7 +13,6 @@ import { GuardianDetailModal } from './GuardianDetailModal';
 import { HomeFlashDiscoveryPanel } from './HomeFlashDiscoveryPanel';
 import { HomeSocialFeed } from './HomeSocialFeed';
 import { VibePulsesCarousel } from './VibePulsesCarousel';
-import { HomeEventsSection } from './HomeEventsSection';
 import { HomeActivitiesPanel } from './home/HomeActivitiesPanel';
 import { askForAccount } from '../domains/d01_auth';
 import { HomeCheckIns } from './home/HomeCheckIns';
@@ -74,6 +74,9 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
     setTimeout(() => setHomeToast(null), 3000);
   };
 
+  const events=useOfficialEvents(user,null,onSelectPlace,showToast);
+  const browseEvents=()=>document.getElementById('home-official-events')?.scrollIntoView({behavior:'smooth',block:'start'});
+
   const handleViewCityMap = (city?: CityPulse) => {
     if (city) {
       showToast('Opening Explore map...');
@@ -130,7 +133,11 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
 
             {/* Canonical Home Flash & Suggestions Discovery Panel */}
       <HomeFlashDiscoveryPanel
-        feed={D11_UNAVAILABLE}
+        feed={events.feed}
+        onBrowseEvents={browseEvents}
+        onOpenEvent={events.openDetails}
+        onCreateEvent={events.openCreate}
+        canCreateEvent={events.available}
         places={places}
         pulsesSummary={pulsesSummary}
         onNavigateTab={onNavigateTab}
@@ -150,11 +157,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
       <HomeGuardiansRail guardians={guardians} onSelect={setSelectedGuardian} />
 
             {/* Home Events Section */}
-      <HomeEventsSection
-        feed={D11_UNAVAILABLE}
-        onNavigateTab={onNavigateTab}
-        onToast={showToast}
-      />
+      <OfficialEventsPanel controller={events} anchorId="home-official-events"/>
 
       {/* Home Activities Section */}
       <HomeActivitiesPanel key={user?.id||'guest'} user={user} onToast={showToast} onSelectPlace={onSelectPlace}/>

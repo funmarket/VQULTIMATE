@@ -19,12 +19,13 @@ try {
   const page=await ctx.newPage();await page.goto('http://127.0.0.1:3000');
   const suggest=page.getByRole('button',{name:'Suggest Vibe unavailable'});
   await suggest.waitFor();assert.ok(await suggest.isDisabled());
-  const create=page.getByRole('button',{name:'Create Event unavailable'});
-  assert.ok(await create.isDisabled());
-  await page.getByText('Events unavailable',{exact:true}).waitFor();
-  await page.getByRole('button',{name:'Upcoming Events',exact:true}).click();
-  await page.getByText('Events unavailable',{exact:true}).waitFor();
-  assert.equal(await page.getByText('Nothing is planned yet.',{exact:true}).count(),0);
+  // E01 now supplies a genuine projection: verify unavailable remains different from empty on an actual network failure.
+  const events=page.getByRole('region',{name:'Official Events'});
+  await ctx.route('**/rest/v1/rpc/e01_list_events',route=>route.abort('failed'));
+  await page.reload();await events.getByRole('alert').filter({hasText:'Events unavailable'}).waitFor();
+  assert.equal(await events.getByText('Nothing is planned yet.',{exact:true}).count(),0);
+  await ctx.unroute('**/rest/v1/rpc/e01_list_events');await events.getByRole('button',{name:'Retry',exact:true}).click();
+  await events.getByRole('alert').filter({hasText:'Events unavailable'}).waitFor({state:'hidden'});
   await page.getByRole('heading',{name:'ACTIVITIES',exact:true}).waitFor();
   const pulse=page.locator('section[aria-label="Vibe Pulses"]');
   await pulse.getByText('R09 Fixture City',{exact:true}).waitFor();
@@ -54,12 +55,8 @@ try {
   assert.equal(fallback.cities[0].activePulses,null);
   assert.equal(fallback.totalLiveVibes,null);
   assert.equal(fallback.cities[0].placeData.id,'fixture-place');
-  const refused=await page.evaluate(async()=>{
-    const {createFlashEvent,submitVibeSuggestion,fetchFlashEvents}=await import('/src/domains/d11_events/index.ts');
-    return [await createFlashEvent({title:'Test',description:'Test',starts_at:'',ends_at:''}),await submitVibeSuggestion({title:'Test',description:'Test',category:'event'}),await fetchFlashEvents()];
-  });
-  assert.equal(refused[0].success,false);assert.equal(refused[1].success,false);assert.equal(refused[2].status,'unavailable');
-  assert.equal(sql('select count(*) from public.flash_events'),'0');
+  const real=await page.evaluate(async()=>{const {fetchOfficialEvents}=await import('/src/domains/d11_events/index.ts');return fetchOfficialEvents(null,null);});
+  assert.equal(real.status,'ready');assert.ok(Array.isArray(real.data));
   assert.equal(legacyReads,0);
-  console.log('R09 REAL BROWSER PASSED: historical city count suppressed; unavailable D11 actions; canonical Pulse fallback, Activities and map navigation preserved.');
+  console.log('R09 REAL BROWSER PASSED: historical city count suppressed; honest D11 outage and recovery; canonical Pulse fallback, Activities and map navigation preserved.');
 } finally {await browser?.close()}

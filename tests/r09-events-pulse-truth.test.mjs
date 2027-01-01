@@ -3,18 +3,17 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
-import { fetchActiveFlashEvent, fetchFlashEvents, createFlashEvent, submitVibeSuggestion } from '../src/domains/d11_events/api.ts';
 import { HomeEventsSection } from '../src/components/HomeEventsSection.tsx';
 import { VibePulsesCarousel } from '../src/components/VibePulsesCarousel.tsx';
 
-test('D11 unprovisioned reads report unavailable, not empty or no active event', async () => {
-  assert.equal((await fetchFlashEvents()).status, 'unavailable');
-  assert.equal((await fetchActiveFlashEvent()).status, 'unavailable');
-  assert.equal((await createFlashEvent({ title:'Test',description:'Test',starts_at:'',ends_at:'' })).success,false);
-  assert.equal((await submitVibeSuggestion({title:'Test',description:'Test',category:'event'})).success,false);
+test('D11 reads call the real authorized projection and report failure as unavailable',()=>{
+ const source=readFileSync(new URL('../src/domains/d11_events/api.ts',import.meta.url),'utf8');
+ assert.match(source,/rpc\('e01_list_events'/);
+ assert.match(source,/status:'unavailable'/);
+ assert.match(source,/e01_publish_event/);
 });
 test('Home Events distinguishes unavailable, loading and genuinely empty results', () => {
-  const render = feed => renderToStaticMarkup(React.createElement(HomeEventsSection,{feed,onNavigateTab:()=>{},onToast:()=>{}}));
+  const render = feed => renderToStaticMarkup(React.createElement(HomeEventsSection,{feed,user:{id:'fixture'},authority:{status:'unavailable',data:null},onCreate:()=>{},onRsvp:()=>{},onSave:()=>{}}));
   const unavailable=render({status:'unavailable',reason:'Events unavailable'});
   assert.match(unavailable,/Events unavailable/);
   assert.match(unavailable,/<button[^>]*disabled=""[^>]*>\s*\+ Create Event/);
