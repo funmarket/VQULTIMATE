@@ -27,7 +27,7 @@
 - [x] HomeEventsSection/CreateEventModal and details use D11 persisted state, Live/Upcoming, official event save, RSVP/cancel, real directions. Guest public summaries only. Event discovery entry in HomeFlashDiscoveryPanel goes to D11; D18 remains separate, no fake flash/reward or forced suggestion.
 - [x] One actor-bound idempotent RSVP writer with lock/time/capacity and block/moderated/cancel checks; own state/count readback; real organizer edit/cancel and authorization. Event without ticket valid.
 - [x] Explore/Share/Place integrations use same source identity and canonical coordinates when appropriate.
-- [ ] D23 genuine notifications/reminders with dedup; no dependency on future Circles.
+- [x] D23 genuine notifications/reminders with dedup; G02 released without Circles.
 - [x] Isolated tests: ordinary user barred; eligible organizers publish; guest discovers, attendee RSVP, reload/leave, owner edits/cancels, capacity/expiry/role revocation, exact media and real maps; preserve D10 and D18. CI, real browser, owner-approved migration and exact deployment. No Circles until these are functional.
 
 ## G01: D14 gathering communication (owner-approved)
@@ -44,6 +44,6 @@
 
 ## Remaining
 - [x] G02 implementation candidate: D23 explicit participant opt-ins, bounded server delivery and typed Activity/Event/DM/request destinations using exact-ID reads. Existing inbox and notification counts retained.
-- [ ] G02 exact-head CI and isolated browser/database acceptance; owner-approved hosted migration and separate protected Cron activation. Confirm actual scheduled execution independently of manual invocation.
-- [ ] Suggest Vibe genuine review receipt, separate from official Event publication and timed alerts.
+- [x] G02 [#60](https://github.com/funmarket/VQULTIMATE/pull/60) released at `52e93c6b`: 255 application tests, exact-head browser/database and post-merge CI passed; hosted migration registered, Cron job active every minute with actual successful executions; Vercel READY.
+- [ ] SV01 Suggest Vibe: private member submission, receipt/history, administrator review and no automatic publication. Implementation in draft #61; exact-head acceptance and authorized release remain open.
 - [ ] Circles only after the existing gathering features are functional.

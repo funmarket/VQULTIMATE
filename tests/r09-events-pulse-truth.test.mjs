@@ -32,8 +32,7 @@ test('Pulse preserves measured zero and does not label unknown as live user acti
   assert.match(render(5,'city',true),/Countries by active users/);
   assert.match(render(null,'place'),/Place recommendation/);
 });
-test('Home never schedules D11 stub reads or enables a dead submission', () => {
+test('Home never schedules obsolete D11 stub reads', () => {
   const home=readFileSync(new URL('../src/components/HomeTab.tsx',import.meta.url),'utf8');
   assert.doesNotMatch(home,/pollWhileVisible\(loadFlash|fetchActiveFlashEvent\(\)|fetchFlashEvents\(\)/);
-  assert.doesNotMatch(home,/suggestionEnabled=\{true\}/);
 });

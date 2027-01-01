@@ -17,8 +17,8 @@ try {
     return ['localhost','127.0.0.1'].includes(u.hostname)?r.continue():r.abort();
   });
   const page=await ctx.newPage();await page.goto('http://127.0.0.1:3000');
-  const suggest=page.getByRole('button',{name:'Suggest Vibe unavailable'});
-  await suggest.waitFor();assert.ok(await suggest.isDisabled());
+  const suggest=page.getByRole('button',{name:'Suggest a Vibe',exact:true});
+  await suggest.waitFor();assert.ok(await suggest.isEnabled());
   // E01 now supplies a genuine projection: verify unavailable remains different from empty on an actual network failure.
   const events=page.getByRole('region',{name:'Official Events'});
   await ctx.route('**/rest/v1/rpc/e01_list_events_page',route=>route.abort('failed'));

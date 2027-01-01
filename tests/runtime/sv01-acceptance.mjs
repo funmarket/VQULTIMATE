@@ -61,7 +61,13 @@ try{
  assert.equal(published.id,event);
  await page.reload();const alert=page.getByRole('region',{name:'Official Event Alert',exact:true});await alert.waitFor();
  await alert.getByRole('button',{name:'Suggest a Vibe',exact:true}).click();await fill('event','SV01 upcoming idea','A suggested concert idea, independent from official Events.');await submit().click();await dialog().getByRole('heading',{name:'Suggestion submitted',exact:true}).waitFor();await close();
- await openForm();await fill('vibe','SV01 vibe idea','A suggested local gathering mood or experience.');await submit().click();await dialog().getByRole('heading',{name:'Suggestion submitted',exact:true}).waitFor();await close();
+ // Lose the committed response across a document reload, before the old UI can reconcile it.
+ await openForm();await fill('vibe','SV01 vibe idea','A suggested local gathering mood or experience.');
+ let commitSeen,releasePost;const committed=new Promise(r=>commitSeen=r),postGate=new Promise(r=>releasePost=r);
+ await ctx.route('**/rest/v1/rpc/sv01_submit',async r=>{const res=await r.fetch();assert.ok(res.ok(),await res.text());commitSeen();await postGate;try{await r.abort('failed');}catch{}},{times:1});
+ await submit().click();await Promise.race([committed,delay(15000).then(()=>{throw Error('reload commitment not observed');})]);
+ await page.reload();releasePost();await page.getByText(A.handle,{exact:true}).first().waitFor();await entry().click();
+ await dialog().getByRole('heading',{name:'Suggestion submitted',exact:true}).waitFor();await close();
  const all=await own(A);assert.equal(all.length,3);assert.deepEqual(new Set(all.map(x=>x.category)),new Set(['place','event','vibe']));
  // The private history is not an Event feed or a published Place.
  assert.equal(sql("select count(*) from public.places where name='SV01 member place'"),'0');assert.equal(sql("select count(*) from public.flash_events where title in ('SV01 upcoming idea','SV01 vibe idea')"),'0');

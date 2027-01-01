@@ -165,6 +165,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
 
             {/* Canonical Home Flash & Suggestions Discovery Panel */}
       <HomeFlashDiscoveryPanel
+        profileId={user?.id}
         feed={events.feed}
         onBrowseEvents={browseEvents}
         onOpenEvent={events.openDetails}

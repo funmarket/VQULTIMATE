@@ -1,11 +1,14 @@
 import React, { useEffect,useState } from 'react';
 import { CalendarDays, Compass, Flame, MapPin, Sparkles, Users, Clock } from 'lucide-react';
+import {askForAccount} from '../domains/d01_auth';
+import {SuggestVibeModal,type SuggestionMode} from './SuggestVibeModal';
 import type {D11Read, OfficialEventCard} from '../domains/d11_events';
 import {eventPhase,admissionLabel} from './events/eventPresentation';
 import { VibePlace } from '../domains/d05_places';
 import { VibePulsesSummary, cityMapFocus, type CityMapFocus } from '../domains/d04_geo_presence';
 
 interface HomeFlashDiscoveryPanelProps {
+  profileId?:string|null;
   feed: D11Read<OfficialEventCard[]>;
   onBrowseEvents:()=>void;
   onOpenEvent:(id:string)=>void;
@@ -28,8 +31,14 @@ function Photo({ src, alt, className = '' }: { src?: string | null; alt: string;
 }
 
 export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = ({
-  feed, places, pulsesSummary, onNavigateTab, onSelectPlace,onBrowseEvents,onOpenEvent,onCreateEvent,canCreateEvent
+  profileId,feed, places, pulsesSummary, onNavigateTab, onSelectPlace,onBrowseEvents,onOpenEvent,onCreateEvent,canCreateEvent
 }) => {
+  const [suggestion,setSuggestion]=useState<{profileId:string;mode:SuggestionMode}|null>(null);
+  useEffect(()=>{setSuggestion(null);},[profileId]);
+  const openSuggestionForm=(mode:SuggestionMode)=>{if(!profileId){askForAccount();return;}setSuggestion({profileId,mode});};
+  const suggestionModal=suggestion&&suggestion.profileId===profileId?<SuggestVibeModal profileId={suggestion.profileId} initialMode={suggestion.mode} onClose={()=>setSuggestion(null)}/>:null;
+  const suggestionAction=<button type="button" aria-label="Suggest a Vibe" onClick={()=>openSuggestionForm('submit')} className={outlinedAction}>+ SUGGEST VIBE</button>;
+  const historyAction=<button type="button" onClick={()=>openSuggestionForm('history')} className="w-full min-h-10 text-center text-xs font-black text-[#075CE5] dark:text-cyan-400">My suggestions</button>;
   const events=feed.data||[];
   const [now,setNow]=useState(Date.now);
   useEffect(()=>setNow(Date.now()),[feed.data]);
@@ -68,7 +77,7 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
 
   if(alert){
    const live=eventPhase(alert,now)==='live';
-   return <section className={shell} aria-label="Official Event Alert">
+   return <><section className={shell} aria-label="Official Event Alert">
     {frameHeading('Event Alert!',live?'LIVE NOW':'STARTING SOON')}
     <div className="flex gap-2.5"><button type="button" className={whiteAction} onClick={()=>onOpenEvent(alert.id)}>VIEW EVENT ↗</button>{canCreateEvent?<button type="button" className={outlinedAction} onClick={onCreateEvent}>+ CREATE EVENT</button>:<button type="button" className={outlinedAction} onClick={onBrowseEvents}>ALL EVENTS</button>}</div>
     <div className="space-y-2"><h3 className="text-xl font-black">{alert.title}</h3><p className="text-xs text-[#65676B] dark:text-neutral-300">{alert.organizer_name} · {alert.venue_name}</p><p className="text-sm">{alert.description}</p></div>
@@ -79,18 +88,19 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
     <div className="grid grid-cols-2 gap-2 text-center text-xs"><div className="rounded-2xl border border-[#DBDBDB] dark:border-neutral-700 p-3"><Users className="inline h-4 w-4"/> {alert.attendee_count} / {alert.max_capacity} going</div><div className="rounded-2xl border border-[#DBDBDB] dark:border-neutral-700 p-3">{admissionLabel(alert)}</div></div>
     {promoted.length>1&&<div className="grid grid-cols-3 gap-2">{promoted.slice(1,4).map(e=><button key={e.id} type="button" onClick={()=>onOpenEvent(e.id)} className={thumbnail}>{e.photo_url&&<Photo src={e.photo_url} alt={e.title}/>}<span className="absolute inset-x-0 bottom-0 bg-black/80 text-white p-1 text-xs">{e.title}</span></button>)}</div>}
     <button type="button" onClick={onBrowseEvents} className="w-full text-center text-xs font-black text-[#075CE5] dark:text-cyan-400">SEE ALL OFFICIAL EVENTS ›</button>
-   </section>;
+    <div className="flex flex-col gap-2">{suggestionAction}{historyAction}</div>
+   </section>{suggestionModal}</>;
   }
 
   return (
-    <section className={shell} aria-label="Vibe Suggestions">
+    <><section className={shell} aria-label="Vibe Suggestions">
       {frameHeading('Vibe Suggestions', 'FOR YOU')}
       <div className="flex gap-2.5">
         <button type="button" onClick={() => onNavigateTab('explore')} className={whiteAction}>EXPLORE NOW! ↗</button>
-        <button type="button" disabled aria-label="Suggest Vibe unavailable" className={outlinedAction + " disabled:opacity-60 disabled:cursor-not-allowed"}>+ SUGGEST VIBE</button>
+        {suggestionAction}
       </div>
       <div className="space-y-1.5">
-        <p role="status" className="text-xs text-[#65676B] dark:text-neutral-300">Suggestion submissions are not available yet.</p>
+        {historyAction}
         <h3 className="text-lg font-black text-[#050505] dark:text-white">Curated for You</h3>
         <p className="text-xs sm:text-sm leading-relaxed text-[#65676B] dark:text-neutral-300">
           Explore real places, city guides and official events. Live activity measurements are separate.
@@ -151,6 +161,6 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
       </div>
       <p className="text-center text-xs text-[#65676B] dark:text-neutral-300">Explore. Join. Discover new vibes around you.</p>
       <p className="text-center text-xs font-black tracking-widest text-[#075CE5] dark:text-pink-400">VIBEQUEST · SUGGESTIONS</p>
-    </section>
+    </section>{suggestionModal}</>
   );
 };
