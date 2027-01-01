@@ -1,4 +1,5 @@
 import React from 'react';
+import { useDialogKeyboard } from '../lib/useDialogKeyboard';
 import { X, Shield, MessageSquare } from 'lucide-react';
 import type { VibeGuardian, CulturalTrail, CommunityTrail } from '../domains/d06_trails';
 import { askForAccount, type UserProfile } from '../domains/d01_auth';
@@ -47,11 +48,12 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
     }
   };
 
+  const dialogRef = useDialogKeyboard(onClose);
   const isPro = guardian.type === 'pro';
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 dark:bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn select-none font-sans">
-      <div className="w-full sm:max-w-lg bg-white dark:bg-[#0d0b12] border border-[#DBDBDB] dark:border-zinc-800/90 rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl text-[#050505] dark:text-white max-h-[92vh] flex flex-col">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={guardian.name} tabIndex={-1} className="w-full sm:max-w-lg bg-white dark:bg-[#0d0b12] border border-[#DBDBDB] dark:border-zinc-800/90 rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl text-[#050505] dark:text-white max-h-[92vh] flex flex-col">
         {/* Header Bar matching Screenshot 3 */}
         <div className="px-6 pt-5 pb-3 flex items-center justify-between border-b border-[#E4E6EB] dark:border-zinc-900 bg-white dark:bg-[#0d0b12] shrink-0">
           <div className="flex items-center gap-2.5">
@@ -65,7 +67,7 @@ export const GuardianDetailModal: React.FC<GuardianDetailModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            aria-label="Close Guardian Modal"
+            aria-label="Close Guardian Modal" data-dialog-initial-focus
             className="w-8 h-8 rounded-full bg-[#EFEFEF] dark:bg-zinc-900 hover:bg-[#E4E6EB] dark:hover:bg-zinc-800 text-[#050505] dark:text-zinc-400 dark:hover:text-white flex items-center justify-center cursor-pointer transition border border-[#DBDBDB] dark:border-white/5"
           >
             <X className="w-4 h-4" />

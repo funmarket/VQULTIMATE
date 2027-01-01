@@ -1,4 +1,5 @@
 import { Avatar } from './Avatar';
+import { useDialogKeyboard } from '../lib/useDialogKeyboard';
 import React, { useState, useEffect, useRef } from 'react';
 import { SafetyMenu } from './safety/SafetySheet';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +28,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
   onToast,
   onMessage
 }) => {
+  const dialogRef = useDialogKeyboard(onClose);
   const { t } = useTranslation();
   const [isFollowing, setIsFollowing] = useState(false);
   const pairScope = (currentUser?.id || '') + ':' + profile.id;
@@ -40,6 +42,7 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
 
   // Send VQ modal state
   const [isTransferOpen, setIsTransferOpen] = useState(false);
+  const transferRef = useDialogKeyboard(() => setIsTransferOpen(false), isTransferOpen);
   const [userMeetups, setUserMeetups] = useState<PlaceMeetup[]>([]);
 
   const isSelf = currentUser?.id === profile.id || (currentUser?.username && currentUser.username === profile.username);
@@ -150,11 +153,11 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 dark:bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
-      <div className="w-full max-w-sm bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 rounded-3xl overflow-hidden shadow-2xl text-[#050505] dark:text-white relative">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={profile.full_name || profile.username || 'Profile'} tabIndex={-1} className="w-full max-w-sm bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 rounded-3xl overflow-hidden shadow-2xl text-[#050505] dark:text-white relative">
         {/* Close Button */}
         <button
           onClick={onClose}
-          aria-label="Close Profile Card"
+          aria-label="Close Profile Card" data-dialog-initial-focus
           className="absolute top-4 right-4 z-20 text-xs text-white/80 hover:text-white p-2 rounded-full bg-neutral-950/70 backdrop-blur-md border border-white/10 transition cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -335,13 +338,13 @@ export const UserProfileCard: React.FC<UserProfileCardProps> = ({
       {/* Send VQ Sub-Modal */}
       {isTransferOpen && (
         <div className="fixed inset-0 z-60 bg-black/50 dark:bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
-          <div className="w-full max-w-xs bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 rounded-3xl p-5 space-y-4 shadow-2xl text-[#050505] dark:text-white">
+          <div ref={transferRef} role="dialog" aria-modal="true" aria-label="Send VQ" tabIndex={-1} className="w-full max-w-xs bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 rounded-3xl p-5 space-y-4 shadow-2xl text-[#050505] dark:text-white">
             <div className="flex items-center justify-between border-b border-[#E4E6EB] dark:border-neutral-800 pb-3">
               <h3 className="font-bold text-sm flex items-center space-x-2">
                 <Send className="w-4 h-4 text-[#075CE5] dark:text-teal-400" />
                 <span>Send VQ</span>
               </h3>
-              <button aria-label="Close" onClick={() => setIsTransferOpen(false)} className="p-1.5 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white cursor-pointer">
+              <button aria-label="Close" data-dialog-initial-focus onClick={() => setIsTransferOpen(false)} className="p-1.5 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-[#65676B] dark:text-neutral-400 hover:text-[#050505] dark:hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>

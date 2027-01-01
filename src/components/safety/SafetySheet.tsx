@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useDialogKeyboard } from '../../lib/useDialogKeyboard';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Ban, ChevronLeft, Flag, MoreHorizontal, VolumeX, X } from 'lucide-react';
@@ -17,6 +18,7 @@ const ROW = 'w-full min-h-11 px-3 py-2.5 rounded-xl flex items-center gap-3 text
 /** The one place to report, mute or block, used by every screen. */
 export function SafetySheet({ subject, person, onClose }: SafetySheetProps) {
   const { t } = useTranslation();
+  const dialogRef = useDialogKeyboard(onClose);
   const [step, setStep] = useState<'menu' | 'report' | 'block' | 'sent'>('menu');
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
@@ -50,8 +52,7 @@ export function SafetySheet({ subject, person, onClose }: SafetySheetProps) {
 
   return createPortal(
     <div className="fixed inset-0 z-[70] bg-black/60 flex items-end justify-center" onClick={event => { event.stopPropagation(); onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={event => event.stopPropagation()}
-        onKeyDown={event => { if (event.key === 'Escape') onClose(); }}
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} onClick={event => event.stopPropagation()}
         className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-white dark:bg-neutral-900 text-[#050505] dark:text-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] font-sans">
         <div className="flex items-center gap-1 pb-2">
           {(step === 'report' || step === 'block') && (
@@ -60,7 +61,7 @@ export function SafetySheet({ subject, person, onClose }: SafetySheetProps) {
             </button>
           )}
           <h2 className="flex-1 min-w-0 truncate text-base font-bold">{title}</h2>
-          <button type="button" autoFocus onClick={onClose} aria-label={t('common.close')} className="w-11 h-11 -me-2 flex items-center justify-center rounded-full text-[#65676B] dark:text-neutral-400 cursor-pointer">
+          <button type="button" data-dialog-initial-focus onClick={onClose} aria-label={t('common.close')} className="w-11 h-11 -me-2 flex items-center justify-center rounded-full text-[#65676B] dark:text-neutral-400 cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>

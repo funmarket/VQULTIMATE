@@ -1,4 +1,5 @@
 import React from 'react';
+import { useDialogKeyboard } from '../lib/useDialogKeyboard';
 import { SafetySettings } from './safety/SafetySettings';
 import { motion } from 'motion/react';
 import { X, Coins, MessageSquare, Bell, Settings, HelpCircle, Languages, LogOut, Sparkles, User, ShieldCheck, Cpu, Sun, Moon, Wallet } from 'lucide-react';
@@ -49,6 +50,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   }, [user?.id]);
   const [safetyOpen, setSafetyOpen] = React.useState(false);
   const [authPanel, setAuthPanel] = React.useState<'login' | 'register' | 'edit' | null>(initialPanel);
+  const dialogRef = useDialogKeyboard(onClose);
+  const safetyRef = useDialogKeyboard(() => setSafetyOpen(false), safetyOpen);
+  const authRef = useDialogKeyboard(() => setAuthPanel(null), authPanel !== null);
   const [verificationNotice, setVerificationNotice] = React.useState<{ email: string; avatarUploadNote?: string } | null>(null);
   const [logoutError, setLogoutError] = React.useState<string | null>(null);
   const [oauthLoading, setOauthLoading] = React.useState(false);
@@ -87,7 +91,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       />
 
       {/* Slide Out Panel Container */}
-      <motion.div 
+      <motion.div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Profile & Settings" tabIndex={-1} 
         initial={{ x: '100%' }}
         animate={{ x: 0 }}
         exit={{ x: '100%' }}
@@ -113,7 +117,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               {/* Small label details EXACTLY 13px */}
               <span className="text-[13px] font-mono tracking-wider text-[#65676B] dark:text-zinc-400 uppercase font-semibold">{t('profile.voyagerConsole')}</span>
             </div>
-            <button aria-label="Close" 
+            <button aria-label="Close" data-dialog-initial-focus
               onClick={() => {
                 triggerHaptic('light');
                 onClose();
@@ -235,16 +239,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </span>
             </div>
             
-            <div 
+            <button type="button" aria-label="Dark mode" aria-pressed={theme === 'dark'}
               onClick={() => {
                 triggerHaptic('medium');
                 toggleTheme();
               }}
-              className="bg-[#F0F2F5] dark:bg-black/90 border border-[#DBDBDB] dark:border-zinc-800 hover:border-[#0866FF]/40 dark:hover:border-zinc-700 p-3 rounded-2xl flex items-center justify-between cursor-pointer transition-all duration-300 active:scale-[0.98] group"
+              className="w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#075CE5] dark:focus-visible:outline-teal-400 bg-[#F0F2F5] dark:bg-black/90 border border-[#DBDBDB] dark:border-zinc-800 hover:border-[#0866FF]/40 dark:hover:border-zinc-700 p-3 rounded-2xl flex items-center justify-between cursor-pointer transition-all duration-300 active:scale-[0.98] group"
               title="Toggle Light / Dark Mode"
             >
-              <div className="flex items-center gap-3">
-                <div className={cn(
+              <span className="flex items-center gap-3">
+                <span className={cn(
                   "w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-300 shadow-sm",
                   theme === 'light' 
                     ? "bg-[#E7F3FF] text-[#075CE5] border border-[#0866FF]/20 scale-105" 
@@ -255,33 +259,33 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   ) : (
                     <Moon className="w-4.5 h-4.5 text-purple-300" />
                   )}
-                </div>
-                <div>
+                </span>
+                <span>
                   <span className="text-[13.5px] font-bold text-[#050505] dark:text-white block leading-tight">
                     {theme === 'light' ? 'Meta Light Mode' : 'Midnight Neon Mode'}
                   </span>
                   <span className="text-xs text-[#65676B] dark:text-zinc-400 font-medium">
                     {theme === 'light' ? 'Crisp daytime high-contrast' : 'Cyberpunk dark ambiance'}
                   </span>
-                </div>
-              </div>
+                </span>
+              </span>
               
               {/* Dual Pill Switch */}
-              <div className="flex items-center p-1 bg-white dark:bg-zinc-900 border border-[#DBDBDB] dark:border-white/5 rounded-full">
-                <div className={cn(
+              <span className="flex items-center p-1 bg-white dark:bg-zinc-900 border border-[#DBDBDB] dark:border-white/5 rounded-full">
+                <span className={cn(
                   "w-6 h-6 rounded-full flex items-center justify-center transition-all duration-200 text-xs",
                   theme === 'light' ? "bg-[#0866FF] text-white shadow-sm font-bold" : "text-[#65676B] dark:text-zinc-400"
                 )}>
                   <Sun className="w-3.5 h-3.5" />
-                </div>
-                <div className={cn(
+                </span>
+                <span className={cn(
                   "w-6 h-6 rounded-full flex items-center justify-center transition-all duration-200 text-xs",
                   theme === 'dark' ? "bg-purple-600 text-white shadow-sm font-bold" : "text-[#65676B] dark:text-zinc-400"
                 )}>
                   <Moon className="w-3.5 h-3.5" />
-                </div>
-              </div>
-            </div>
+                </span>
+              </span>
+            </button>
           </div>
 
           {/* List Menu Action Shortcuts */}
@@ -574,12 +578,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         </div>
       </motion.div>
       {safetyOpen && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/85 p-4">
+        <div ref={safetyRef} role="dialog" aria-modal="true" aria-label="Safety settings" tabIndex={-1} className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/85 p-4">
           <SafetySettings onClose={() => setSafetyOpen(false)} onDeleted={() => { onUserSwitch(null); onNavigateHome(); onClose(); }} />
         </div>
       )}
       {authPanel && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/85 p-4 overflow-y-auto">
+        <div ref={authRef} role="dialog" aria-modal="true" aria-label={authPanel === 'login' ? 'Sign in' : authPanel === 'register' ? 'Create profile' : 'Edit profile'} tabIndex={-1} className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/85 p-4 overflow-y-auto">
           {authPanel === 'login' ? (
             <ProfileLogin
               onCancel={() => setAuthPanel(null)}

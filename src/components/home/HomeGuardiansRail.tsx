@@ -11,15 +11,15 @@ export function HomeGuardiansRail({ guardians, onSelect }: { guardians: VibeGuar
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
           <h2 className="text-lg font-bold flex items-center space-x-2 text-[#050505] dark:text-white">
             <Shield className="w-5 h-5 text-[#075CE5] dark:text-teal-400" />
             <span>Active Guardians & Local Legends</span>
           </h2>
           <p className="text-xs text-[#65676B] dark:text-neutral-400">Verified human guides & friendly neighborhood sentinels</p>
         </div>
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-3">
           {guardians.length > 3 && (
             <button
               type="button"
@@ -52,15 +52,15 @@ export function HomeGuardiansRail({ guardians, onSelect }: { guardians: VibeGuar
       {guardians.length > 0 ? (
         <div
           ref={scrollRef}
-          className="flex items-center space-x-3.5 overflow-x-auto pb-3 scrollbar-none px-1"
+          role="group" aria-label="Guardians and local legends" tabIndex={0}
+          className="flex items-center space-x-3.5 overflow-x-auto pb-3 scrollbar-none px-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#075CE5] dark:focus-visible:outline-teal-400"
         >
           {(showAll ? guardians : guardians.slice(0, 3)).map((g) => {
             const isPro = g.type === 'pro';
             return (
               <div
                 key={g.id}
-                onClick={() => onSelect(g)}
-                className="w-72 sm:w-80 flex-shrink-0 rounded-3xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 hover:border-[#0866FF] dark:hover:border-teal-500/60 p-4 flex flex-col justify-between space-y-3 transition cursor-pointer group shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-xl"
+                className="relative w-72 sm:w-80 flex-shrink-0 rounded-3xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 hover:border-[#0866FF] dark:hover:border-teal-500/60 p-4 flex flex-col justify-between space-y-3 transition cursor-pointer group shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-xl"
               >
                 <div className="flex items-center space-x-3">
                   <div className="relative flex-shrink-0">
@@ -110,6 +110,8 @@ export function HomeGuardiansRail({ guardians, onSelect }: { guardians: VibeGuar
                     <ChevronRight className="w-3.5 h-3.5" />
                   </span>
                 </div>
+                <button type="button" aria-label={`Inspect guardian: ${g.name}`} aria-haspopup="dialog" onClick={() => onSelect(g)}
+                  className="absolute inset-0 z-10 w-full h-full rounded-3xl cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#075CE5] dark:focus-visible:ring-teal-400" />
               </div>
             );
           })}
