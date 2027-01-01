@@ -6,6 +6,7 @@ a=a1010000-0000-4000-8000-000000000091
 v=a1010000-0000-4000-8000-000000000092
 i=a1010000-0000-4000-8000-000000000093
 j=a1010000-0000-4000-8000-000000000094
+k=a1010000-0000-4000-8000-000000000095
 tmp=$(mktemp -d); first_pid= second_pid= first_fd=
 cleanup(){ [[ -z "$first_pid" ]] || kill "$first_pid" 2>/dev/null || true; [[ -z "$second_pid" ]] || kill "$second_pid" 2>/dev/null || true; rm -rf "$tmp"; }
 trap cleanup EXIT
@@ -47,4 +48,11 @@ if wait "$second_pid";then echo 'Cleanup claim failed to fence finalization';exi
 second_pid=
 grep -q 'Media no longer attachable' "$tmp/second.log"
 [[ "$(q -c "select count(*) from public.place_meetups where id='$j'")" == 0 ]]
+prepare "$k"
+start_first "select public.r10_finalize_media('$a','$k','https://example.test/storage/v1/object/public/vibe-media/meetups/r10/$a/$k.jpg');"
+start_second "select public.r10_claim_media_cleanup('$a','$k');"
+commit_first
+wait "$second_pid";second_pid=
+grep -q '"state": "attached"' "$tmp/second.log"
+[[ "$(q -c "select count(*) from public.place_meetups where id='$k'")" == 1 ]]
 echo 'R10 REAL TWO-SESSION CONCURRENCY PASSED'

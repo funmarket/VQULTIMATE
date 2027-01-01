@@ -20,7 +20,7 @@ begin
  url:='https://example.test/storage/v1/object/public/vibe-media/'||(i->>'path');
  r:=public.r10_finalize_media(a,id,url);assert r->>'id'=id::text;
  assert public.r10_finalize_media(a,id,url)=r;
- assert (select count(*) from public.place_meetups where id=(r->>'id')::uuid)=1;
+ assert (select count(*) from public.place_meetups m where m.id=(r->>'id')::uuid)=1;
  assert public.r10_claim_media_cleanup(a,id)->>'state'='attached';
  delete from storage.objects where bucket_id=i->>'bucket' and name=i->>'path';
  assert exists(select 1 from storage.objects where bucket_id=i->>'bucket' and name=i->>'path'),'Attached image was deleted';
@@ -35,6 +35,9 @@ begin
  delete from storage.objects where bucket_id=i->>'bucket' and name=i->>'path';
  assert public.r10_finish_media_cleanup(a,id);
  assert public.r10_finish_media_cleanup(a,id);
+ i:=public.r10_begin_media(a,'a1010000-0000-4000-8000-000000000013','guardian','{"profile_id":"invalid"}','image/jpeg',12,repeat('b',64));
+ assert public.r10_claim_media_cleanup(a,(i->>'id')::uuid)->>'state'='cleaning';
+ assert public.r10_finish_media_cleanup(a,(i->>'id')::uuid);
  begin insert into storage.objects(bucket_id,name,owner_id,metadata) values(i->>'bucket',i->>'path',a::text,'{"mimetype":"image/jpeg","size":12}');raise exception 'Cleaned intent uploaded';exception when insufficient_privilege then null;end;
 end $$;
 set local request.jwt.claim.sub='a1010000-0000-4000-8000-000000000002';
@@ -42,9 +45,11 @@ do $$ begin
  assert public.r10_media_status(auth.uid(),'a1010000-0000-4000-8000-000000000011') is null;
  assert public.r10_claim_media_cleanup(auth.uid(),'a1010000-0000-4000-8000-000000000011') is null;
  begin perform public.r10_finalize_media(auth.uid(),'a1010000-0000-4000-8000-000000000011',null);raise exception 'Stranger finalized';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+do $$ begin
  assert not has_table_privilege('authenticated','private.r10_media_intents','select');
  assert not has_function_privilege('anon','public.r10_finalize_media(uuid,uuid,text)','execute');
 end $$;
-reset role;
 set local request.jwt.claim.sub='';
 rollback;

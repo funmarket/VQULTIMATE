@@ -59,13 +59,24 @@ begin
  select * into i from private.r10_media_intents where bucket=p_bucket and path=p_path and actor=auth.uid() for update;
  return found and i.state='staged';
 end $$;
+create function private.r10_referenced(p_bucket text,p_path text) returns boolean
+language sql stable security definer set search_path='' as $$
+ select exists(select 1 from public.guardian_selfie_proofs where private_storage_path=p_path)
+ or exists(select 1 from public.trail_media where object_path=p_path)
+ or exists(select 1 from public.place_meetups where split_part(photo_url,'/storage/v1/object/public/vibe-media/',2)=p_path)
+ or exists(select 1 from public.vibe_flash_events where split_part(photo_url,'/storage/v1/object/public/vibe-media/',2)=p_path)
+ or (p_bucket='vibe-media' and (exists(select 1 from public.vibe_posts where split_part(image_url,'/storage/v1/object/public/vibe-media/',2)=p_path)
+ or exists(select 1 from public.vibe_trails where split_part(image_url,'/storage/v1/object/public/vibe-media/',2)=p_path)
+ or exists(select 1 from public.places where split_part(image_url,'/storage/v1/object/public/vibe-media/',2)=p_path)))
+$$;
+revoke all on function private.r10_referenced(text,text) from public,anon,authenticated;
 create function private.r10_delete_allowed(p_bucket text,p_path text) returns boolean
 language plpgsql stable security definer set search_path='' as $$
 declare i private.r10_media_intents;
 begin
  select * into i from private.r10_media_intents where bucket=p_bucket and path=p_path;
  if not found then return true;end if;
- return i.actor=auth.uid() and i.state='cleaning';
+ return i.actor=auth.uid() and i.state='cleaning' and not private.r10_referenced(i.bucket,i.path);
 end $$;
 revoke all on function private.r10_upload_allowed(text,text),private.r10_delete_allowed(text,text) from public,anon,authenticated;
 grant execute on function private.r10_upload_allowed(text,text),private.r10_delete_allowed(text,text) to authenticated;
@@ -169,16 +180,11 @@ begin
  if auth.uid() is null or auth.uid() is distinct from p_actor then raise exception 'Account changed' using errcode='42501';end if;
  select * into i from private.r10_media_intents where id=p_id and actor=p_actor for update;
  if not found then return null;end if;
- if i.state in ('attached','cleaned') then return jsonb_build_object('state',i.state,'receipt',i.receipt);end if;
- if i.state not in ('staged','cleaning') then raise exception 'Intent busy' using errcode='22023';end if;
+ if i.state='attached' then return jsonb_build_object('state',i.state,'receipt',i.receipt);end if;
+ if i.state='cleaned' and not exists(select 1 from storage.objects where bucket_id=i.bucket and name=i.path) then return jsonb_build_object('state','cleaned');end if;
+ if i.state not in ('staged','cleaning','cleaned') then raise exception 'Intent busy' using errcode='22023';end if;
  -- Conservative reference check also protects pre-existing/shared paths if one was imported.
- if exists(select 1 from public.guardian_selfie_proofs where private_storage_path=i.path)
- or exists(select 1 from public.trail_media where object_path=i.path)
- or exists(select 1 from public.place_meetups where split_part(photo_url,'/storage/v1/object/public/vibe-media/',2)=i.path)
- or exists(select 1 from public.vibe_flash_events where split_part(photo_url,'/storage/v1/object/public/vibe-media/',2)=i.path)
- or (i.bucket='vibe-media' and (exists(select 1 from public.vibe_posts where split_part(image_url,'/storage/v1/object/public/vibe-media/',2)=i.path)
- or exists(select 1 from public.vibe_trails where split_part(image_url,'/storage/v1/object/public/vibe-media/',2)=i.path)
- or exists(select 1 from public.places where split_part(image_url,'/storage/v1/object/public/vibe-media/',2)=i.path))) then
+ if private.r10_referenced(i.bucket,i.path) then
    return jsonb_build_object('state','referenced');end if;
  update private.r10_media_intents set state='cleaning' where id=p_id;
  return jsonb_build_object('state','cleaning','id',i.id,'bucket',i.bucket,'path',i.path);
@@ -198,7 +204,7 @@ end $$;
 create function public.r10_pending_media_cleanup(p_actor uuid) returns table(id uuid)
 language sql stable security definer set search_path='' as $$
  select i.id from private.r10_media_intents i where auth.uid()=p_actor and i.actor=p_actor
- and (i.state='cleaning' or (i.state='staged' and i.created_at<clock_timestamp()-interval '24 hours'))
+ and (i.state='cleaning' or (i.state='cleaned' and exists(select 1 from storage.objects o where o.bucket_id=i.bucket and o.name=i.path)) or (i.state='staged' and i.created_at<clock_timestamp()-interval '24 hours'))
  order by i.created_at limit 10
 $$;
 revoke all on function public.r10_begin_media(uuid,uuid,text,jsonb,text,bigint,text),public.r10_media_status(uuid,uuid),public.r10_finalize_media(uuid,uuid,text),public.r10_claim_media_cleanup(uuid,uuid),public.r10_finish_media_cleanup(uuid,uuid),public.r10_pending_media_cleanup(uuid) from public,anon,authenticated;

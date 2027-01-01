@@ -103,5 +103,24 @@ try{
  },args);
  assert.equal(cancelled,true);assert.equal(removeBlocked,true);
  assert.equal(sql("select count(*) from private.r10_media_intents where actor='"+A.id+"' and state='cleaning'"),'0');
+ // Existing Trail gallery still uses its original canonical owner and signed reads.
+ sql("insert into public.vibe_trails(id,name,author_id,city) values('r10-trail','R10 Trail','"+A.profile+"','Sfax')");
+ await page.evaluate(async()=>{
+  const {uploadTrailPhotos}=await import('/src/domains/d06_trails/gallery.ts');
+  const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;
+  const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg'));
+  await uploadTrailPhotos('r10-trail',[new File([blob],'trail.jpg',{type:'image/jpeg'})]);
+ });
+ const trailPath=sql("select object_path from public.trail_media where trail_id='r10-trail'");
+ assert.ok(trailPath);assert.ok((await B.c.storage.from('media').createSignedUrl(trailPath,60)).data?.signedUrl);
+ // A real account switch cannot reuse the previous account's confirmed draft.
+ await page.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.ts');await supabase.auth.signOut({scope:'local'})});
+ await page.evaluate(async({email,password})=>{const {signInWithEmail}=await import('/src/domains/d01_auth/api.ts');await signInWithEmail(email,password)},{email:B.email,password});
+ const cross=await page.evaluate(async({actor,profile,venue})=>{
+  const {recoverMeetupPublication}=await import('/src/domains/d10_activities/index.ts');
+  try{return !(await recoverMeetupPublication(profile,venue))}catch{return true}
+ },args);
+ assert.equal(cross,true);
+ assert.equal(sql("select count(*) from public.place_meetups where title='R10 photo meetup'"),'1');
  console.log('R10 REAL BROWSER PASSED: saved-response recovery after reload, public photo, private Guardian proof, three failed publications compensated, attached image protected and nonowner refused.');
 }finally{await browser?.close();}

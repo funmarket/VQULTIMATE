@@ -52,6 +52,7 @@ export async function registerGuardian(input:GuardianRegistration):Promise<VibeG
   const {data:auth,error:authError}=await supabase.auth.getUser();
   if(authError||!auth.user) throw new Error('Your authenticated session is unavailable.');
   const actor=auth.user.id;
+  if(await toAuthId(profile.id)!==actor)throw new Error('Account changed.');
   const data=await publishMediaIntent(actor,'guardian',profile.id,{
     profile_id:profile.id,guardian_type:input.guardianType,city:input.city,bio:input.bio,
     pricing_mode:input.guardianType==='pro'?input.pricingType:null,

@@ -29,4 +29,4 @@ jobs:
           ln -s "$RUNNER_TEMP/r10-browser/node_modules/playwright" node_modules/playwright
           node "$RUNNER_TEMP/r10-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Real Storage and media publication acceptance
-        run: R04_RELEASED_PROFILE=1 bash tests/runtime/r07-isolated.sh tests/runtime/r10-acceptance.mjs tests/runtime/r06-acceptance.mjs
+        run: R04_RELEASED_PROFILE=1 bash tests/runtime/r07-isolated.sh tests/runtime/r10-acceptance.mjs tests/runtime/r06-acceptance.mjs tests/runtime/r08-acceptance.mjs
