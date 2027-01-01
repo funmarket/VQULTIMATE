@@ -31,7 +31,8 @@ try{
  const page=await context.newPage();await page.goto(app);
  const signIn=async who=>{await page.evaluate(async({email,password})=>{const {signInWithEmail}=await import('/src/domains/d01_auth/api.ts');await signInWithEmail(email,password);},{email:who.email,password});await page.getByText(who.email.split('@')[0],{exact:true}).first().waitFor();};
  const signOut=async()=>{await page.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.ts');await supabase.auth.signOut({scope:'local'});});};
- const home=async()=>{await page.getByRole('button',{name:'Home',exact:true}).waitFor();await page.getByRole('button',{name:'Home',exact:true}).click();};
+ const navigate=async tab=>{await page.locator('main').evaluate(el=>{el.scrollTop=0;});await page.locator('nav[data-scroll-hidden="false"]').waitFor();await page.getByRole('button',{name:tab,exact:true}).click();};
+ const home=()=>navigate('Home');
  const region=()=>page.getByRole('region',{name:'Official Events',exact:true});
  const upcoming=async()=>{await region().getByRole('button',{name:'Upcoming Events',exact:true}).click();};
  const title='E01 independent concert';
@@ -80,7 +81,7 @@ try{
  await card().getByRole('button',{name:'Cancel event'}).click();await page.getByRole('dialog',{name:'Cancel event'}).getByRole('button',{name:'Confirm cancellation'}).click();
  await eventually(()=>sql("select cancelled_at is not null from public.flash_events where id='"+id+"'")==='t','event cancelled');
  const refused=ok(await B.c.rpc('e01_set_event_rsvp',{p_actor:B.id,p_id:id,p_attending:true}),'cancelled RSVP');assert.equal(refused.success,false);
- await signOut();await signIn(C);await page.getByRole('button',{name:'Share',exact:true}).click();
+ await signOut();await signIn(C);await navigate('Share');
  await page.getByRole('button',{name:'+ Create Event',exact:true}).click();
  dialog=page.getByRole('dialog',{name:'Create event'});
  await dialog.getByLabel('Event Title').fill('E01 official venue activity');
