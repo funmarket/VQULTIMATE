@@ -120,6 +120,8 @@ S05 establishes the real D14 messaging engine, D23 delivery infrastructure, D21 
 
 No fabricated source-domain record may be created merely to claim D14 acceptance.
 
+**G01 gathering communication:** D10 supplies current Activity membership/host authorization; D11 supplies current Event RSVP and D09 organizer authority. D14 owns a single contextual text-message store referencing the canonical Activity or official Event. Joined members and hosts coordinate Activities; only the currently authorized organizer posts Event announcements. Saved-only users cannot read either context. The actor-scoped Realtime signal carries no content or gathering membership, and every read/send rechecks the owning domain. Leaving or losing authority removes access; canceled or ended contexts are read-only for otherwise eligible users. D21 reports and moderation use the D14 owning hide operation. Direct messages, Handshakes and Circles remain independent.
+
 ## Structure Delta I — Marketplace review ownership
 
 - D22 owns Handshake issuance, the server-authoritative **ACTIVE → EXPIRED** lifecycle, exact **24-hour** expiry and review-eligibility proof only; there is no Handshake cancellation state.

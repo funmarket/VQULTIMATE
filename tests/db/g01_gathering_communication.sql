@@ -65,10 +65,13 @@ do $$ declare aid uuid:='a1400000-0000-4000-8000-000000000011';eid uuid:='a14000
  perform public.e01_manage_event(a,eid,true,null);
  assert not (public.d14_read_gathering(a,'event',eid)->>'can_post')::boolean;
  begin perform public.d14_send_gathering(a,'event',eid,gen_random_uuid(),'After event cancellation');raise exception 'Canceled event accepted post';exception when insufficient_privilege then null;end;
- assert not has_table_privilege('authenticated','private.d14_gathering_messages','SELECT');
- assert not has_table_privilege('authenticated','private.d14_gathering_messages','INSERT');
+ begin perform count(*) from private.d14_gathering_messages;raise exception 'Authenticated raw message read permitted';exception when insufficient_privilege then null;end;
  assert not has_function_privilege('anon','public.d14_read_gathering(uuid,text,uuid,timestamptz,uuid)','EXECUTE');
  assert not has_function_privilege('anon','public.d14_send_gathering(uuid,text,uuid,uuid,text)','EXECUTE');
 end $$;
 reset role;
+do $$ begin
+ assert not has_table_privilege('authenticated','private.d14_gathering_messages','SELECT');
+ assert not has_table_privilege('authenticated','private.d14_gathering_messages','INSERT');
+end $$;
 rollback;

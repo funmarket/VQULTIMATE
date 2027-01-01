@@ -27,4 +27,5 @@ run -At -f tests/db/a01_activities.sql
 run -At -f tests/db/e01_official_events.sql
 bash tests/db/e01_concurrency.sh
 run -At -f tests/db/g01_gathering_communication.sql
+bash tests/db/g01_concurrency.sh
 echo 'R04/R05/R06/R08/R10/A01/E01/G01 RELEASED NON-KARMA PROFILE PASSED'

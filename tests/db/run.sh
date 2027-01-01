@@ -91,4 +91,5 @@ run -At -f tests/db/e01_official_events.sql
 bash tests/db/e01_concurrency.sh
 run -f supabase/migrations/20270101143000_gathering_communication.sql
 run -At -f tests/db/g01_gathering_communication.sql
+bash tests/db/g01_concurrency.sh
 bash tests/db/release_gate.sh

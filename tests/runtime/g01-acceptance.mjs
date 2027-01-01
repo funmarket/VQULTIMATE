@@ -65,8 +65,10 @@ try{
  await activity(host.page).getByText('I am arriving',{exact:true}).waitFor({timeout:20000});
  // Use a separate tab of the same signed-in browser to leave.
  const tab=await member.context.newPage();await tab.goto(app);
+ // Wait for the persisted session/profile; Home remounts its account-scoped feeds on recovery.
+ await tab.getByText('g01member',{exact:true}).first().waitFor();
  await actRegion(tab).getByRole('button',{name:'Upcoming Activities'}).click();
- await actCard(tab).getByRole('button',{name:'Leave',exact:true}).click();await actCard(tab).getByRole('button',{name:'Join',exact:true}).waitFor();
+ await actCard(tab).getByRole('button',{name:'Leave',exact:true}).waitFor();await actCard(tab).getByRole('button',{name:'Leave',exact:true}).click();await actCard(tab).getByRole('button',{name:'Join',exact:true}).waitFor();
  await eventually(async()=>!(await activity(member.page).isVisible())||!(await activity(member.page).getByRole('button',{name:'Send message'}).isVisible()),'cross-tab access revoked');
  assert.ok((await B.c.rpc('d14_read_gathering',{p_actor:B.id,p_kind:'activity',p_id:aid})).error);
  await activity(host.page).getByRole('button',{name:'Close communication'}).click();
