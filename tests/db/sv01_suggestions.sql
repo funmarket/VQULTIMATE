@@ -133,17 +133,17 @@ reset role;
 set local request.jwt.claim.sub='';
 -- Canonical service transaction purges private content before external auth deletion.
 select public.vq_erase_account('a5100000-0000-4000-8000-000000000002');
-do $begin
+do $$begin
  assert exists(select 1 from auth.users where id='a5100000-0000-4000-8000-000000000002');
  assert not exists(select 1 from private.sv01_suggestions where actor='a5100000-0000-4000-8000-000000000002');
-end $;
+end $$;
 set local role authenticated;
 set local request.jwt.claim.sub='a5100000-0000-4000-8000-000000000002';
-do $begin
+do $$begin
  assert public.sv01_get_own(auth.uid(),'a5100000-0000-4000-8000-000000000011') is null;
  begin perform public.sv01_submit(auth.uid(),gen_random_uuid(),'vibe','Erased profile write','Private details after canonical erasure');
   raise exception 'Erased profile recreated suggestion';exception when insufficient_privilege then null;end;
-end $;
+end $$;
 reset role;
 set local request.jwt.claim.sub='';
 delete from public.vq_admin_assignments where auth_user_id='a5100000-0000-4000-8000-000000000003';
@@ -152,11 +152,11 @@ delete from auth.users where id='a5100000-0000-4000-8000-000000000002';
 do $$begin
  assert exists(select 1 from private.sv01_suggestions where actor='a5100000-0000-4000-8000-000000000001' and title='A quiet museum' and status='reviewed' and reviewed_by is null);
  assert not exists(select 1 from private.sv01_suggestions where actor='a5100000-0000-4000-8000-000000000002');
-end $;
+end $$;
 -- The independent auth FK path also purges an author's saved receipt history.
 delete from auth.users where id='a5100000-0000-4000-8000-000000000001';
-do $begin
+do $$begin
  assert not exists(select 1 from private.sv01_suggestions where actor='a5100000-0000-4000-8000-000000000001');
-end $;
+end $$;
 rollback;
 select 'SV01 private suggestions, author receipts, keyset pages, review and rate budget passed';
