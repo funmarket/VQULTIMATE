@@ -79,6 +79,7 @@ try{
  const refused=ok(await B.c.rpc('rpc_set_meetup_rsvp',{p_actor:B.id,p_meetup_id:id,p_attending:true}),'cancelled RSVP');
  assert.equal(refused.success,false);
  assert.equal(sql("select count(*) from public.place_meetups where id='"+id+"'"),'1');
+ await page.locator('main').evaluate(el=>{el.scrollTop=0;});await page.locator('nav[data-scroll-hidden="false"]').waitFor();
  await page.getByRole('button',{name:'Share',exact:true}).click();
  await page.getByRole('button',{name:'+ Create Activity',exact:true}).click();
  dialog=page.getByRole('dialog',{name:'Create activity'});

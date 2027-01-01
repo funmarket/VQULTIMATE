@@ -85,5 +85,8 @@ try{
  // A real account switch invalidates the open view even before profile recovery.
  await member.page.evaluate(async()=>{const {supabase}=await import('/src/lib/supabase.ts');await supabase.auth.signOut({scope:'local'});});
  await eventually(async()=>!(await announcement(member.page).isVisible())||!(await announcement(member.page).getByText('Doors open on schedule',{exact:true}).isVisible()),'old announcement hidden after logout');
+ // Remove only this suite's synthetic public gatherings before existing regression suites run.
+ await browser.close();browser=null;
+ sql("delete from public.place_meetups where id in ('"+aid+"','"+sid+"'); delete from public.flash_events where id='"+eid+"';");
  console.log('G01 REAL BROWSER PASSED: same-host saved-only denial, cross-tab leave, live two-way Activity messages, lost acknowledgement and one stored message, organizer-only Event announcements, account isolation.');
 }finally{await browser?.close();}
