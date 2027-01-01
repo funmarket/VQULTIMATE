@@ -35,12 +35,26 @@ try {
   await context.route('**/*',r=>['localhost','127.0.0.1'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
   return context;
  };
- const consent=p=>p.getByRole('region',{name:'Pulse participation'});
+ const consent=p=>p.getByRole('region',{name:'Pulse participation',exact:true});
+ // The auth/profile transition can replace the Home subtree. Require exactly one real
+ // consent region and one visible exact state, not an arbitrary first matching node.
+ async function waitConsentState(p,text){
+  const region=p.locator('section[aria-label="Pulse participation"]');
+  const state=region.locator('p[role="status"]').filter({hasText:text});
+  try{
+   await eventually(async()=>await region.count()===1&&await state.count()===1&&await state.isVisible()&&await state.innerText()===text,'single Pulse consent state '+text);
+  }catch(error){
+   const detail=await region.evaluateAll(nodes=>nodes.map(node=>({parent:node.parentElement?.className,root:node.closest('#root')?.id,statuses:Array.from(node.querySelectorAll('p[role="status"]')).map(p=>p.textContent)})));
+   throw Error(String(error)+'; actual consent DOM: '+JSON.stringify(detail));
+  }
+  assert.equal(await region.count(),1,'exactly one consent region after auth transition');
+  assert.equal(await state.count(),1,'exactly one consent status after auth transition');
+ }
  const pulse=p=>p.getByRole('region',{name:'Vibe Pulses',exact:true});
  const signIn=async(page,who)=>{
   await page.evaluate(async({email,password})=>{const {signInWithEmail}=await import('/src/domains/d01_auth/api.ts');await signInWithEmail(email,password);},{email:who.email,password});
   await page.getByText(who.email.split('@')[0],{exact:true}).first().waitFor();
-  await consent(page).getByText('City activity sharing is off.').waitFor();
+  await waitConsentState(page,'City activity sharing is off.');
  };
  const count=async()=>ok(await guest.rpc('d04_pulse_summary'),'public aggregate');
  const city=async id=>(await count()).cities.find(c=>c.id===id);
@@ -53,7 +67,7 @@ try {
  assert.equal(sql("select count(*) from private.d04_pulse_participation"),'0','browse selection does not confer consent');
  await consent(page).getByRole('combobox',{name:'Confirm your reported city'}).selectOption('d04-sfax');
  await consent(page).getByRole('button',{name:'Share selected city in Pulse'}).click();
- await consent(page).getByText('City activity sharing is on.').waitFor();
+ await waitConsentState(page,'City activity sharing is on.');
  assert.equal(sql("select city_id from private.d04_pulse_participation where actor='"+A.id+"'"),'d04-sfax');
  assert.equal((await city('d04-sfax')).active_members,null,'one member remains suppressed');
  for(const actor of others)ok(await actor.c.rpc('d04_pulse_set_city',{p_actor:actor.id,p_city_id:'d04-sfax'}),'fixture consent');
@@ -66,7 +80,7 @@ try {
 
  // No renewal at page load: a real subsequent foreground interaction renews a stale record.
  sql("update private.d04_pulse_participation set last_interaction_at=clock_timestamp()-interval '31 minutes' where actor='"+A.id+"'");
- await page.reload();await consent(page).getByText('City activity sharing is on.').waitFor();
+ await page.reload();await waitConsentState(page,'City activity sharing is on.');
  assert.equal(sql("select (last_interaction_at<clock_timestamp()-interval '30 minutes') from private.d04_pulse_participation where actor='"+A.id+"'"),'t');
  await pulse(page).getByRole('button',{name:'Refresh Pulse activity'}).click();
  await eventually(()=>sql("select (last_interaction_at>clock_timestamp()-interval '1 minute') from private.d04_pulse_participation where actor='"+A.id+"'")==='t','foreground renewal');
@@ -94,9 +108,10 @@ try {
  const denied=await makeContext(true),guestPage=await denied.newPage();await guestPage.goto(app);
  await browseMap(guestPage);await denied.close();
 
+ await page.locator('main').evaluate(el=>el.scrollTo({top:0}));
  await page.getByRole('button',{name:'Home',exact:true}).click();
  await consent(page).getByRole('button',{name:'Stop sharing city activity'}).click();
- await consent(page).getByText('City activity sharing is off.').waitFor();
+ await waitConsentState(page,'City activity sharing is off.');
  assert.equal(sql("select count(*) from private.d04_pulse_participation where actor='"+A.id+"'"),'0');
  assert.equal((await city('d04-sfax')).active_members,null);
  await page.evaluate(async()=>{const {signOutUser}=await import('/src/domains/d01_auth/api.ts');await signOutUser();});
