@@ -1,3 +1,4 @@
+import {GatheringCommunicationButton} from './messaging/GatheringCommunication';
 import React,{useEffect,useState} from 'react';
 import {Calendar,MapPin,Bookmark,Navigation,ImageOff,Users} from 'lucide-react';
 import type {D11Read,OfficialEventCard} from '../domains/d11_events';
@@ -130,6 +131,7 @@ export const HomeEventsSection:React.FC<HomeEventsSectionProps>=({user,feed,auth
                 <div className="flex items-center gap-1.5 text-xs font-semibold"><Users size={14}/><span>{ev.attendee_count} / {ev.max_capacity} going</span></div>
                 {/* BOTTOM: Action Row */}
                 <div className="pt-3 border-t border-[#E4E6EB] dark:border-neutral-800/80 flex flex-wrap items-center gap-2">
+                  <GatheringCommunicationButton kind="event" id={ev.id} title={ev.title} profileId={user?.id} eligible={ev.can_manage||ev.is_attending}/>
                   {ev.can_manage?<>{ev.can_edit&&<button type="button" disabled={busy} onClick={()=>onEdit?.(ev)} className="flex-1 py-3 px-3 rounded-xl bg-[#E7F3FF] dark:bg-purple-950 dark:text-purple-300 text-xs font-bold">Edit</button>}<button type="button" disabled={busy} onClick={()=>onCancel?.(ev)} className="py-3 px-3 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-xs font-bold">Cancel event</button></>:<button type="button" disabled={busy||(!ev.is_attending&&ev.attendee_count>=ev.max_capacity)} onClick={()=>onRsvp(ev.id,!ev.is_attending)} className="flex-1 py-3 px-3 rounded-xl bg-[#0866FF] text-white dark:bg-purple-500 text-xs font-bold disabled:opacity-50">{ev.is_attending?'Cancel RSVP':ev.attendee_count>=ev.max_capacity?'Full':'RSVP'}</button>}
                   <button type="button" disabled={busy} aria-pressed={ev.is_saved} onClick={()=>onSave(ev.id,!ev.is_saved)} className="py-3 px-3 rounded-xl bg-[#E4E6EB] dark:bg-neutral-900 text-xs font-bold flex items-center gap-1"><Bookmark className={ev.is_saved?'w-4 h-4 fill-current':'w-4 h-4'}/>{ev.is_saved?'Saved':'Save'}</button>
                   {destination?<a href={destination} target="_blank" rel="noopener noreferrer" className="py-3 px-3 rounded-xl bg-[#E4E6EB] dark:bg-neutral-900 text-xs font-bold flex items-center gap-1"><Navigation size={14}/>Directions</a>:<span className="text-xs">Venue location unavailable</span>}

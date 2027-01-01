@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Avatar } from './Avatar';
+import {GatheringCommunicationButton} from './messaging/GatheringCommunication';
 import { SafetyMenu } from './safety/SafetySheet';
 import { Users, MapPin, Calendar, Radio, Check, UserPlus } from 'lucide-react';
 import { PlaceMeetup } from '../domains/d10_activities';
@@ -117,6 +118,7 @@ export const MeetupCard: React.FC<MeetupCardProps> = ({
       </div>
 
       {failure?.scope === scope && <p role="alert">{failure.message}</p>}
+      <GatheringCommunicationButton kind="activity" id={meetup.id} title={meetup.title} profileId={currentUser?.id} eligible={Boolean(isHost||attending)}/>
       {/* Bottom Host & RSVP Row */}
       <div className="flex items-center justify-between pt-2 border-t border-[#E4E6EB] dark:border-neutral-800/80 text-xs">
         <div className="flex items-center gap-2">

@@ -37,7 +37,13 @@ try {
  const context=await browser.newContext({viewport:{width:390,height:844},geolocation:{latitude:34.74,longitude:10.76},permissions:['geolocation'],serviceWorkers:'block'});
  await context.route('**/*',r=>['localhost','127.0.0.1'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
  const page=await context.newPage();await page.goto(app);
- const openExplore=async()=>{const nav=page.getByRole('button',{name:'Explore',exact:true});await nav.waitFor();if(await nav.getAttribute('aria-current')!=='page')await nav.click();};
+ const openExplore=async(who=B)=>{
+  await page.getByText(who.email.split('@')[0],{exact:true}).first().waitFor();
+  const nav=page.getByRole('button',{name:'Explore',exact:true});await nav.waitFor();
+  if(await nav.getAttribute('aria-current')!=='page'){
+   await page.locator('main').evaluate(el=>{el.scrollTop=0;});await page.locator('nav[data-scroll-hidden="false"]').waitFor();await nav.click();
+  }
+ };
  await page.evaluate(async({email,password})=>{const {signInWithEmail}=await import('/src/domains/d01_auth/api.ts');await signInWithEmail(email,password)},{email:B.email,password});
  await openExplore();
  await page.getByText('VIBE FLASH BOARD',{exact:false}).first().waitFor();
@@ -112,7 +118,7 @@ try {
  await page.getByRole('dialog').filter({has:page.getByRole('heading',{name:'R06 real Flash',exact:true})}).waitFor({state:'hidden'});
  await page.evaluate(async({email,password})=>{const {signInWithEmail}=await import('/src/domains/d01_auth/api.ts');await signInWithEmail(email,password)},{email:A.email,password});
  release();
- await openExplore();
+ await openExplore(A);
  await page.getByRole('heading',{name:'R06 real Flash',exact:true}).first().click();
  dialog=page.getByRole('dialog').last();await dialog.getByRole('button',{name:/^Leave/}).waitFor();
  assert.equal(sql("select cardinality(going_ids) from public.vibe_flash_events where id='"+flash+"'"),'1');
@@ -120,7 +126,7 @@ try {
  // A genuine failed Meetup query does not suppress the separately loaded Flash.
  await context.route('**/rest/v1/place_meetups?**',route=>route.abort('failed'));
  await page.reload();
- await openExplore();
+ await openExplore(A);
  await page.getByRole('heading',{name:'R06 real Flash',exact:true}).first().waitFor();
  await page.getByText('Meetups unavailable.',{exact:false}).first().waitFor();
  assert.equal((await guest.rpc('rpc_set_meetup_rsvp',{p_meetup_id:meet,p_actor:B.id,p_attending:true})).error!==null,true);

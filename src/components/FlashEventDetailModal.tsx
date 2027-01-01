@@ -1,10 +1,11 @@
 import React from 'react';
+import {GatheringCommunicationButton} from './messaging/GatheringCommunication';
 import {CalendarClock,MapPin,Navigation,X,ImageOff,Users,Bookmark} from 'lucide-react';
 import type {OfficialEventCard} from '../domains/d11_events';
 import {admissionLabel,eventDirections} from './events/eventPresentation';
 
-interface Props{event:OfficialEventCard;pending:boolean;error?:string|null;onClose:()=>void;onRsvp:(desired:boolean)=>void;onSave:(desired:boolean)=>void;onViewPlace?:()=>void;renderSafety?:()=>React.ReactNode}
-export const FlashEventDetailModal:React.FC<Props>=({event,pending,error,onClose,onRsvp,onSave,onViewPlace,renderSafety})=>{
+interface Props{profileId?:string|null;event:OfficialEventCard;pending:boolean;error?:string|null;onClose:()=>void;onRsvp:(desired:boolean)=>void;onSave:(desired:boolean)=>void;onViewPlace?:()=>void;renderSafety?:()=>React.ReactNode}
+export const FlashEventDetailModal:React.FC<Props>=({profileId,event,pending,error,onClose,onRsvp,onSave,onViewPlace,renderSafety})=>{
  const photos=event.gallery_urls?.length?event.gallery_urls:event.photo_url?[event.photo_url]:[],direction=eventDirections(event);
  return <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 dark:bg-black/85 p-3 backdrop-blur-md">
   <div role="dialog" aria-modal="true" aria-label={event.title+' details'} className="w-full max-w-lg max-h-[92dvh] overflow-y-auto space-y-4 rounded-3xl border border-[#DBDBDB] dark:border-fuchsia-500/65 bg-white dark:bg-[#1c1923] p-5 text-[#050505] dark:text-white shadow-2xl">
@@ -19,7 +20,7 @@ export const FlashEventDetailModal:React.FC<Props>=({event,pending,error,onClose
     <p className="font-bold">{admissionLabel(event)}</p>{event.admission_details&&<p>{event.admission_details}</p>}<p>RSVP is not a ticket or payment.</p>
    </div>
    {error&&<p role="alert" className="text-xs text-rose-600">{error}</p>}
-   <div className="flex flex-wrap gap-2">{!event.can_manage&&<button type="button" disabled={pending||(!event.is_attending&&event.attendee_count>=event.max_capacity)} onClick={()=>onRsvp(!event.is_attending)} className="flex-1 rounded-xl bg-[#0866FF] dark:bg-purple-500 px-3 py-3 text-xs font-black text-white disabled:opacity-50">{event.is_attending?'Cancel RSVP':event.attendee_count>=event.max_capacity?'Full':'RSVP'}</button>}<button type="button" disabled={pending} onClick={()=>onSave(!event.is_saved)} aria-pressed={event.is_saved} className="rounded-xl bg-[#E4E6EB] dark:bg-neutral-800 px-3 py-3 text-xs font-bold"><Bookmark className="inline w-4 h-4 me-1"/>{event.is_saved?'Saved':'Save'}</button>{direction&&<a href={direction} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#DBDBDB] dark:border-neutral-700 px-3 py-3 text-xs font-bold"><Navigation className="inline w-4 h-4 me-1"/>Directions</a>}{onViewPlace&&<button type="button" onClick={onViewPlace} className="rounded-xl border border-[#DBDBDB] dark:border-neutral-700 px-3 py-3 text-xs font-bold">View place</button>}</div>
+   <div className="flex flex-wrap gap-2"><GatheringCommunicationButton kind="event" id={event.id} title={event.title} profileId={profileId} eligible={event.can_manage||event.is_attending}/>{!event.can_manage&&<button type="button" disabled={pending||(!event.is_attending&&event.attendee_count>=event.max_capacity)} onClick={()=>onRsvp(!event.is_attending)} className="flex-1 rounded-xl bg-[#0866FF] dark:bg-purple-500 px-3 py-3 text-xs font-black text-white disabled:opacity-50">{event.is_attending?'Cancel RSVP':event.attendee_count>=event.max_capacity?'Full':'RSVP'}</button>}<button type="button" disabled={pending} onClick={()=>onSave(!event.is_saved)} aria-pressed={event.is_saved} className="rounded-xl bg-[#E4E6EB] dark:bg-neutral-800 px-3 py-3 text-xs font-bold"><Bookmark className="inline w-4 h-4 me-1"/>{event.is_saved?'Saved':'Save'}</button>{direction&&<a href={direction} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#DBDBDB] dark:border-neutral-700 px-3 py-3 text-xs font-bold"><Navigation className="inline w-4 h-4 me-1"/>Directions</a>}{onViewPlace&&<button type="button" onClick={onViewPlace} className="rounded-xl border border-[#DBDBDB] dark:border-neutral-700 px-3 py-3 text-xs font-bold">View place</button>}</div>
   </div>
  </div>;
 };
