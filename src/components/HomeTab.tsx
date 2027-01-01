@@ -13,7 +13,7 @@ import { HomeFlashDiscoveryPanel } from './HomeFlashDiscoveryPanel';
 import { HomeSocialFeed } from './HomeSocialFeed';
 import { VibePulsesCarousel } from './VibePulsesCarousel';
 import { HomeEventsSection } from './HomeEventsSection';
-import { HomeActivitiesSection } from './HomeActivitiesSection';
+import { HomeActivitiesPanel } from './home/HomeActivitiesPanel';
 import { askForAccount } from '../domains/d01_auth';
 import { HomeCheckIns } from './home/HomeCheckIns';
 import { HomeTrailsRail } from './home/HomeTrailsRail';
@@ -157,10 +157,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
       />
 
       {/* Home Activities Section */}
-      <HomeActivitiesSection
-        onNavigateTab={onNavigateTab}
-        onToast={showToast}
-      />
+      <HomeActivitiesPanel key={user?.id||'guest'} user={user} onToast={showToast} onSelectPlace={onSelectPlace}/>
 
       {/* ========================================================
           SOCIAL FEED: MY NETWORK | LOCAL VIBES | FOR YOU

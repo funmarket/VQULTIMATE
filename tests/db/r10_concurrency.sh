@@ -10,7 +10,7 @@ k=a1010000-0000-4000-8000-000000000095
 tmp=$(mktemp -d); first_pid= second_pid= first_fd=
 cleanup(){ [[ -z "$first_pid" ]] || kill "$first_pid" 2>/dev/null || true; [[ -z "$second_pid" ]] || kill "$second_pid" 2>/dev/null || true; rm -rf "$tmp"; }
 trap cleanup EXIT
-q -c "insert into auth.users(id,raw_user_meta_data) values ('$a','{\"handle\":\"r10race\"}'); insert into public.account_safety(auth_user_id,adult_confirmed_at) values('$a',now()) on conflict(auth_user_id) do update set adult_confirmed_at=excluded.adult_confirmed_at;insert into public.places(id,name,lat,lng) values('$v','R10 race venue',34.74,10.76);"
+q -c "insert into auth.users(id,raw_user_meta_data) values ('$a','{\"handle\":\"r10race\"}'); insert into public.profiles(id,handle,display_name) values ('usr_$a','r10race','r10race') on conflict(id) do nothing; insert into public.account_safety(auth_user_id,adult_confirmed_at) values('$a',now()) on conflict(auth_user_id) do update set adult_confirmed_at=excluded.adult_confirmed_at;insert into public.places(id,name,lat,lng) values('$v','R10 race venue',34.74,10.76);"
 prepare(){
  local id=$1
  q -c "set role authenticated;set request.jwt.claim.sub='$a';select public.r10_begin_media('$a','$id','meetup',jsonb_build_object('place_id','$v','place_title','Race venue','host_name','race','title','R10 race','description','','starts_at',now(),'expires_at',now()+interval '1 hour','max_capacity',4,'lat',34.74,'lng',10.76),'image/jpeg',12,repeat('a',64));insert into storage.objects(bucket_id,name,owner_id,metadata) values('vibe-media','meetups/r10/$a/$id.jpg','$a','{\"mimetype\":\"image/jpeg\",\"size\":12}');"

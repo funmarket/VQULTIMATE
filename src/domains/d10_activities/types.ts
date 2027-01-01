@@ -25,6 +25,11 @@ export interface PlaceMeetup {
   photoUrl?: string;
   is_live_checkin?: boolean;
   created_at: string;
+  category?: string;
+  cancelled_at?: string | null;
+  attendee_count?: number;
+  is_attending?: boolean;
+  gallery_urls?: string[];
 }
 
 export interface CreateMeetupInput {
@@ -48,4 +53,8 @@ export interface CreateMeetupInput {
   photo_url?: string;
   photoFile?: File;
   isLiveCheckin?: boolean;
+  activityCategory?: string;
+  endsAt?: string;
+  photoFiles?: File[];
+  publicationScope?: string;
 }

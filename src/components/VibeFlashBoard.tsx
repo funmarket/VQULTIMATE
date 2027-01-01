@@ -211,7 +211,7 @@ export const VibeFlashBoard: React.FC<VibeFlashBoardProps> = ({
                       <span className="truncate">{item.venue_name}</span>
                     </div>
                     <div className="flex items-center gap-1 text-[#075CE5] dark:text-fuchsia-400 font-bold shrink-0">
-                      <span>🔥 {item.going_ids.length}/{item.max_capacity}</span>
+                      <span>🔥 {(item.going_count ?? item.going_ids.length)}/{item.max_capacity}</span>
                     </div>
                   </div>
                 </div>

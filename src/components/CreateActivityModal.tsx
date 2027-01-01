@@ -1,241 +1,127 @@
-import React, { useState } from 'react';
-import { Footprints, X, Upload, MapPin, CheckCircle2, Image as ImageIcon, Flame } from 'lucide-react';
-import { UserProfile } from '../domains/d01_auth';
+import React,{useEffect,useRef,useState} from 'react';
+import { Footprints,X,Upload,MapPin,Image as ImageIcon,Flame } from 'lucide-react';
+import { askForAccount,type UserProfile } from '../domains/d01_auth';
+import { searchGatheringVenues,type GatheringVenue } from '../domains/d05_places';
+import { createPlaceMeetup,manageActivity,recoverActivityPublication,acknowledgeActivityPublication,cancelActivityPublication,type PlaceMeetup } from '../domains/d10_activities';
 
-interface CreateActivityModalProps {
-  user: UserProfile | null;
-  onClose: () => void;
-  onCreated: (newActivity: any) => void;
-  onToast: (msg: string) => void;
+const categories=['OUTDOORS','CREATIVE','PHOTOGRAPHY','CRAFT','WELLNESS','EXPLORATION','SOCIAL','MUSIC','OTHER'];
+const field='w-full bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-3 py-3 text-xs text-[#050505] dark:text-white focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500';
+const scope='home-activity';
+function localInput(d:Date){return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+interface CreateActivityModalProps{
+ user:UserProfile|null; existing?:PlaceMeetup|null; onClose:()=>void;
+ onCreated:(row:PlaceMeetup)=>void; onOpenFlash?:()=>void;
 }
-
-export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({ user, onClose, onCreated, onToast }) => {
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('OUTDOORS');
-  const [location, setLocation] = useState(user?.city || 'Sidi Bou Said');
-  const [isLive, setIsLive] = useState(true);
-  const [tagline, setTagline] = useState('Casual walk • LIVE');
-  const [isVibeFlash, setIsVibeFlash] = useState(false);
-  const [photos, setPhotos] = useState<string[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
-    const newPhotos: string[] = [...photos];
-    Array.from(files).forEach(file => {
-      if (newPhotos.length >= 4) {
-        onToast('Maximum 4 photos allowed per activity.');
-        return;
-      }
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-        onToast('Only JPEG, PNG, and WebP images are supported.');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        onToast('Image size must be under 5MB.');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (uploadEvent) => {
-        if (uploadEvent.target?.result) {
-          setPhotos(prev => [...prev, uploadEvent.target!.result as string].slice(0, 4));
-        }
-      };
-      reader.readAsDataURL(file);
-    });
-  };
-
-  const removePhoto = (index: number) => {
-    setPhotos(prev => prev.filter((_, i) => i !== index));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !location.trim()) {
-      onToast('Please enter activity title and location.');
-      return;
-    }
-    setIsSubmitting(true);
-    await new Promise(r => setTimeout(r, 800));
-
-    const activityItem = {
-      id: `act-${Date.now()}`,
-      title: title.trim(),
-      category: isVibeFlash ? 'VIBEFLASH' : category.toUpperCase(),
-      badge: isLive ? 'LIVE' : 'UPCOMING',
-      location: location.trim(),
-      author: user?.full_name || user?.username || 'District Explorer',
-      tagline: isVibeFlash ? '⚡ VibeFlash Spontaneous Gathering' : (isLive ? 'Casual gathering • LIVE' : tagline),
-      isLive,
-      is_vibeflash: isVibeFlash,
-      image: photos[0] || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80',
-      gallery: photos
-    };
-
-    onCreated(activityItem);
-    setIsSubmitting(false);
-    onToast(isVibeFlash ? 'VibeFlash spontaneous gathering posted successfully!' : 'Activity successfully posted to district feed!');
-    onClose();
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 bg-black/50 dark:bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn overflow-y-auto">
-      <div className="w-full max-w-lg bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-teal-500/50 rounded-3xl p-6 space-y-5 shadow-2xl text-[#050505] dark:text-white max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-[#E4E6EB] dark:border-neutral-800 pb-3">
-          <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-2xl bg-teal-50 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400 border border-teal-200 dark:border-teal-500/40">
-              <Footprints className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-            </div>
-            <h3 className="font-black text-lg tracking-wide text-[#050505] dark:text-white">Create Activity & VibeFlash</h3>
-          </div>
-          <button aria-label="Close" onClick={onClose} className="p-2 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-[#050505] dark:text-neutral-400 hover:bg-[#E4E6EB] dark:hover:text-white cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-[#262626] dark:text-neutral-300 mb-1">Activity Title *</label>
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Sunset Coastal Walk or Spontaneous Poker Night"
-              className="w-full bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-3 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-[#262626] dark:text-neutral-300 mb-1">Category</label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                disabled={isVibeFlash}
-                className="w-full bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-3 py-3 text-xs text-[#050505] dark:text-white focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500 disabled:opacity-50"
-              >
-                <option value="OUTDOORS">Outdoors</option>
-                <option value="CREATIVE">Creative</option>
-                <option value="PHOTOGRAPHY">Photography</option>
-                <option value="CRAFT">Craft</option>
-                <option value="WELLNESS">Wellness</option>
-                <option value="EXPLORATION">Exploration</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-[#262626] dark:text-neutral-300 mb-1">Status</label>
-              <select
-                value={isLive ? 'live' : 'upcoming'}
-                onChange={(e) => {
-                  const live = e.target.value === 'live';
-                  setIsLive(live);
-                  if (live) setTagline('Casual gathering • LIVE');
-                }}
-                className="w-full bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-3 py-3 text-xs text-[#050505] dark:text-white focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
-              >
-                <option value="live">Live Now</option>
-                <option value="upcoming">Upcoming</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-[#262626] dark:text-neutral-300 mb-1">Location *</label>
-            <input
-              type="text"
-              required
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="e.g. Sidi Bou Said"
-              className="w-full bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-3 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
-            />
-          </div>
-
-          {!isLive && !isVibeFlash && (
-            <div>
-              <label className="block text-xs font-bold text-[#262626] dark:text-neutral-300 mb-1">Schedule / Tagline</label>
-              <input
-                type="text"
-                value={tagline}
-                onChange={(e) => setTagline(e.target.value)}
-                placeholder="e.g. Now, 4:00 PM"
-                className="w-full bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl px-4 py-3 text-xs text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-[#0866FF] dark:focus:border-teal-500"
-              />
-            </div>
-          )}
-
-          {/* ACME V8: VibeFlash Spontaneous Activity Option (Separate from Event Flash Alerts) */}
-          <div className="rounded-2xl border border-[#0866FF]/25 dark:border-teal-500/40 bg-[#E7F3FF]/60 dark:bg-teal-950/20 p-3.5 flex items-center justify-between">
-            <div className="flex items-center space-x-2.5">
-              <div className="p-2 rounded-xl bg-teal-50 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400">
-                <Flame className="w-4 h-4" />
-              </div>
-              <div>
-                <h4 className="font-bold text-xs text-[#050505] dark:text-white">Post as VibeFlash (Spontaneous Meetup)</h4>
-                <p className="text-xs text-[#65676B] dark:text-neutral-400">For casual gatherings, school parties, and spontaneous meetups</p>
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={isVibeFlash}
-              onChange={(e) => setIsVibeFlash(e.target.checked)}
-              className="w-4 h-4 rounded accent-[#0866FF] dark:accent-teal-500 cursor-pointer"
-            />
-          </div>
-
-          {/* Add Photos Section */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-[#262626] dark:text-neutral-300 flex items-center space-x-1.5">
-                <ImageIcon className="w-3.5 h-3.5 text-[#075CE5] dark:text-teal-400" />
-                <span>Add Activity Photos ({photos.length}/4)</span>
-              </label>
-              <span className="text-xs text-[#65676B] dark:text-neutral-400">JPEG, PNG, WebP &lt; 5MB</span>
-            </div>
-
-            <div className="grid grid-cols-4 gap-2">
-              {photos.filter(p => Boolean(p && p.trim())).map((p, idx) => (
-                <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-[#DBDBDB] dark:border-neutral-700 bg-[#F0F2F5] dark:bg-neutral-950 group">
-                  <img src={p} alt="Upload preview" className="w-full h-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => removePhoto(idx)}
-                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/75 dark:bg-neutral-900/80 text-white flex items-center justify-center text-xs hover:bg-rose-600 transition"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-              {photos.length < 4 && (
-                <label className="aspect-square rounded-xl border-2 border-dashed border-[#DBDBDB] dark:border-neutral-700 hover:border-[#0866FF] dark:hover:border-teal-500 bg-[#FAFAFA] dark:bg-neutral-950 flex flex-col items-center justify-center cursor-pointer transition text-[#65676B] dark:text-neutral-400 hover:text-[#0866FF] dark:hover:text-teal-400">
-                  <Upload className="w-5 h-5 mb-1" />
-                  <span className="text-xs font-bold">Upload</span>
-                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handlePhotoSelect} className="hidden" />
-                </label>
-              )}
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-[#E4E6EB] dark:border-neutral-800 flex items-center justify-end space-x-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-xs font-bold text-[#050505] dark:text-neutral-300 hover:bg-[#E4E6EB] dark:hover:text-white cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="px-6 py-2.5 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] text-white dark:bg-gradient-to-r dark:from-teal-500 dark:to-cyan-600 dark:text-neutral-950 font-black text-xs hover:opacity-95 transition cursor-pointer shadow-lg disabled:opacity-50"
-            >
-              {isSubmitting ? 'Posting...' : 'Post Activity'}
-            </button>
-          </div>
-        </form>
-      </div>
+export const CreateActivityModal:React.FC<CreateActivityModalProps>=({user,existing,onClose,onCreated,onOpenFlash})=>{
+ const [title,setTitle]=useState(existing?.title||'');
+ const [description,setDescription]=useState(existing?.description||'');
+ const [category,setCategory]=useState(existing?.category||'');
+ const [when,setWhen]=useState<'now'|'scheduled'>(existing?'scheduled':'now');
+ const [startsAt,setStartsAt]=useState(()=>localInput(existing?new Date(existing.starts_at):new Date(Date.now()+30*60000)));
+ const [endsAt,setEndsAt]=useState(()=>localInput(existing?new Date(existing.expires_at):new Date(Date.now()+2*3600000)));
+ const [capacity,setCapacity]=useState(existing?.max_attendees||8);
+ const [query,setQuery]=useState('');
+ const [venues,setVenues]=useState<GatheringVenue[]>([]);
+ const [venueId,setVenueId]=useState(existing?.place_id||'');
+ const [venueStatus,setVenueStatus]=useState<'loading'|'ready'|'unavailable'>('loading');
+ const [venueRetry,setVenueRetry]=useState(0);
+ const [photos,setPhotos]=useState<{file:File;url:string}[]>([]);
+ const [photoError,setPhotoError]=useState(false);
+ const photoRef=useRef(photos);photoRef.current=photos;
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState<string|null>(null);
+ const live=useRef(false),inFlight=useRef(false);
+ useEffect(()=>{live.current=true;return()=>{live.current=false;photoRef.current.forEach(p=>URL.revokeObjectURL(p.url));};},[]);
+ useEffect(()=>{
+  if(existing)return;
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>{
+   setVenueStatus('loading');
+   searchGatheringVenues(query,ctrl.signal).then(rows=>{if(!ctrl.signal.aborted){setVenues(rows);setVenueStatus('ready');}}).catch(()=>{if(!ctrl.signal.aborted)setVenueStatus('unavailable');});
+  },200);
+  return()=>{clearTimeout(timer);ctrl.abort();};
+ },[query,venueRetry,existing]);
+ useEffect(()=>{
+  if(!user?.id||existing)return;
+  let current=true;setBusy(true);
+  recoverActivityPublication(user.id,scope).then(saved=>{
+   if(current&&saved){onCreated(saved);void acknowledgeActivityPublication(user.id,scope);}
+  }).catch(e=>{if(current)setError(e?.message||'Previous publication unavailable. Retry when connected.');}).finally(()=>{if(current)setBusy(false);});
+  return()=>{current=false;};
+ },[user?.id,existing]);
+ const addPhotos=(e:React.ChangeEvent<HTMLInputElement>)=>{
+  const selected=Array.from(e.target.files||[]);e.target.value='';
+  if(!selected.length)return;
+  if(photos.length+selected.length>4||selected.some(file=>!['image/jpeg','image/png','image/webp'].includes(file.type)||!file.size||file.size>5*1024*1024)){
+   setPhotoError(true);setError('Choose at most four JPG, PNG or WebP photos, up to 5 MB each.');return;
+  }
+  setPhotoError(false);setError(null);setPhotos(old=>[...old,...selected.map(file=>({file,url:URL.createObjectURL(file)}))]);
+ };
+ const removePhoto=(i:number)=>{URL.revokeObjectURL(photos[i].url);setPhotos(old=>old.filter((_,index)=>index!==i));setPhotoError(false);setError(null);};
+ async function close(){
+  if(busy||inFlight.current)return;
+  if(user&&!existing){try{await cancelActivityPublication(user.id,scope);}catch(e:any){if(live.current)setError(e?.message||'Could not cancel the unconfirmed publication.');return;}}
+  if(live.current)onClose();
+ }
+ async function submit(e:React.FormEvent){
+  e.preventDefault();if(inFlight.current||busy)return;
+  if(!user){askForAccount();return;}
+  if(photoError||!title.trim()||!category||!venueId){setError('Choose a venue, category and title, and resolve the photo selection.');return;}
+  const start=when==='now'?new Date():new Date(startsAt),end=new Date(endsAt);
+  if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start||end<=new Date()||!Number.isInteger(capacity)||capacity<1||capacity>500){
+   setError('Choose a valid end after the start and capacity from 1 to 500.');return;
+  }
+  inFlight.current=true;setBusy(true);setError(null);
+  try{
+   const saved=existing?await manageActivity(user.id,existing.id,{title,description,category,startsAt:start.toISOString(),endsAt:end.toISOString(),capacity}):
+     await createPlaceMeetup({creatorId:user.id,placeId:venueId,title,description,activityCategory:category,startsAt:start.toISOString(),endsAt:end.toISOString(),maxAttendees:capacity,photoFiles:photos.map(p=>p.file),publicationScope:scope,isLiveCheckin:when==='now'}).then(r=>{if(!r.success||!r.meetup)throw Error(r.error||'Activity was not confirmed.');return r.meetup;});
+   if(live.current){onCreated(saved);if(!existing)await acknowledgeActivityPublication(user.id,scope);}
+  }catch(e:any){if(live.current)setError(e?.message||'Activity was not confirmed.');}
+  finally{inFlight.current=false;if(live.current)setBusy(false);}
+ }
+ return <div className="fixed inset-0 z-[65] bg-black/50 dark:bg-black/80 backdrop-blur-md flex items-center justify-center p-3 overflow-y-auto" role="presentation">
+  <div role="dialog" aria-modal="true" aria-label={existing?'Edit activity':'Create activity'} className="w-full max-w-lg bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-teal-500/50 rounded-3xl p-5 space-y-4 shadow-2xl text-[#050505] dark:text-white max-h-[92dvh] overflow-y-auto">
+   <header className="flex items-center gap-3 border-b border-[#E4E6EB] dark:border-neutral-800 pb-3">
+    <Footprints className="w-6 h-6 text-[#075CE5] dark:text-teal-400"/><h3 className="flex-1 font-black text-lg">{existing?'Edit Activity':'Create Activity'}</h3>
+    <button aria-label="Close" type="button" disabled={busy} onClick={()=>void close()} className="p-2 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800"><X size={18}/></button>
+   </header>
+   <form onSubmit={submit} className="space-y-4">
+    <label className="block text-xs font-bold">Activity Title<input aria-label="Activity Title" required maxLength={120} className={field} value={title} onChange={e=>setTitle(e.target.value)}/></label>
+    <label className="block text-xs font-bold">Description<textarea aria-label="Description" className={field} maxLength={2000} rows={3} value={description} onChange={e=>setDescription(e.target.value)}/></label>
+    <div className="grid grid-cols-2 gap-3">
+     <label className="block text-xs font-bold">Category<select aria-label="Category" required className={field} value={category} onChange={e=>setCategory(e.target.value)}><option value="">Select category</option>{categories.map(value=><option key={value} value={value}>{value}</option>)}</select></label>
+     <label className="block text-xs font-bold">Capacity<input aria-label="Capacity" type="number" required min={1} max={500} className={field} value={capacity} onChange={e=>setCapacity(Number(e.target.value))}/></label>
     </div>
-  );
+    <div className="space-y-2">
+     <div className="flex items-center gap-1 text-xs font-bold"><MapPin size={14}/>Meeting point</div>
+     {existing?<p className="text-sm">{existing.place_name}</p>:<>
+       <label className="block text-xs font-bold">Search Places<input aria-label="Search Places" className={field} value={query} onChange={e=>{setQuery(e.target.value);setVenueId('');}} placeholder="Venue name or address"/></label>
+       <label className="block text-xs font-bold">Choose Place<select required aria-label="Choose Place" className={field} value={venueId} onChange={e=>setVenueId(e.target.value)}><option value="">Select a meeting point</option>{venues.map(v=><option key={v.place_id} value={v.place_id}>{v.name}{v.address?' · '+v.address:''}</option>)}</select></label>
+       {venueStatus==='loading'&&<p role="status" className="text-xs">Loading places…</p>}
+       {venueStatus==='unavailable'&&<button type="button" className="text-xs underline" onClick={()=>setVenueRetry(x=>x+1)}>Venue search unavailable. Retry</button>}
+       {venueStatus==='ready'&&!venues.length&&<p className="text-xs">No matching places.</p>}
+     </>}
+    </div>
+    {!existing&&<label className="block text-xs font-bold">Status<select aria-label="Activity status" className={field} value={when} onChange={e=>setWhen(e.target.value as 'now'|'scheduled')}><option value="now">Live Now</option><option value="scheduled">Upcoming</option></select></label>}
+    <div className="grid grid-cols-2 gap-3">
+     {when==='scheduled'&&<label className="block min-w-0 text-xs font-bold">Start date and time<input required type="datetime-local" className={field} value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></label>}
+     <label className="block min-w-0 text-xs font-bold">End date and time<input required type="datetime-local" className={field} value={endsAt} onChange={e=>setEndsAt(e.target.value)}/></label>
+    </div>
+    {!existing&&<div className="space-y-2">
+     <p className="flex items-center gap-1 text-xs font-bold"><ImageIcon size={14}/>Activity Photos ({photos.length}/4)</p>
+     <div className="grid grid-cols-4 gap-2">
+      {photos.map((p,i)=><div key={p.url} className="relative aspect-square rounded-xl overflow-hidden"><img src={p.url} alt={'Selected photo '+(i+1)} className="w-full h-full object-cover"/><button type="button" aria-label={'Remove photo '+(i+1)} disabled={busy} onClick={()=>removePhoto(i)} className="absolute top-1 right-1 bg-black/75 text-white rounded-full w-6 h-6">×</button></div>)}
+      {photos.length<4&&<label className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-[#DBDBDB] dark:border-neutral-700 rounded-xl cursor-pointer"><Upload size={18}/><span className="text-xs">Upload</span><input aria-label="Activity photos" type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={addPhotos} className="sr-only"/></label>}
+     </div>
+     {photoError&&<button type="button" className="text-xs underline" onClick={()=>{setPhotoError(false);setError(null);}}>Discard invalid selection</button>}
+    </div>}
+    {!existing&&onOpenFlash&&<button type="button" disabled={busy} onClick={onOpenFlash} className="w-full flex items-center gap-2 rounded-xl border border-[#0866FF]/25 dark:border-teal-600 p-3 text-xs font-bold text-start"><Flame size={18}/>Create a VibeFlash instead</button>}
+    {error&&<p role="alert" className="text-xs text-red-600 dark:text-rose-300">{error}</p>}
+    <footer className="flex gap-3 justify-end pt-3 border-t border-[#E4E6EB] dark:border-neutral-800">
+      <button type="button" disabled={busy} onClick={()=>void close()} className="px-4 py-3 rounded-xl bg-[#EFEFEF] dark:bg-neutral-800 text-xs font-bold">Cancel</button>
+      <button type="submit" disabled={busy} className="px-6 py-3 rounded-xl bg-[#0866FF] dark:bg-teal-500 text-white dark:text-neutral-950 text-xs font-black disabled:opacity-50">{busy?'Saving…':existing?'Save changes':'Post Activity'}</button>
+    </footer>
+   </form>
+  </div>
+ </div>;
 };

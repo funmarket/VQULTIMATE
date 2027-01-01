@@ -81,12 +81,14 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
   const [locating, setLocating] = useState(false);
   const locateVenue = async () => {
     setLocating(true); setErrorMsg(null);
-    const gps = await getDeviceLocation();
-    if (!gps.coords) { setErrorMsg(gps.error || 'Location unavailable.'); setLocating(false); return; }
-    if(placeId){setVenueName('');setAddress('');}
-    setPlaceId('');setPoint(gps.coords);
-    setPlaces(await fetchNearbyPlaces(gps.coords));
-    setLocating(false);
+    try {
+      const gps = await getDeviceLocation();
+      if (!gps.coords) { setErrorMsg(gps.error || 'Location unavailable.'); return; }
+      if(placeId){setVenueName('');setAddress('');}
+      setPlaceId('');setPoint(gps.coords);
+      setPlaces(await fetchNearbyPlaces(gps.coords));
+    } catch { setErrorMsg('Venue location unavailable.'); }
+    finally { setLocating(false); }
   };
   const [durationMinutes, setDurationMinutes] = useState<number>(120);
   const [entryType, setEntryType] = useState<'Free' | 'Paid' | 'Guestlist / Password'>('Free');
@@ -126,6 +128,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(locating||submitting)return;
     if (!user) {
       askForAccount();
       return;
@@ -250,6 +253,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
               <input
                 type="text"
                 value={venueName}
+                disabled={locating||submitting}
                 onChange={e => { setVenueName(e.target.value); if(placeId){setPlaceId(''); setPoint(null);} }}
                 placeholder="e.g. Secret Rooftop Loft"
                 className="w-full px-3.5 py-2.5 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-fuchsia-500 text-xs font-semibold"
@@ -260,6 +264,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
               <input
                 type="text"
                 value={address}
+                disabled={locating||submitting}
                 onChange={e => { setAddress(e.target.value); if(placeId){setPlaceId(''); setPoint(null);} }}
                 placeholder="e.g. Medina District"
                 className="w-full px-3.5 py-2.5 bg-[#F0F2F5] dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-xl text-[#050505] dark:text-white placeholder-[#65676B] dark:placeholder-neutral-500 focus:outline-none focus:border-fuchsia-500 text-xs font-semibold"
@@ -273,7 +278,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
               {locating ? 'Finding venue…' : 'Use current location as public venue point'}
             </button>
             {places.length > 0 && <label className="block">Or choose a nearby Place
-              <select aria-label="Choose nearby Place" value={placeId} onChange={e => {
+              <select aria-label="Choose nearby Place" disabled={locating||submitting} value={placeId} onChange={e => {
                 const selected = places.find(p => p.id === e.target.value);
                 setPlaceId(selected?.id ?? ''); setPoint(selected ? {lat:selected.lat,lng:selected.lng} : null);
                 if (selected) { setVenueName(selected.title);setAddress(selected.address); }
@@ -282,7 +287,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
                 {places.map(place => <option key={place.id} value={place.id}>{place.title}</option>)}
               </select>
             </label>}
-            <p>{point ? 'Public venue location selected.' : 'Venue location not selected.'}</p>
+            <p role="status">{locating ? 'Finding venue…' : point ? 'Public venue location selected.' : 'Venue location not selected.'}</p>
           </div>
 
           {/* Event Photo Input */}
@@ -351,7 +356,7 @@ export const CreateVibeFlashModal: React.FC<CreateVibeFlashModalProps> = ({
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting||locating}
             className="w-full py-3.5 px-4 rounded-xl font-black text-xs uppercase tracking-wider bg-fuchsia-600 hover:bg-fuchsia-500 text-white transition cursor-pointer shadow-lg shadow-fuchsia-600/30 disabled:opacity-50 flex items-center justify-center gap-2 mt-2"
           >
             <Send className="w-4 h-4" />

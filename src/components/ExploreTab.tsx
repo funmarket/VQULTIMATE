@@ -25,6 +25,7 @@ import { supabase } from '../lib/supabase';
 import { TrailDetailModal } from './TrailDetailModal';
 import { GuardianDetailModal } from './GuardianDetailModal';
 import { CurateTrailModal } from './CurateTrailModal';
+import { HomeActivitiesPanel } from './home/HomeActivitiesPanel';
 import { VibeFlashBoard } from './VibeFlashBoard';
 import { LiveSelfieModal } from './LiveSelfieModal';
 import { HireHandshakeModal } from './HireHandshakeModal';
@@ -413,6 +414,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
       {/* Vibe Flash Board (below the map) */}
       <VibeFlashBoard user={user} userCoords={locationState.coords ? { lat: locationState.coords.lat, lng: locationState.coords.lng } : undefined} onToast={showToast} />
+
+      <HomeActivitiesPanel key={user?.id||'guest'} user={user} onToast={showToast} onSelectPlace={onSelectPlace}/>
 
       <NearbyWaypoints
         places={places}

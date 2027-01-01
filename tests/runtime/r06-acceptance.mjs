@@ -90,8 +90,10 @@ try {
  await dialog.getByRole('button',{name:'Use current location as public venue point'}).click();
  await dialog.getByText('Public venue location selected.',{exact:true}).waitFor();
  await dialog.getByRole('combobox',{name:'Choose nearby Place'}).selectOption(venue);
+ // Switching from a selected Place to a public point must finish before venue label edits.
  await dialog.getByRole('button',{name:'Use current location as public venue point'}).click();
- await dialog.getByText('Public venue location selected.',{exact:true}).waitFor();
+ await dialog.getByRole('status').filter({hasText:'Public venue location selected.'}).waitFor();
+ assert.equal(await dialog.getByRole('combobox',{name:'Choose nearby Place'}).inputValue(),'');
  await dialog.getByPlaceholder('e.g. Secret Rooftop Loft').fill('Sfax public venue');
  await dialog.getByRole('button',{name:/Publish Vibe Flash Now/}).click();
  await eventually(async()=>sql("select lat||':'||lng from public.vibe_flash_events where title='R06 explicit public point' and place_id is null")==='34.74:10.76','real captured venue persisted');
