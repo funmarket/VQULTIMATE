@@ -4,8 +4,10 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {readFileSync} from 'node:fs';
 import {gatheringPage,mergeGatheringRows,validGatheringCursor,GATHERING_PAGE_SIZE} from '../src/lib/gatheringPagination.ts';
-import {HomeActivitiesSection} from '../src/components/HomeActivitiesSection.tsx';
-import {HomeEventsSection} from '../src/components/HomeEventsSection.tsx';
+import {register} from 'node:module';
+register('./helpers/mock-loader.mjs',import.meta.url);
+const {HomeActivitiesSection}=await import('../src/components/HomeActivitiesSection.tsx');
+const {HomeEventsSection}=await import('../src/components/HomeEventsSection.tsx');
 const start='2099-01-01T00:00:00.123456+00:00';
 const id=n=>'c0de0000-0000-4000-8000-'+String(n).padStart(12,'0');
 test('bounded lookahead keeps precise canonical tie-breaking and deduplicates overlapping pages',()=>{

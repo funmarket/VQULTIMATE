@@ -3,7 +3,9 @@ import test from 'node:test';
 import fs from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { HomeActivitiesSection } from '../src/components/HomeActivitiesSection.tsx';
+import {register} from 'node:module';
+register('./helpers/mock-loader.mjs',import.meta.url);
+const {HomeActivitiesSection}=await import('../src/components/HomeActivitiesSection.tsx');
 
 const read = p => fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const row={id:'a-fixture',title:'City photography walk',category:'ART & CULTURE',description:'Meet at the real venue',place_id:'p-fixture',place_title:'Museum',place_name:'Museum',host_name:'Host',creator_handle:'@Host',creator_id:'usr_test',host_user_id:'usr_test',starts_at:'2020-01-01T00:00:00Z',expires_at:'2099-01-01T00:00:00Z',attendee_count:2,max_attendees:5,is_attending:false,lat:36.8,lng:10.18,attendee_ids:[],attendee_handles:[]};
