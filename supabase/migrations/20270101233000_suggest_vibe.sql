@@ -143,18 +143,18 @@ grant execute on function public.sv01_submit(uuid,uuid,text,text,text),public.sv
 -- Use exactly the same actor lock as submission so an in-flight request either
 -- commits before deletion or observes the missing profile after deletion.
 create function private.sv01_erase_account(p_actor uuid)
-returns void language plpgsql security definer set search_path='' as $
+returns void language plpgsql security definer set search_path='' as $$
 begin
  perform pg_advisory_xact_lock(hashtextextended('d11:sv01:'||p_actor::text,0));
  delete from private.sv01_suggestions where actor=p_actor;
  update private.sv01_suggestions set reviewed_by=null where reviewed_by=p_actor;
-end $;
+end $$;
 revoke all on function private.sv01_erase_account(uuid) from public,anon,authenticated,service_role;
 
 -- CREATE OR REPLACE retains the already restricted service-role-only ACL.
 -- Body is the exact current account-erasure implementation with one D11 call.
 create or replace function public.vq_erase_account(p_account_id uuid) returns void
-language plpgsql security definer set search_path = '' as $
+language plpgsql security definer set search_path = '' as $$
 declare v_key text := p_account_id::text; ids text[]; v_balance numeric; v_trails text[]; nobody constant uuid := '00000000-0000-0000-0000-000000000000';
 begin
   if exists(select 1 from public.vq_admin_assignments a where a.auth_user_id = p_account_id and a.active) then
@@ -248,5 +248,5 @@ begin
   delete from public.vq_admin_assignments where auth_user_id = p_account_id;
   delete from public.s00_test_identity_links where auth_user_id = p_account_id;
   delete from public.profiles where id = any(ids);
-end $;
+end $$;
 commit;
