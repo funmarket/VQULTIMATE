@@ -1,3 +1,6 @@
+export type GatheringNotificationDestination = { kind: 'activity' | 'event'; id: string };
+export type NotificationDestination = GatheringNotificationDestination | { kind: 'dm'; id: string } | { kind: 'requests' };
+
 export interface AppNotification {
   id: string;
   title: string;
@@ -7,6 +10,7 @@ export interface AppNotification {
   read: boolean;
   action_label?: string;
   action_url?: string;
+  destination?: NotificationDestination;
 }
 
 export interface NotificationSnapshot {

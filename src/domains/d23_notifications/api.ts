@@ -1,5 +1,21 @@
 import { supabase } from '@/lib/supabase';
-import type { AppNotification, NotificationSnapshot } from './types';
+import type { AppNotification, NotificationSnapshot, NotificationDestination } from './types';
+
+/** Parse the owned inbox's action contract. Only DM notices may use a legacy
+ * bare recipient; all other actions must match a known destination exactly. */
+export function notificationDestination(type: unknown, action: unknown): NotificationDestination | undefined {
+  if (typeof action !== 'string') return undefined;
+  if (action === 'requests') return { kind: 'requests' };
+  const gathering = /^(activity|event):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(action);
+  if (gathering && (type === 'system' || type === 'alert')) {
+    return { kind: gathering[1].toLowerCase() as 'activity' | 'event', id: gathering[2].toLowerCase() };
+  }
+  if (type === 'dm') {
+    const id = action.startsWith('dm:') ? action.slice(3) : action;
+    if (/^[A-Za-z0-9_-]{1,160}$/.test(id)) return { kind: 'dm', id };
+  }
+  return undefined;
+}
 
 function toNotification(row: Record<string, unknown>): AppNotification {
   return {
@@ -7,7 +23,8 @@ function toNotification(row: Record<string, unknown>): AppNotification {
     message: String(row.message || ''), type: (row.type || 'system') as AppNotification['type'],
     created_at: String(row.created_at), read: row.read === true,
     action_label: typeof row.action_label === 'string' ? row.action_label : undefined,
-    action_url: typeof row.action_url === 'string' ? row.action_url : undefined
+    action_url: typeof row.action_url === 'string' ? row.action_url : undefined,
+    destination: notificationDestination(row.type, row.action_url)
   };
 }
 

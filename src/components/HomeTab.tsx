@@ -20,6 +20,7 @@ import { askForAccount } from '../domains/d01_auth';
 import { HomeCheckIns } from './home/HomeCheckIns';
 import { HomeTrailsRail } from './home/HomeTrailsRail';
 import { HomeGuardiansRail } from './home/HomeGuardiansRail';
+import type { GatheringNotificationDestination } from '../domains/d23_notifications';
 import { HomeCommentsModal } from './home/HomeCommentsModal';
 
 interface HomeTabProps {
@@ -28,9 +29,11 @@ interface HomeTabProps {
   pulseParticipation: PulseParticipation;
   onSelectPlace: (place: VibePlace) => void;
   onInspectUser?: (profile: UserProfile) => void;
+  requestedGathering?: GatheringNotificationDestination | null;
+  onGatheringRequestOpened?: (destination:GatheringNotificationDestination)=>void;
 }
 
-export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectPlace, onInspectUser, pulseParticipation }) => {
+export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectPlace, onInspectUser, pulseParticipation, requestedGathering, onGatheringRequestOpened }) => {
   const [guardians, setGuardians] = useState<VibeGuardian[]>([]);
   const [places, setPlaces] = useState<VibePlace[]>([]);
   const [trails, setTrails] = useState<CulturalTrail[]>([]);
@@ -101,6 +104,12 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
   };
 
   const events=useOfficialEvents(user,null,onSelectPlace,showToast);
+  useEffect(()=>{
+    if(requestedGathering?.kind==='event'){
+      events.openDetails(requestedGathering.id);
+      onGatheringRequestOpened?.(requestedGathering);
+    }
+  },[requestedGathering,events.openDetails,onGatheringRequestOpened]);
   const browseEvents=()=>document.getElementById('home-official-events')?.scrollIntoView({behavior:'smooth',block:'start'});
 
   const handleViewCityMap = (city?: CityPulse) => {
@@ -186,7 +195,9 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
       <OfficialEventsPanel controller={events} anchorId="home-official-events"/>
 
       {/* Home Activities Section */}
-      <HomeActivitiesPanel key={'home-activities-'+(user?.id||'guest')} user={user} onToast={showToast} onSelectPlace={onSelectPlace}/>
+      <HomeActivitiesPanel key={'home-activities-'+(user?.id||'guest')} user={user} onToast={showToast} onSelectPlace={onSelectPlace}
+        requestedActivityId={requestedGathering?.kind==='activity'?requestedGathering.id:null}
+        onRequestedActivityOpened={()=>{if(requestedGathering?.kind==='activity')onGatheringRequestOpened?.(requestedGathering);}}/>
 
       {/* ========================================================
           SOCIAL FEED: MY NETWORK | LOCAL VIBES | FOR YOU

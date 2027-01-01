@@ -30,6 +30,8 @@ run -At -f tests/db/d04_pulse_activity.sql
 run -At -f tests/db/d13_media_integrity.sql
 run -At -f tests/db/g01_gathering_communication.sql
 bash tests/db/g01_concurrency.sh
+run -At -f tests/db/g02_reminders.sql
+bash tests/db/g02_concurrency.sh
 run -At -f tests/db/gathering_discovery.sql
 run -At -f tests/db/vq_event_scale.sql
-echo 'R04/R05/R06/R08/R10/A01/E01/G01 RELEASED NON-KARMA PROFILE PASSED'
+echo 'R04/R05/R06/R08/R10/A01/E01/G01/G02 RELEASED NON-KARMA PROFILE PASSED'

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { BottomNav, TabType } from './components/BottomNav';
 import { HomeTab } from './components/HomeTab';
@@ -14,7 +14,8 @@ import { AccountPrompt } from './components/AccountPrompt';
 import { AccountGate } from './components/safety/AccountGate';
 import { onHiddenPeopleChanged } from './domains/d21_safety';
 import { useBellCount } from './components/useBellCount';
-import { useNotificationInbox } from './domains/d23_notifications';
+import { useNotificationInbox, type NotificationDestination, type GatheringNotificationDestination } from './domains/d23_notifications';
+import { fetchPublicProfile } from './domains/d02_profiles';
 
 // Only Home ships in the first load; other tabs and dialogs are fetched when first opened.
 const ExploreTab = lazy(() => import('./components/ExploreTab').then(m => ({ default: m.ExploreTab })));
@@ -33,8 +34,13 @@ export default function App() {
   const mainScrollRef = useRef<HTMLElement>(null);
   const [activeTab, setActiveTab] = useState<TabType>('home');
   const [cityFocus, setCityFocus] = useState<CityMapFocus | null>(null);
+  const [gatheringRequest, setGatheringRequest] = useState<{destination:GatheringNotificationDestination; sessionKey:number; profile:string}|null>(null);
+  const [notificationDmScope,setNotificationDmScope]=useState<{sessionKey:number;profile:string}|null>(null);
+  const destinationGeneration=useRef(0);
   const pulseParticipation = usePulsePresence(user?.id);
   const navigateTab = (tab: TabType, focus: CityMapFocus | null = null) => {
+    ++destinationGeneration.current;
+    setGatheringRequest(null);
     setCityFocus(tab === 'explore' ? focus : null);
     setActiveTab(tab);
   };
@@ -57,6 +63,13 @@ export default function App() {
   useEffect(() => onAccountNeeded(() => setIsAccountPromptOpen(true)), []);
   const notificationInbox = useNotificationInbox(user?.id, isNotificationsOpen);
   const unreadCount = useBellCount(notificationInbox);
+  const scopedRequest=gatheringRequest?.sessionKey===notificationInbox.sessionKey&&gatheringRequest.profile===user?.id&&notificationInbox.canAct()?gatheringRequest.destination:null;
+  const consumeGatheringRequest=useCallback((destination:GatheringNotificationDestination)=>setGatheringRequest(old=>old?.destination===destination?null:old),[]);
+  const canShowMessages=!notificationDmScope||(notificationDmScope.sessionKey===notificationInbox.sessionKey&&notificationDmScope.profile===user?.id);
+  useEffect(()=>{
+    if(gatheringRequest&&!scopedRequest)setGatheringRequest(null);
+    if(!canShowMessages){setIsMessagesOpen(false);setMessageRecipient(null);setMessageTab('feed');setNotificationDmScope(null);}
+  },[gatheringRequest,scopedRequest,canShowMessages]);
   useEffect(() => { if (!isMessagesOpen) void notificationInbox.refresh(); }, [isMessagesOpen, notificationInbox.refresh]);
 
   const showToast = (msg: string) => {
@@ -74,12 +87,34 @@ export default function App() {
   useEffect(() => onHiddenPeopleChanged(() => {
     setListsVersion(version => version + 1);
     setInspectedProfile(null);
+    setGatheringRequest(null);
+    ++destinationGeneration.current;
     setIsMessagesOpen(false);
     setMessageRecipient(null);
     showToast(t('safety.changed'));
   }), [t]);
 
   const closeProfile = () => { setIsProfileOpen(false); setAccountPanel(null); };
+  const openNotificationDestination = async (destination:NotificationDestination) => {
+    if (!notificationInbox.canAct() || !notificationInbox.profile) return;
+    const run=++destinationGeneration.current;
+    const scope={sessionKey:notificationInbox.sessionKey,profile:notificationInbox.profile};
+    if(destination.kind==='activity'||destination.kind==='event'){
+      setIsNotificationsOpen(false);closeProfile();setSelectedPlace(null);setInspectedProfile(null);
+      setIsMessagesOpen(false);setMessageRecipient(null);setMessageTab('feed');setNotificationDmScope(null);
+      navigateTab('home');setGatheringRequest({destination, ...scope});
+      return;
+    }
+    if(destination.kind==='dm'){
+      // A typed DM action must resolve an actual profile before opening D14.
+      let profile:UserProfile|null=null;
+      try{profile=await fetchPublicProfile(destination.id);}catch{/* unavailable */}
+      if(run!==destinationGeneration.current||!notificationInbox.canAct())return;
+      if(!profile){showToast('Message recipient unavailable.');return;}
+      setMessageRecipient(profile.id);setMessageTab('feed');
+    }else{setMessageRecipient(null);setMessageTab('requests');}
+    setNotificationDmScope(scope);setIsNotificationsOpen(false);closeProfile();setIsMessagesOpen(true);
+  };
   const isRtl = lang === 'ar';
 
   return (
@@ -101,7 +136,7 @@ export default function App() {
       <div className="max-w-md mx-auto w-full box-border shrink-0">
         <Navbar
           user={user}
-          onOpenNotifications={() => setIsNotificationsOpen(true)}
+          onOpenNotifications={() => {++destinationGeneration.current;setIsNotificationsOpen(true);}}
           onOpenProfile={() => setIsProfileOpen(true)}
           unreadCount={unreadCount}
         />
@@ -113,8 +148,10 @@ export default function App() {
       <main key={listsVersion} ref={mainScrollRef} className="max-w-md mx-auto px-4 pt-4 w-full box-border flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain pb-24">
         <ErrorScreen key={activeTab} area={activeTab} kind="tab">
           {activeTab === 'home' && (
-            <HomeTab
+            <HomeTab key={notificationInbox.sessionKey}
               user={user}
+              requestedGathering={scopedRequest}
+              onGatheringRequestOpened={consumeGatheringRequest}
               onNavigateTab={navigateTab}
               pulseParticipation={pulseParticipation}
               onSelectPlace={(place) => setSelectedPlace(place)}
@@ -154,13 +191,8 @@ export default function App() {
           <NotificationModal
             key={notificationInbox.sessionKey}
             inbox={notificationInbox}
-            onClose={() => setIsNotificationsOpen(false)}
-            onOpenRequests={() => {
-              setIsNotificationsOpen(false);
-              setMessageRecipient(null);
-              setMessageTab('requests');
-              setIsMessagesOpen(true);
-            }}
+            onClose={() => {++destinationGeneration.current;setIsNotificationsOpen(false);}}
+            onOpenDestination={destination=>void openNotificationDestination(destination)}
           />
         )}
       </Suspense>
@@ -168,8 +200,8 @@ export default function App() {
 
       <ErrorScreen area="messages" kind="window" onClose={() => { setIsMessagesOpen(false); setMessageRecipient(null); setMessageTab('feed'); }}>
       <Suspense fallback={null}>
-        {isMessagesOpen && (
-          <PulseDmModal key={user?.id || "guest"} user={user} initialRecipient={messageRecipient} initialTab={messageTab} onClose={() => { setIsMessagesOpen(false); setMessageRecipient(null); setMessageTab('feed'); }} />
+        {isMessagesOpen && canShowMessages && (
+          <PulseDmModal key={JSON.stringify([notificationInbox.sessionKey,user?.id || 'guest',messageRecipient,messageTab])} user={user} initialRecipient={messageRecipient} initialTab={messageTab} onClose={() => { setIsMessagesOpen(false); setMessageRecipient(null); setMessageTab('feed'); }} />
         )}
       </Suspense>
       </ErrorScreen>
@@ -208,6 +240,7 @@ export default function App() {
             onToast={showToast}
             onMessage={(profile) => {
               setInspectedProfile(null);
+              setNotificationDmScope(null);setMessageTab('feed');
               setMessageRecipient(profile.id);
               setIsMessagesOpen(true);
             }}
@@ -232,7 +265,7 @@ export default function App() {
               onOpenAdmin={() => setIsAdminOpen(true)}
               onOpenNotifications={() => setIsNotificationsOpen(true)}
               unreadNotificationsCount={unreadCount}
-              onOpenMessages={() => { setMessageRecipient(null); setIsMessagesOpen(true); }}
+              onOpenMessages={() => { setNotificationDmScope(null);setMessageTab('feed');setMessageRecipient(null); setIsMessagesOpen(true); }}
               onOpenPurse={() => navigateTab('purse')}
               onNavigateHome={() => navigateTab('home')}
             />

@@ -43,6 +43,7 @@
 - [ ] Physical Android/iOS acceptance and load testing beyond the isolated fixture remain prelaunch tasks.
 
 ## Remaining
-- [ ] D23 reminders and typed Activity/Event notification destinations; dedup, eligibility and actual saved schedule; preserve existing inbox and DM actions.
+- [x] G02 implementation candidate: D23 explicit participant opt-ins, bounded server delivery and typed Activity/Event/DM/request destinations using exact-ID reads. Existing inbox and notification counts retained.
+- [ ] G02 exact-head CI and isolated browser/database acceptance; owner-approved hosted migration and separate protected Cron activation. Confirm actual scheduled execution independently of manual invocation.
 - [ ] Suggest Vibe genuine review receipt, separate from official Event publication and timed alerts.
 - [ ] Circles only after the existing gathering features are functional.
