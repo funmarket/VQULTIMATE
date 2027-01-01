@@ -38,7 +38,7 @@ interface VibeTabProps {
 export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
   const [activeSubTab, setActiveSubTab] = useState<'gossip' | 'drift' | 'vibes' | 'orbit' | 'echo' | 'pulls'>('gossip');
   const [posts, setPosts] = useState<VibePostItem[]>([]);
-  const [demoProfiles, setDemoProfiles] = useState<UserProfile[]>([]);
+  const [communityProfiles, setCommunityProfiles] = useState<UserProfile[]>([]);
   const [orbitProfiles, setOrbitProfiles] = useState<UserProfile[]>([]);
   const [echoProfiles, setEchoProfiles] = useState<UserProfile[]>([]);
   const matching = useMatchingInbox(user?.id || '', activeSubTab);
@@ -69,7 +69,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
 
   useEffect(() => {
     fetchVibePosts().then(setPosts);
-    fetchDemoProfiles().then(setDemoProfiles);
+    fetchDemoProfiles().then(setCommunityProfiles);
     fetchDriftRooms().then(setDriftRooms);
   }, []);
 
@@ -248,7 +248,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
       <div className="space-y-2">
         <div className="flex items-center justify-between px-1">
           <span className="text-xs uppercase tracking-widest font-bold text-[#65676B] dark:text-neutral-400">
-            Active Crew & Guardians ({demoProfiles.length})
+            Community profiles ({communityProfiles.length})
           </span>
           <div className="flex items-center space-x-1">
             <button
@@ -270,13 +270,13 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
 
         <div
           ref={scrollContainerRef}
-          className="flex items-center space-x-3 overflow-x-auto pb-2 scrollbar-none px-1"
+          role="group" aria-label="Community profiles" tabIndex={0}
+          className="flex items-center space-x-3 overflow-x-auto pb-2 scrollbar-none px-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#075CE5] dark:focus-visible:outline-teal-400"
         >
-          {demoProfiles.map((p) => (
+          {communityProfiles.map((p) => (
             <div
               key={p.id}
-              onClick={() => setSelectedProfile(p)}
-              className="flex-shrink-0 w-36 rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-3 flex flex-col items-center text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-lg hover:border-[#0866FF] dark:hover:border-teal-500/50 transition cursor-pointer"
+              className="relative flex-shrink-0 w-36 rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 p-3 flex flex-col items-center text-center space-y-2 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-lg hover:border-[#0866FF] dark:hover:border-teal-500/50 transition cursor-pointer"
             >
               <div className="relative">
                 <Avatar
@@ -284,7 +284,6 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
                   alt={p.username || 'user'}
                   className="w-12 h-12 rounded-full object-cover border-2 border-[#0866FF] dark:border-orange-500 shadow"
                 />
-                <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 dark:bg-emerald-400 border-2 border-white dark:border-neutral-900 animate-pulse" />
               </div>
               <div className="min-w-0 w-full">
                 <h5 className="font-bold text-xs text-[#050505] dark:text-white truncate">{p.full_name || 'Explorer'}</h5>
@@ -293,6 +292,8 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
               <span className="text-xs bg-[#E7F3FF] text-[#075CE5] dark:bg-orange-500/20 dark:text-orange-300 px-2 py-0.5 rounded-full font-bold uppercase truncate max-w-full">
                 {p.tier || p.role}
               </span>
+              <button type="button" aria-label={`View profile: ${p.full_name || p.username || 'Explorer'}`} aria-haspopup="dialog" onClick={() => setSelectedProfile(p)}
+                className="absolute inset-0 z-10 w-full h-full rounded-2xl cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#075CE5] dark:focus-visible:ring-teal-400" />
             </div>
           ))}
         </div>
@@ -312,7 +313,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
 
       {/* 6 Tabs: GOSSIP, DRIFT, VIBES, ORBIT, ECHO, PULLS */}
       <div className="space-y-1.5">
-        <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none" role="tablist">
+        <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none" role="tablist" aria-label="Vibe sections">
           {subTabs.map((tab) => {
             const isActive = activeSubTab === tab.id;
             return (
@@ -320,8 +321,20 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
                 key={tab.id}
                 role="tab"
                 aria-selected={isActive}
+                id={`vibe-tab-${tab.id}`} aria-controls="vibe-section-panel" tabIndex={isActive ? 0 : -1}
+                onKeyDown={event => {
+                  if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+                  event.preventDefault();
+                  const index = subTabs.findIndex(item => item.id === tab.id);
+                  const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+                  const step = (event.key === 'ArrowRight' ? 1 : -1) * (rtl ? -1 : 1);
+                  const next = event.key === 'Home' ? 0 : event.key === 'End' ? subTabs.length - 1 : (index + step + subTabs.length) % subTabs.length;
+                  const tabs = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+                  tabs?.[next]?.focus();
+                  tabs?.[next]?.click();
+                }}
                 onClick={() => setActiveSubTab(tab.id as any)}
-                className={`px-4 py-2 rounded-xl text-xs font-black tracking-wider whitespace-nowrap transition-all duration-300 flex items-center space-x-1.5 cursor-pointer ${
+                className={`px-4 py-2 rounded-xl text-xs font-black tracking-wider whitespace-nowrap transition-all duration-300 flex items-center space-x-1.5 cursor-pointer shrink-0 min-h-6 min-w-6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#075CE5] dark:focus-visible:outline-teal-400 ${
                   isActive
                     ? `bg-[#E7F3FF] text-[#075CE5] border border-[#0866FF]/30 shadow-sm ${tab.darkActive}`
                     : 'bg-white text-[#65676B] border border-[#DBDBDB] hover:text-[#050505] dark:bg-neutral-900/60 dark:text-neutral-400 dark:border-neutral-800 dark:hover:text-white'
@@ -359,6 +372,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
         </div>
       </div>
 
+      <div role="tabpanel" id="vibe-section-panel" aria-labelledby={`vibe-tab-${activeSubTab}`} tabIndex={0} className="space-y-4 focus-visible:outline-2 focus-visible:outline-[#075CE5] dark:focus-visible:outline-teal-400">
       <GossipPanel
         setActivePostId={setActivePostId}
         setComments={setComments}
@@ -423,6 +437,8 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
         matchingStatus={matching.status}
         setSelectedProfile={setSelectedProfile}
       />
+
+      </div>
 
       <SecureChatModal
         key={(user?.id || "guest") + ":" + (activeChatUser?.id || "")}

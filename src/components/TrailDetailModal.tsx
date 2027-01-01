@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useDialogKeyboard } from '../lib/useDialogKeyboard';
 import { SafetyMenu } from './safety/SafetySheet';
 import {
   X, Clock, Route, GitFork, Download, Heart, Footprints, Car, Bus, Map,
@@ -25,6 +26,7 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
   onToast,
   onAdoptTrail, onToggleSave, isSaved = false, onReserveTour
 }) => {
+  const dialogRef = useDialogKeyboard(onClose);
   const [completedStops, setCompletedStops] = useState<Set<string>>(new Set());
   const [isCached, setIsCached] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -117,7 +119,7 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 dark:bg-black/90 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
-      <div className="w-full sm:max-w-lg bg-white dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl text-[#050505] dark:text-white max-h-[92vh] flex flex-col">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={trail.title} tabIndex={-1} className="w-full sm:max-w-lg bg-white dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl text-[#050505] dark:text-white max-h-[92vh] flex flex-col">
         {/* Edge-to-Edge Hero Image matching reference image_86e0ae07.png */}
         <div className="relative h-64 sm:h-72 w-full bg-[#F0F2F5] dark:bg-neutral-900 flex-shrink-0">
           <img
@@ -130,7 +132,7 @@ export const TrailDetailModal: React.FC<TrailDetailModalProps> = ({
           {/* Close Button Top Right */}
           <button
             onClick={onClose}
-            aria-label="Close Trail Detail"
+            aria-label="Close Trail Detail" data-dialog-initial-focus
             className="absolute top-4 right-4 p-2 rounded-full bg-black/70 dark:bg-neutral-950/70 hover:bg-black dark:hover:bg-neutral-900 text-white transition backdrop-blur-md border border-white/10 cursor-pointer z-10"
           >
             <X className="w-4 h-4" />

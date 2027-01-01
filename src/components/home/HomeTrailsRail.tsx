@@ -11,15 +11,15 @@ export function HomeTrailsRail({ trails, onSelect }: { trails: CulturalTrail[]; 
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
           <h2 className="text-lg font-bold flex items-center space-x-2 text-[#050505] dark:text-white">
             <Award className="w-5 h-5 text-amber-500 dark:text-amber-400" />
             <span>Cultural Vibes Trails & Tours</span>
           </h2>
           <p className="text-xs text-[#65676B] dark:text-neutral-400">Curated multi-stop circuits & pro guided expeditions</p>
         </div>
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-3">
           {trails.length > 3 && (
             <button
               type="button"
@@ -52,13 +52,13 @@ export function HomeTrailsRail({ trails, onSelect }: { trails: CulturalTrail[]; 
       {trails.length > 0 ? (
         <div
           ref={scrollRef}
-          className="flex items-center space-x-3.5 overflow-x-auto pb-3 scrollbar-none px-1"
+          role="group" aria-label="Cultural trails and tours" tabIndex={0}
+          className="flex items-center space-x-3.5 overflow-x-auto pb-3 scrollbar-none px-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#075CE5] dark:focus-visible:outline-teal-400"
         >
           {(showAll ? trails : trails.slice(0, 3)).map((t) => (
             <div
               key={t.id}
-              onClick={() => onSelect(t)}
-              className="w-72 sm:w-80 flex-shrink-0 rounded-3xl overflow-hidden bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 hover:border-[#0866FF] dark:hover:border-amber-500/60 transition duration-300 cursor-pointer group flex flex-col shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-xl"
+              className="relative w-72 sm:w-80 flex-shrink-0 rounded-3xl overflow-hidden bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800 hover:border-[#0866FF] dark:hover:border-amber-500/60 transition duration-300 cursor-pointer group flex flex-col shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-xl"
             >
               <div className="relative h-40 w-full overflow-hidden bg-neutral-200 dark:bg-neutral-950">
                 <img
@@ -123,6 +123,8 @@ export function HomeTrailsRail({ trails, onSelect }: { trails: CulturalTrail[]; 
                   </span>
                 </div>
               </div>
+              <button type="button" aria-label={`Explore trail: ${t.title}`} aria-haspopup="dialog" onClick={() => onSelect(t)}
+                className="absolute inset-0 z-10 w-full h-full rounded-3xl cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#075CE5] dark:focus-visible:ring-teal-400" />
             </div>
           ))}
         </div>

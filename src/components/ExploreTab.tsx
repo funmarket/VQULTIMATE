@@ -359,17 +359,18 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
       )}
 
       {/* Category Chips */}
-      <div className="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none">
+      <div role="group" aria-label="Place categories" tabIndex={0} className="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#075CE5] dark:focus-visible:outline-teal-400">
         {categories.map((cat) => (
           <button
             key={cat}
+            type="button" aria-pressed={selectedCategory === cat}
             onClick={() => {
               setSelectedCategory(cat);
               recordCategoryClick(cat);
             }}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all duration-300 cursor-pointer ${
+            className={`px-3.5 py-1.5 min-w-6 min-h-6 shrink-0 rounded-full text-xs font-bold whitespace-nowrap transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#075CE5] dark:focus-visible:outline-teal-400 ${
               selectedCategory === cat
-                ? 'bg-[#0866FF] dark:bg-gradient-to-r dark:from-orange-500 dark:to-amber-600 text-white shadow-sm dark:shadow-lg dark:shadow-orange-500/30 border border-[#0866FF] dark:border-orange-400/50'
+                ? 'bg-[#0866FF] dark:bg-gradient-to-r dark:from-orange-500 dark:to-amber-600 text-white dark:text-neutral-950 shadow-sm dark:shadow-lg dark:shadow-orange-500/30 border border-[#0866FF] dark:border-orange-400/50'
                 : 'bg-white dark:bg-neutral-900 text-[#65676B] dark:text-neutral-400 border border-[#DBDBDB] dark:border-neutral-800 hover:bg-[#EFEFEF] dark:hover:bg-neutral-800 hover:text-[#050505] dark:hover:text-white'
             }`}
           >
