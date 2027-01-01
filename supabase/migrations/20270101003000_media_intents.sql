@@ -1,5 +1,8 @@
 -- R10: one actor-owned, immutable media publication intent; existing domain rows remain canonical.
 begin;
+-- The baseline replay omits column grants from the original D06 gallery
+-- migration. Restore exactly its public projection, never the owner column.
+grant select(id,trail_id,object_path,sort_order,is_cover,created_at) on public.trail_media to anon,authenticated;
 create table private.r10_media_intents (
  id uuid primary key, actor uuid not null references auth.users(id) on delete cascade,
  domain text not null check(domain in ('guardian','meetup','flash','trail')),

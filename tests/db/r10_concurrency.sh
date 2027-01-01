@@ -18,7 +18,7 @@ prepare(){
 start_first(){
  mkfifo "$tmp/commands";exec {first_fd}<>"$tmp/commands"
  PGAPPNAME=r10-first q <"$tmp/commands" >"$tmp/first.log" 2>&1 & first_pid=$!
- printf "begin;\nset local role authenticated;\nset local request.jwt.claim.sub='%s';\n%s\n\\echo R10_LOCK_HELD\n" "$a" "$1" >&"$first_fd"
+ printf '%s\n' 'begin;' 'set local role authenticated;' "set local request.jwt.claim.sub='$a';" "$1" '\echo R10_LOCK_HELD' >&"$first_fd"
  local end=$((SECONDS+10))
  until grep -q '^R10_LOCK_HELD$' "$tmp/first.log";do
   if ! kill -0 "$first_pid" 2>/dev/null || ((SECONDS>=end));then cat "$tmp/first.log";exit 1;fi
@@ -33,7 +33,7 @@ start_second(){
   sleep .05
  done
 }
-commit_first(){ printf 'commit;\n\\q\n' >&"$first_fd";wait "$first_pid";first_pid=;exec {first_fd}>&-;first_fd=;rm "$tmp/commands"; }
+commit_first(){ printf '%s\n' 'commit;' '\q' >&"$first_fd";wait "$first_pid";first_pid=;exec {first_fd}>&-;first_fd=;rm "$tmp/commands"; }
 prepare "$i"
 finalize_i="select public.r10_finalize_media('$a','$i','https://example.test/storage/v1/object/public/vibe-media/meetups/r10/$a/$i.jpg');"
 start_first "$finalize_i";start_second "$finalize_i";commit_first
