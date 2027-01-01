@@ -74,4 +74,30 @@ do $$ begin
  assert not has_table_privilege('authenticated','private.d14_gathering_messages','SELECT');
  assert not has_table_privilege('authenticated','private.d14_gathering_messages','INSERT');
 end $$;
+
+-- Window query revalidates a bounded full snapshot, including previously fetched history.
+insert into private.d14_gathering_messages(id,activity_id,sender,sender_label,sender_profile_id,content,created_at)
+select gen_random_uuid(),'a1400000-0000-4000-8000-000000000011','a1400000-0000-4000-8000-000000000001','g01host','usr_a1400000-0000-4000-8000-000000000001','Window fixture '||i,clock_timestamp()-make_interval(mins=>220-i)
+from generate_series(1,210) i;
+set local role authenticated;
+set local request.jwt.claim.sub='a1400000-0000-4000-8000-000000000001';
+do $$ declare a uuid:=auth.uid(); aid uuid:='a1400000-0000-4000-8000-000000000011'; r jsonb; floor_time timestamptz; floor_id uuid; begin
+ r:=public.d14_read_gathering_window(a,'activity',aid,null,null,null,null,false);
+ assert jsonb_array_length(r->'messages')=50 and (r->>'has_more')::boolean;
+ assert public.d14_read_gathering(a,'activity',aid)->'messages'=r->'messages';
+ floor_time:=(r->'messages'->0->>'created_at')::timestamptz;floor_id:=(r->'messages'->0->>'id')::uuid;
+ r:=public.d14_read_gathering_window(a,'activity',aid,null,null,floor_time,floor_id,true);
+ assert jsonb_array_length(r->'messages')=100 and (r->>'has_more')::boolean;
+ floor_time:=(r->'messages'->0->>'created_at')::timestamptz;floor_id:=(r->'messages'->0->>'id')::uuid;
+ r:=public.d14_read_gathering_window(a,'activity',aid,null,null,floor_time,floor_id,false);
+ assert jsonb_array_length(r->'messages')=100 and r->'messages'->0->>'id'=floor_id::text;
+ r:=public.d14_read_gathering_window(a,'activity',aid,null,null,'1900-01-01'::timestamptz,'00000000-0000-0000-0000-000000000000',true);
+ assert jsonb_array_length(r->'messages')=200 and (r->>'has_more')::boolean;
+ assert not has_function_privilege('anon','public.d14_read_gathering_window(uuid,text,uuid,timestamptz,uuid,timestamptz,uuid,boolean)','EXECUTE');
+end $$;
+set local request.jwt.claim.sub='a1400000-0000-4000-8000-000000000002';
+do $$ begin
+ begin perform public.d14_read_gathering_window(auth.uid(),'activity','a1400000-0000-4000-8000-000000000011',null,null,null,null,true);raise exception 'Former member could expand history';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
 rollback;

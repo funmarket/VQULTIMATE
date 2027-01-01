@@ -20,7 +20,7 @@ import {
   TrailWaypoint
 } from '../domains/d06_trails';
 import { UserProfile } from '../domains/d01_auth';
-import { getDeviceLocation } from '../domains/d04_geo_presence';
+import { getDeviceLocation, type CityMapFocus } from '../domains/d04_geo_presence';
 import { supabase } from '../lib/supabase';
 import { TrailDetailModal } from './TrailDetailModal';
 import { GuardianDetailModal } from './GuardianDetailModal';
@@ -42,11 +42,15 @@ import { askForAccount } from '../domains/d01_auth';
 
 interface ExploreTabProps {
   user?: UserProfile | null;
+  cityFocus?: CityMapFocus | null;
+  onClearCityFocus?: () => void;
   onSelectPlace: (place: VibePlace) => void;
 }
 
 export const ExploreTab: React.FC<ExploreTabProps> = ({
   user = null,
+  cityFocus = null,
+  onClearCityFocus,
   onSelectPlace
 }) => {
   const mapInstance = useRef<MapLibreMap | null>(null);
@@ -56,7 +60,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const [mapTruncated, setMapTruncated] = useState(false);
   const [draftCoords, setDraftCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [isDraftModeActive, setIsDraftModeActive] = useState(false);
-  const hasInitiallyCenteredRef = useRef<boolean>(false);
+  const hasInitiallyCenteredRef = useRef<boolean>(Boolean(cityFocus));
 
   const [locationState, setLocationState] = useExploreLocation();
 
@@ -167,6 +171,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   // 4. Center MapLibre ONCE on initial real device coordinates, then preserve user pan/zoom freedom
   useEffect(() => {
     if (
+      !cityFocus &&
       !hasInitiallyCenteredRef.current &&
       locationState.status === 'granted' &&
       locationState.coords &&
@@ -185,7 +190,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
         console.warn('Error initially centering map on user location:', err);
       }
     }
-  }, [locationState.status, locationState.coords, mapReady]);
+  }, [cityFocus, locationState.status, locationState.coords, mapReady]);
 
   const handleSaveTrail = async (trailId: string) => {
     if (!user) { askForAccount(); return; }
@@ -221,6 +226,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
           bearing: 0,
           essential: true
         });
+        hasInitiallyCenteredRef.current=true;
+        onClearCityFocus?.();
         showToast('Map centered on your current location.');
       } catch (err) {
         console.warn('Recenter error:', err);
@@ -248,6 +255,8 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
             console.warn('Map flyTo error:', err);
           }
         }
+        hasInitiallyCenteredRef.current=true;
+        onClearCityFocus?.();
         showToast(`GPS Calibrated! Lat: ${res.coords.lat.toFixed(4)}, Lng: ${res.coords.lng.toFixed(4)}`);
       } else if (res.status === 'denied') {
         showToast('Location permission denied. Please allow GPS in browser settings.');
@@ -371,6 +380,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
       <ExploreMapPanel
         isFullScreen={isFullScreen}
+        cityFocus={cityFocus}
         mapPlaces={mapPlaces}
         locationState={locationState}
         draftCoords={draftCoords}

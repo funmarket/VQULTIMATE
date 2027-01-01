@@ -21,23 +21,31 @@ try {
   await suggest.waitFor();assert.ok(await suggest.isDisabled());
   // E01 now supplies a genuine projection: verify unavailable remains different from empty on an actual network failure.
   const events=page.getByRole('region',{name:'Official Events'});
-  await ctx.route('**/rest/v1/rpc/e01_list_events',route=>route.abort('failed'));
+  await ctx.route('**/rest/v1/rpc/e01_list_events_page',route=>route.abort('failed'));
   await page.reload();await events.getByRole('alert').filter({hasText:'Events unavailable'}).waitFor();
   assert.equal(await events.getByText('Nothing is planned yet.',{exact:true}).count(),0);
-  await ctx.unroute('**/rest/v1/rpc/e01_list_events');await events.getByRole('button',{name:'Retry',exact:true}).click();
+  await ctx.unroute('**/rest/v1/rpc/e01_list_events_page');await events.getByRole('button',{name:'Retry',exact:true}).click();
   await events.getByRole('alert').filter({hasText:'Events unavailable'}).waitFor({state:'hidden'});
   await page.getByRole('heading',{name:'ACTIVITIES',exact:true}).waitFor();
   const pulse=page.locator('section[aria-label="Vibe Pulses"]');
   await pulse.getByText('R09 Fixture City',{exact:true}).waitFor();
-  assert.match(await pulse.innerText(),/Activity data unavailable/);
-  assert.doesNotMatch(await pulse.innerText(),/474|0 total live vibes/);
+  assert.match(await pulse.innerText(),/0 active users/);
+  assert.doesNotMatch(await pulse.innerText(),/474/);
   const summary=await page.evaluate(async()=>{
     const {fetchCityPulses}=await import('/src/domains/d04_geo_presence/index.ts');
     return fetchCityPulses({lat:34.74,lng:10.76},Promise.resolve([]));
   });
   assert.equal(summary.source,'city_catalog');
-  assert.equal(summary.cities.find(c=>c.id==='r09-city').activePulses,null);
-  assert.equal(summary.totalLiveVibes,null);
+  assert.equal(summary.cities.find(c=>c.id==='r09-city').activePulses,0);
+  assert.equal(summary.totalLiveVibes,0);
+  // Genuine zero is distinct from a failed aggregate. The catalog must never expose 474.
+  await ctx.route('**/rest/v1/rpc/d04_pulse_summary',route=>route.abort('failed'));
+  await pulse.getByRole('button',{name:'Refresh Pulse activity'}).click();
+  await pulse.getByText('Activity data unavailable',{exact:true}).first().waitFor();
+  assert.doesNotMatch(await pulse.innerText(),/474|0 active users/);
+  await ctx.unroute('**/rest/v1/rpc/d04_pulse_summary');
+  await pulse.getByRole('button',{name:'Refresh Pulse activity'}).click();
+  await pulse.getByText('0 active users',{exact:true}).first().waitFor();
   await pulse.getByRole('button',{name:'Bookmark R09 Fixture City'}).click();
   await pulse.getByRole('button',{name:'View map: R09 Fixture City'}).click();
   await page.getByRole('button',{name:'Explore',exact:true}).waitFor();
@@ -58,5 +66,5 @@ try {
   const real=await page.evaluate(async()=>{const {fetchOfficialEvents}=await import('/src/domains/d11_events/index.ts');return fetchOfficialEvents(null,null);});
   assert.equal(real.status,'ready');assert.ok(Array.isArray(real.data));
   assert.equal(legacyReads,0);
-  console.log('R09 REAL BROWSER PASSED: historical city count suppressed; honest D11 outage and recovery; canonical Pulse fallback, Activities and map navigation preserved.');
+  console.log('R09 REAL BROWSER PASSED: historical city count suppressed; real zero distinct from aggregate outage; honest D11 outage and recovery; canonical Pulse fallback, Activities and map navigation preserved.');
 } finally {await browser?.close()}

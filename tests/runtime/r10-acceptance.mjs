@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash,randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {createClient} from '@supabase/supabase-js';
 import {chromium} from 'playwright';
@@ -122,5 +123,36 @@ try{
  },args);
  assert.equal(cross,true);
  assert.equal(sql("select count(*) from public.place_meetups where title='R10 photo meetup'"),'1');
+ // Actual byte verification and actor-independent cleanup use real Storage and the
+ // deployed-in-this-disposable-stack Edge Function. Same-length declared MIME is not enough.
+ const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZ1sAAAAASUVORK5CYII=','base64');
+ const different=Buffer.from(image);different[different.length-1]^=1;
+ const digest=b=>createHash('sha256').update(b).digest('hex');
+ const p={place_id:venue,place_title:'R10 Sfax venue',title:'D13 unconfirmed bytes',description:'',starts_at:new Date().toISOString(),expires_at:new Date(Date.now()+600000).toISOString(),max_capacity:3};
+ async function stage(expected){
+  const id=randomUUID(),intent=ok(await A.c.rpc('r10_begin_media',{p_actor:A.id,p_id:id,p_domain:'meetup',p_payload:p,p_mime:'image/png',p_bytes:image.length,p_digest:expected}),'begin D13 intent');
+  ok(await A.c.storage.from(intent.bucket).upload(intent.path,image,{contentType:'image/png',upsert:false}),'upload actual bytes');
+  return intent;
+ }
+ const wrong=await stage(digest(different));
+ const right=await stage(digest(image));
+ assert.ok((await A.c.rpc('r10_finalize_media',{p_actor:A.id,p_id:wrong.id,p_public_url:A.c.storage.from(wrong.bucket).getPublicUrl(wrong.path).data.publicUrl})).error,'metadata-only finalization refused');
+ assert.ok((await A.c.rpc('d13_attest_media',{p_actor:A.id,p_id:wrong.id,p_object_id:randomUUID(),p_digest:digest(different)})).error,'client attestation refused');
+ assert.ok((await B.c.functions.invoke('d13-media',{body:{action:'verify',id:right.id}})).error,'nonowner verification refused');
+ assert.equal(ok(await A.c.functions.invoke('d13-media',{body:{action:'verify',id:wrong.id}}),'byte mismatch result').verified,false);
+ assert.equal(ok(await A.c.functions.invoke('d13-media',{body:{action:'verify',id:right.id}}),'byte attestation').verified,true);
+ assert.equal(ok(await A.c.functions.invoke('d13-media',{body:{action:'verify',id:right.id}}),'attestation replay').verified,true);
+ assert.ok((await A.c.storage.from(right.bucket).update(right.path,different,{contentType:'image/png'})).error,'verified object overwrite refused');
+ const downloaded=ok(await A.c.storage.from(right.bucket).download(right.path),'download immutable object');
+ assert.equal(digest(Buffer.from(await downloaded.arrayBuffer())),digest(image));
+ assert.ok((await A.c.functions.invoke('d13-media',{body:{action:'cleanup'}})).error,'ordinary actor cleanup job refused');
+ sql("update private.r10_media_intents set created_at=clock_timestamp()-interval '25 hours' where id='"+wrong.id+"'");
+ const worker=ok(await admin.functions.invoke('d13-media',{body:{action:'cleanup'}}),'actor-independent cleanup');
+ assert.ok(worker.cleaned>=1);
+ assert.equal(sql("select state from private.r10_media_intents where id='"+wrong.id+"'"),'cleaned');
+ assert.equal(sql("select count(*) from storage.objects where name='"+wrong.path+"'"),'0');
+ assert.equal(sql("select count(*) from storage.objects where name='"+right.path+"'"),'1');
+ assert.equal(sql("select count(*) from storage.objects where name='"+guarded+"'"),'1');
+ console.log('D13 REAL STORAGE PASSED: matching MIME/size with wrong bytes refused, server-only exact attestation, overwrite refusal, session-independent cleanup and attached-image preservation.');
  console.log('R10 REAL BROWSER PASSED: saved-response recovery after reload, public photo, private Guardian proof, three failed publications compensated, attached image protected and nonowner refused.');
 }finally{await browser?.close();}

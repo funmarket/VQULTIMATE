@@ -4,6 +4,7 @@ import { BottomNav, TabType } from './components/BottomNav';
 import { HomeTab } from './components/HomeTab';
 import { onAccountNeeded, subscribeAuthProfile, UserProfile } from './domains/d01_auth';
 import { VibePlace } from './domains/d05_places';
+import { usePulsePresence, type CityMapFocus } from './domains/d04_geo_presence';
 import { CheckCircle2 } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useTheme } from './lib/theme';
@@ -31,6 +32,12 @@ export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const mainScrollRef = useRef<HTMLElement>(null);
   const [activeTab, setActiveTab] = useState<TabType>('home');
+  const [cityFocus, setCityFocus] = useState<CityMapFocus | null>(null);
+  const pulseParticipation = usePulsePresence(user?.id);
+  const navigateTab = (tab: TabType, focus: CityMapFocus | null = null) => {
+    setCityFocus(tab === 'explore' ? focus : null);
+    setActiveTab(tab);
+  };
   const { locale: lang, t } = useProfileSettings();
   const { theme, toggleTheme } = useTheme();
   const themeMode = theme === 'light' ? 'cream' : 'midnight';
@@ -108,7 +115,8 @@ export default function App() {
           {activeTab === 'home' && (
             <HomeTab
               user={user}
-              onNavigateTab={setActiveTab}
+              onNavigateTab={navigateTab}
+              pulseParticipation={pulseParticipation}
               onSelectPlace={(place) => setSelectedPlace(place)}
               onInspectUser={(profile) => setInspectedProfile(profile)}
             />
@@ -117,25 +125,27 @@ export default function App() {
             {activeTab === 'explore' && (
               <ExploreTab
                 user={user}
+                cityFocus={cityFocus}
+                onClearCityFocus={() => setCityFocus(null)}
                 onSelectPlace={(place) => setSelectedPlace(place)}
               />
             )}
             {activeTab === 'share' && (
               <ShareTab
                 user={user}
-                onPostSuccess={() => setActiveTab('vibe')}
-                onActivityCreated={() => setActiveTab('home')}
-                onEventCreated={() => setActiveTab('home')}
+                onPostSuccess={() => navigateTab('vibe')}
+                onActivityCreated={() => navigateTab('home')}
+                onEventCreated={() => navigateTab('home')}
               />
             )}
-            {activeTab === 'vibe' && <VibeTab key={user?.id || "guest"} user={user} onNavigateShare={() => setActiveTab('share')} />}
+            {activeTab === 'vibe' && <VibeTab key={user?.id || "guest"} user={user} onNavigateShare={() => navigateTab('share')} />}
             {activeTab === 'purse' && <PurseTab user={user} />}
           </Suspense>
         </ErrorScreen>
       </main>
 
       {/* Bottom Four-Tab Navigation */}
-      <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} scrollContainerRef={mainScrollRef} />
+      <BottomNav activeTab={activeTab} onChangeTab={navigateTab} scrollContainerRef={mainScrollRef} />
 
       {/* Modals: one boundary each, so loading one never hides another */}
       <ErrorScreen area="notifications" kind="window" onClose={() => setIsNotificationsOpen(false)}>
@@ -181,7 +191,7 @@ export default function App() {
             onClose={() => setSelectedPlace(null)}
             onViewMap={() => {
               setSelectedPlace(null);
-              setActiveTab('explore');
+              navigateTab('explore');
             }}
           />
         )}
@@ -223,8 +233,8 @@ export default function App() {
               onOpenNotifications={() => setIsNotificationsOpen(true)}
               unreadNotificationsCount={unreadCount}
               onOpenMessages={() => { setMessageRecipient(null); setIsMessagesOpen(true); }}
-              onOpenPurse={() => setActiveTab('purse')}
-              onNavigateHome={() => setActiveTab('home')}
+              onOpenPurse={() => navigateTab('purse')}
+              onNavigateHome={() => navigateTab('home')}
             />
           )}
         </AnimatePresence>

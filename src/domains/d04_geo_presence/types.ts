@@ -27,11 +27,29 @@ export interface CityPulse {
   };
 }
 
+/** A map navigation target, never a claim about someone's physical location. */
+export interface CityMapFocus {
+  id: string;
+  label: string;
+  lat: number;
+  lng: number;
+}
+
+export interface PulseActivitySummary {
+  asOf: string;
+  windowMinutes: number;
+  privacyBucket: number;
+  countries: Array<{ country: string; activeMembers: number | null }>;
+  catalogSize: number;
+}
+
 export interface VibePulsesSummary {
   cities: CityPulse[];
   totalCities: number;
   totalLiveVibes: number | null;
   status: 'loading' | 'ready' | 'unavailable';
   nearestCityName?: string;
+  /** Present only after a successful, authorized aggregate read; null counts mean suppressed small groups. */
+  activity?: PulseActivitySummary;
   source: 'city_catalog' | 'real_places_catalog' | 'unavailable';
 }

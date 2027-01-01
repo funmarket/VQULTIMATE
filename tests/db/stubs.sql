@@ -13,3 +13,21 @@ create schema extensions; create publication supabase_realtime;
 grant usage on schema public, auth, storage to anon, authenticated;
 grant usage on schema extensions to anon, authenticated;
 grant select, insert, update, delete on storage.objects to anon, authenticated;
+
+-- SQL-only fixture metadata has no stored bytes. This helper exists only in the
+-- disposable stub DB, never in migrations or the real browser Supabase stack.
+-- Actual SHA-256 verification is exercised through real Storage in r10-acceptance.mjs.
+create function public.test_d13_fixture_attest(p_id uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare candidate jsonb;
+begin
+ if to_regprocedure('public.d13_verification_candidate(uuid,uuid)') is null then return;end if;
+ candidate:=public.d13_verification_candidate(auth.uid(),p_id);
+ if candidate->>'status'='verified' then return;end if;
+ if candidate->>'status' is distinct from 'staged' or
+    not coalesce(public.d13_attest_media(auth.uid(),p_id,(candidate->>'object_id')::uuid,candidate->>'digest'),false) then
+  raise exception 'Invalid SQL-only media fixture attestation';
+ end if;
+end $$;
+revoke all on function public.test_d13_fixture_attest(uuid) from public,anon;
+grant execute on function public.test_d13_fixture_attest(uuid) to authenticated;

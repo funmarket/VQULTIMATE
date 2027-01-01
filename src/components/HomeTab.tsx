@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MapPin, CheckCircle2 } from 'lucide-react';
 import { fetchNearbyPlaces, VibePlace } from '../domains/d05_places';
 import { getDeviceLocation } from '../domains/d04_geo_presence';
@@ -6,7 +6,9 @@ import { fetchCulturalTrails, fetchVibeGuardians, CulturalTrail, VibeGuardian, T
 import {useOfficialEvents} from './events/useOfficialEvents';
 import {OfficialEventsPanel} from './events/OfficialEventsPanel';
 import { fetchCommentsForPost, addCommentToPost, VibeComment } from '../domains/d12_social';
-import { fetchCityPulses, VibePulsesSummary, CityPulse } from '../domains/d04_geo_presence';
+import { fetchCityPulses, VibePulsesSummary, CityPulse, cityMapFocus, type CityMapFocus, type PulseParticipation } from '../domains/d04_geo_presence';
+import type { TabType } from './BottomNav';
+import { PulseParticipationControl } from './home/PulseParticipationControl';
 import { UserProfile } from '../domains/d01_auth';
 import { TrailDetailModal } from './TrailDetailModal';
 import { GuardianDetailModal } from './GuardianDetailModal';
@@ -22,12 +24,13 @@ import { HomeCommentsModal } from './home/HomeCommentsModal';
 
 interface HomeTabProps {
   user: UserProfile | null;
-  onNavigateTab: (tab: any) => void;
+  onNavigateTab: (tab: TabType, cityFocus?: CityMapFocus | null) => void;
+  pulseParticipation: PulseParticipation;
   onSelectPlace: (place: VibePlace) => void;
   onInspectUser?: (profile: UserProfile) => void;
 }
 
-export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectPlace, onInspectUser }) => {
+export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectPlace, onInspectUser, pulseParticipation }) => {
   const [guardians, setGuardians] = useState<VibeGuardian[]>([]);
   const [places, setPlaces] = useState<VibePlace[]>([]);
   const [trails, setTrails] = useState<CulturalTrail[]>([]);
@@ -38,6 +41,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
     source: 'unavailable',
     status: 'loading'
   });
+  const reloadPulse = useRef<(() => void) | null>(null);
   const [selectedTrail, setSelectedTrail] = useState<CulturalTrail | null>(null);
   const [selectedGuardian, setSelectedGuardian] = useState<VibeGuardian | null>(null);
   const [homeToast, setHomeToast] = useState<string | null>(null);
@@ -54,19 +58,41 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
     fetchVibeGuardians().then(value => { if (current) setGuardians(value); }).catch(console.warn);
     fetchCulturalTrails().then(value => { if (current) setTrails(value); }).catch(console.warn);
 
-    getDeviceLocation().then(locState => {
+    // One nearby catalog request shared with the D04 fallback. The aggregate
+    // refreshes on explicit action / foreground return, never an idle polling loop.
+    let revision=0;
+    let lastRead=0;
+    let refresh: (()=>void) | null=null;
+    getDeviceLocation().catch(()=>({coords:null})).then(locState => {
       if (!current) return;
-      // One nearby catalog request shared with the D04 fallback; independent city read.
       const nearby = fetchNearbyPlaces(locState.coords);
       nearby.then(value => { if (current) setPlaces(value); }).catch(console.warn);
-      fetchCityPulses(locState.coords, nearby).then(value => {
-        if (current) setPulsesSummary(value);
-      }).catch(console.warn);
-    }).catch(() => {
-      if (current) setPulsesSummary({ cities: [], totalCities: 0, totalLiveVibes: null, source: 'unavailable', status: 'unavailable' });
+      refresh = () => {
+        if (!current) return;
+        const run=++revision;
+        lastRead=Date.now();
+        void fetchCityPulses(locState.coords, nearby).then(value => {
+          if (current && run===revision) setPulsesSummary(value);
+        }).catch(() => {
+          if (current && run===revision) setPulsesSummary({ cities:[],totalCities:0,totalLiveVibes:null,source:'unavailable',status:'unavailable' });
+        });
+      };
+      reloadPulse.current=refresh;
+      refresh();
     });
-
-    return () => { current = false; };
+    const foregroundRefresh=()=>{
+      if (document.visibilityState==='visible' && Date.now()-lastRead>=60_000) refresh?.();
+    };
+    window.addEventListener('focus',foregroundRefresh);
+    window.addEventListener('online',foregroundRefresh);
+    document.addEventListener('visibilitychange',foregroundRefresh);
+    return () => {
+      current=false;
+      if (reloadPulse.current===refresh) reloadPulse.current=null;
+      window.removeEventListener('focus',foregroundRefresh);
+      window.removeEventListener('online',foregroundRefresh);
+      document.removeEventListener('visibilitychange',foregroundRefresh);
+    };
   }, [user?.id]);
 
   const showToast = (msg: string) => {
@@ -78,10 +104,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
   const browseEvents=()=>document.getElementById('home-official-events')?.scrollIntoView({behavior:'smooth',block:'start'});
 
   const handleViewCityMap = (city?: CityPulse) => {
-    if (city) {
-      showToast('Opening Explore map...');
-    }
-    onNavigateTab('explore');
+    onNavigateTab('explore', cityMapFocus(city));
   };
 
   const handleWaypointCheckIn = (wp: TrailWaypoint, tr: CulturalTrail) => {
@@ -150,7 +173,10 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
         onViewMap={handleViewCityMap}
         onSelectPlace={onSelectPlace}
         onToast={showToast}
+        onRefresh={() => reloadPulse.current?.()}
       />
+      <PulseParticipationControl key={'pulse-participation-'+(user?.id || 'guest')} participation={pulseParticipation} cities={pulsesSummary.cities}
+        onChange={async cityId => { if (await pulseParticipation.changeCity(cityId)) reloadPulse.current?.(); }} />
 
       <HomeTrailsRail trails={trails} onSelect={setSelectedTrail} />
 
@@ -160,7 +186,7 @@ export const HomeTab: React.FC<HomeTabProps> = ({ user, onNavigateTab, onSelectP
       <OfficialEventsPanel controller={events} anchorId="home-official-events"/>
 
       {/* Home Activities Section */}
-      <HomeActivitiesPanel key={user?.id||'guest'} user={user} onToast={showToast} onSelectPlace={onSelectPlace}/>
+      <HomeActivitiesPanel key={'home-activities-'+(user?.id||'guest')} user={user} onToast={showToast} onSelectPlace={onSelectPlace}/>
 
       {/* ========================================================
           SOCIAL FEED: MY NETWORK | LOCAL VIBES | FOR YOU

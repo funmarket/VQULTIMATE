@@ -3,7 +3,7 @@ import { CalendarDays, Compass, Flame, MapPin, Sparkles, Users, Clock } from 'lu
 import type {D11Read, OfficialEventCard} from '../domains/d11_events';
 import {eventPhase,admissionLabel} from './events/eventPresentation';
 import { VibePlace } from '../domains/d05_places';
-import { VibePulsesSummary } from '../domains/d04_geo_presence';
+import { VibePulsesSummary, cityMapFocus, type CityMapFocus } from '../domains/d04_geo_presence';
 
 interface HomeFlashDiscoveryPanelProps {
   feed: D11Read<OfficialEventCard[]>;
@@ -13,7 +13,7 @@ interface HomeFlashDiscoveryPanelProps {
   canCreateEvent:boolean;
   places: VibePlace[];
   pulsesSummary: VibePulsesSummary;
-  onNavigateTab: (tab: 'explore' | 'vibe') => void;
+  onNavigateTab: (tab: 'explore' | 'vibe', focus?: CityMapFocus | null) => void;
   onSelectPlace: (place: VibePlace) => void;
 }
 
@@ -50,7 +50,7 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
   const openSuggestion = (item: typeof suggestions[number]) => {
     if (item.kind === 'place') onSelectPlace(item.place);
     else if (item.city.placeData) onSelectPlace(item.city.placeData);
-    else onNavigateTab('explore');
+    else onNavigateTab('explore',cityMapFocus(item.city));
   };
 
 

@@ -23,12 +23,13 @@ begin
  p:=p||jsonb_build_object('gallery_ids',ids,'title','Two real photos');
  foreach item in array ids loop
   i:=public.r10_begin_media(a,item,'meetup',p,'image/jpeg',12,repeat('a',64));
-  if item=ids[1] then insert into storage.objects(bucket_id,name,owner_id,metadata) values(i->>'bucket',i->>'path',a::text,'{"mimetype":"image/jpeg","size":12}');end if;
+  if item=ids[1] then insert into storage.objects(bucket_id,name,owner_id,metadata) values(i->>'bucket',i->>'path',a::text,'{"mimetype":"image/jpeg","size":12}');perform public.test_d13_fixture_attest(item);end if;
  end loop;
  begin perform public.a01_finalize_activity_gallery(a,ids);raise exception 'Missing second upload was silently published';exception when invalid_parameter_value then null;end;
  assert not exists(select 1 from public.place_meetups m where m.id=any(ids));
  i:=public.r10_media_status(a,ids[2]);
  insert into storage.objects(bucket_id,name,owner_id,metadata) values(i->>'bucket',i->>'path',a::text,'{"mimetype":"image/jpeg","size":12}');
+ perform public.test_d13_fixture_attest(ids[2]);
  begin perform public.r10_finalize_media(a,ids[1],null);raise exception 'Single finalize bypass';exception when invalid_parameter_value then null;end;
  r:=public.a01_finalize_activity_gallery(a,ids);
  assert jsonb_array_length(r->'gallery_urls')=2 and r->>'id'=ids[1]::text;

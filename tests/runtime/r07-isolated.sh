@@ -18,7 +18,7 @@ cd "$work"
 supabase init
 if [[ "${R04_RELEASED_PROFILE:-}" == 1 ]]; then
   mkdir -p supabase/functions
-  cp -R "$repo/supabase/functions/nearby-places" "$repo/supabase/functions/_shared" supabase/functions/
+  cp -R "$repo/supabase/functions/nearby-places" "$repo/supabase/functions/d13-media" "$repo/supabase/functions/_shared" supabase/functions/
   printf 'ALLOWED_ORIGINS=http://127.0.0.1:3000\n' > supabase/functions/.env
 fi
 supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta > "$work/start.log" 2>&1 || { tail -n 80 "$work/start.log"; exit 1; }

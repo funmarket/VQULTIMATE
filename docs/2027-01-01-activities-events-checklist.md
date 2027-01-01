@@ -2,7 +2,7 @@
 
 > Use BASHIR source findings, Understand ownership, Build Web Apps and Superpowers executing-plans. No repeat audit. Owner changed sequence: finish A01 and E01 before Circles.
 
-**Released:** A01 [#55](https://github.com/funmarket/VQULTIMATE/pull/55) at `bb31fa9e`; E01 [#56](https://github.com/funmarket/VQULTIMATE/pull/56) at `43e4268d`. Both migrations and exact-head CI verified, Vercel READY. Physical-device acceptance remains separate.
+**Released:** A01 [#55](https://github.com/funmarket/VQULTIMATE/pull/55) at `bb31fa9e`; E01 [#56](https://github.com/funmarket/VQULTIMATE/pull/56) at `43e4268d`. G01 [#57](https://github.com/funmarket/VQULTIMATE/pull/57) at `35e0ed69` also released. All three migrations and exact-head CI verified, Vercel READY. Physical-device acceptance remains separate.
 
 **Baseline:** VQULTIMATE `23a2c358a5a7172cf78e2afbdcfe83af0029fce4`; UX donor VQgemini `fe96aa780cfe35c88329e4456c9ab2b2c685fefa`. The donor uses localStorage, fictional users and substituted dates. Use its interaction flow only.
 
@@ -31,8 +31,16 @@
 - [x] Isolated tests: ordinary user barred; eligible organizers publish; guest discovers, attendee RSVP, reload/leave, owner edits/cancels, capacity/expiry/role revocation, exact media and real maps; preserve D10 and D18. CI, real browser, owner-approved migration and exact deployment. No Circles until these are functional.
 
 ## G01: D14 gathering communication (owner-approved)
-- [ ] D10 joined members and host have Activity text group chat; D11 attendee reads and verified organizer-only announcements. Same source ID through Home, Explore and Place; no saved-only access, DM bypass or duplicate membership.
-- [ ] Actor-bound read/send, safety/moderation, role/leave/cancel restrictions, no raw message Realtime payload, account switch isolation; focused database and isolated browser tests. No host migration or release before explicit approval.
+- [x] D10 joined members and host have Activity text group chat; D11 attendee reads and verified organizer-only announcements. Same source ID through Home, Explore and Place; no saved-only access, DM bypass or duplicate membership.
+- [x] Actor-bound read/send, safety/moderation, role/leave/cancel restrictions, no raw message Realtime payload, account switch isolation; focused database and isolated browser tests. No host migration or release before explicit approval.
+
+## G01 release review corrections (before G02)
+- [ ] D04: actual consented coarse-area activity and city/country summaries; correct city selection into the existing Explore map. Never claim physical presence from browse selection or a profile.
+- [ ] D13: verify exact uploaded bytes at the server boundary and retain safe, bounded cleanup for abandoned intents. Do not add a second media system. Hosted function deployment and scheduler activation require explicit release authorization.
+- [ ] D10/D11: bounded discovery pagination and authorized by-ID read independent of loaded feed. Keep presentation and membership contracts distinct.
+- [ ] D14: preserve authorized loaded history on realtime refresh; no stale hidden messages or cross-account content.
+- [ ] Isolated database scale test: 500 real canonical RSVP commands, one announcement, one invalidation per opened viewer and capacity/revocation checks. Report actual runtime, not a production throughput claim.
+- [ ] Physical Android/iOS acceptance and load testing beyond the isolated fixture remain prelaunch tasks.
 
 ## Remaining
 - [ ] D23 reminders and typed Activity/Event notification destinations; dedup, eligibility and actual saved schedule; preserve existing inbox and DM actions.

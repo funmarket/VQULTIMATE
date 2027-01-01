@@ -1,37 +1,51 @@
 import {useEffect,useRef,useState} from 'react';
-import {GATHERING_PAGE_SIZE,readGathering,resolveGatheringActor,sendGathering,watchGathering,nextGatheringIntent,type GatheringKind,type GatheringIntent,type GatheringPage} from '../../domains/d14_messaging';
+import {GATHERING_HISTORY_LIMIT,readGathering,resolveGatheringActor,sendGathering,watchGathering,nextGatheringIntent,type GatheringCursor,type GatheringKind,type GatheringIntent,type GatheringPage} from '../../domains/d14_messaging';
 import {onHiddenPeopleChanged} from '../../domains/d21_safety';
+
+type Session={actor:string;valid:boolean;read:number;running:boolean;queued:boolean;sending:boolean;floor:GatheringCursor|null;wantEarlier:boolean};
 
 export function useGatheringCommunication(profileId:string,kind:GatheringKind,id:string){
  const [page,setPage]=useState<GatheringPage|null>(null),[error,setError]=useState<string|null>(null),[live,setLive]=useState(false),[sendError,setSendError]=useState<string|null>(null);
- const [busy,setBusy]=useState(false),[draft,setDraft]=useState(''),[more,setMore]=useState(false);
- const session=useRef<{actor:string;valid:boolean;read:number;running:boolean;queued:boolean}|null>(null);
+ const [sending,setSending]=useState(false),[loadingEarlier,setLoadingEarlier]=useState(false),[draft,setDraft]=useState('');
+ const session=useRef<Session|null>(null);
  const intent=useRef<GatheringIntent|null>(null),pageRef=useRef<GatheringPage|null>(null);
- const sendBusy=useRef(false);
- const current=(s:NonNullable<typeof session.current>)=>s.valid&&session.current===s;
+ const current=(s:Session)=>s.valid&&session.current===s;
  const apply=(next:GatheringPage|null)=>{pageRef.current=next;setPage(next);};
  const refresh=async(s=session.current)=>{
   if(!s||!current(s))return;
   if(s.running){s.queued=true;return;}
   s.running=true;
-  const seq=++s.read;
+  const seq=++s.read,expand=s.wantEarlier;
+  s.wantEarlier=false;
   try{
-   const next=await readGathering(s.actor,kind,id);
-   if(!current(s)||seq!==s.read)return;
-   apply(next);setMore(next.messages.length===GATHERING_PAGE_SIZE);setError(null);
+   const next=await readGathering(s.actor,kind,id,{floor:s.floor,expand});
+   if(!current(s))return;
+   if(seq!==s.read||s.queued){if(expand)s.wantEarlier=true;return;}
+   // The server reauthorizes the complete bounded window, including older
+   // rows. Never refill from a previous projection after an invalidation.
+   if(s.floor||expand)s.floor=next.messages[0]||s.floor;
+   apply(next);setError(null);
    if(intent.current&&next.messages.some(m=>m.id===intent.current?.id&&m.is_mine)){
     intent.current=null;setDraft('');setSendError(null);
    }
-  }catch(e){if(current(s)&&seq===s.read){apply(null);setMore(false);setError(e instanceof Error?e.message:'Discussion unavailable.');}}
-  finally{s.running=false;if(current(s)&&s.queued){s.queued=false;void refresh(s);}}
+  }catch(e){
+   if(current(s)&&seq===s.read){apply(null);setError(e instanceof Error?e.message:'Discussion unavailable.');}
+  }finally{
+   s.running=false;
+   if(current(s)){
+    if(!s.wantEarlier)setLoadingEarlier(false);
+    if(s.queued||s.wantEarlier){s.queued=false;void refresh(s);}
+   }
+  }
  };
  useEffect(()=>{
   let alive=true;let stop=()=>{};let removeHidden=()=>{};
+  apply(null);intent.current=null;setDraft('');setSending(false);setLoadingEarlier(false);setError(null);setSendError(null);setLive(false);
   void resolveGatheringActor(profileId).then(actor=>{
    if(!alive)return;
-   const s={actor,valid:true,read:0,running:false,queued:false};session.current=s;
-   const invalidate=()=>{if(!current(s))return;s.valid=false;session.current=null;intent.current=null;setDraft('');apply(null);setBusy(false);setError('Account changed. Reopen the discussion.');};
-   stop=watchGathering(actor,()=>void refresh(s),invalidate,setLive);
+   const s:Session={actor,valid:true,read:0,running:false,queued:false,sending:false,floor:null,wantEarlier:false};session.current=s;
+   const invalidate=()=>{if(!current(s))return;s.valid=false;session.current=null;intent.current=null;setDraft('');apply(null);setSending(false);setLoadingEarlier(false);setLive(false);setSendError(null);setError('Account changed. Reopen the discussion.');};
+   stop=watchGathering(actor,()=>void refresh(s),invalidate,ok=>{if(current(s))setLive(ok);},()=>{if(current(s)&&s.running)s.read++;});
    removeHidden=onHiddenPeopleChanged(()=>{if(current(s)){apply(null);s.read++;void refresh(s);}});
    void refresh(s);
   }).catch(e=>{if(alive)setError(e instanceof Error?e.message:'Discussion unavailable.');});
@@ -44,29 +58,21 @@ export function useGatheringCommunication(profileId:string,kind:GatheringKind,id
   const timer=setTimeout(()=>void refresh(),Math.min(2147483647,remaining+25));return()=>clearTimeout(timer);
  },[page?.ends_at,page?.can_post]);
  async function send(){
-  const s=session.current;if(!s||!current(s)||!pageRef.current?.can_post||!draft.trim()||sendBusy.current)return;
-  sendBusy.current=true;setBusy(true);setSendError(null);
+  const s=session.current;if(!s||!current(s)||!pageRef.current?.can_post||!draft.trim()||s.sending)return;
+  s.sending=true;setSending(true);setSendError(null);
   const command=nextGatheringIntent(intent.current,draft);intent.current=command;
   try{
    await sendGathering(s.actor,kind,id,command);
    if(!current(s))return;
    intent.current=null;setDraft('');setSendError(null);await refresh(s);
   }catch(e){if(current(s)){setSendError(e instanceof Error?e.message:'Message not confirmed. Retry.');void refresh(s);}}
-  finally{sendBusy.current=false;if(current(s))setBusy(false);}
+  finally{s.sending=false;if(current(s))setSending(false);}
  }
- async function loadEarlier(){
-  const s=session.current,first=pageRef.current?.messages[0];if(!s||!first||!current(s)||s.running||sendBusy.current)return;
-  const seq=++s.read;s.running=true;setBusy(true);
-  try{
-   const previous=await readGathering(s.actor,kind,id,first);
-   if(!current(s)||seq!==s.read||s.queued)return;
-   const latest=pageRef.current;if(!latest)return;
-   const seen=new Set(latest.messages.map(m=>m.id));
-   const combined=[...previous.messages.filter(m=>!seen.has(m.id)),...latest.messages];
-   apply({...latest,can_post:previous.can_post,messages:combined.slice(-200)});
-   setMore(previous.messages.length===GATHERING_PAGE_SIZE&&combined.length<200);
-  }catch(e){if(current(s)){apply(null);setMore(false);setError(e instanceof Error?e.message:'Discussion unavailable.');}}
-  finally{s.running=false;if(current(s)){setBusy(false);if(s.queued){s.queued=false;void refresh(s);}}}
+ function loadEarlier(){
+  const s=session.current,shown=pageRef.current,first=shown?.messages[0];
+  if(!s||!shown||!first||!current(s)||s.sending||s.wantEarlier||!shown.has_more||shown.messages.length>=GATHERING_HISTORY_LIMIT)return;
+  s.floor={created_at:first.created_at,id:first.id};s.wantEarlier=true;setLoadingEarlier(true);void refresh(s);
  }
- return {page,error:error||sendError,live,busy,draft,setDraft,send,more,loadEarlier,retry:()=>void refresh()};
+ const limitReached=!!page?.has_more&&page.messages.length>=GATHERING_HISTORY_LIMIT;
+ return {page,error:error||sendError,live,busy:sending||loadingEarlier,draft,setDraft,send,more:!!page?.has_more&&!limitReached,limitReached,loadEarlier,retry:()=>void refresh()};
 }

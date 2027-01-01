@@ -105,6 +105,15 @@ async function stageOwnedImage(actor:string,intent:Intent,blob:Blob,digest:strin
     }
    }
 
+    // An authenticated server downloads and hashes the exact immutable Storage
+    // object. The DB's committing gate rejects direct, unattested RPC writes.
+    const verified=await supabase.functions.invoke('d13-media',{body:{action:'verify',id:intent.id}});
+    await guard.assertCurrent();
+    if(verified.error||typeof verified.data?.verified!=='boolean')throw new Error('Server image verification unavailable. Retry the same selection.');
+    if(!verified.data.verified){
+      await cleanup(actor,intent.id,guard).catch(()=>undefined);
+      throw new Error('Selected photo upload was not confirmed.');
+    }
  return bucket;
 }
 

@@ -5,7 +5,7 @@ import type { PlaceMeetup } from '../../domains/d10_activities';
 import { CloseDetails } from './CloseDetails';
 import {GatheringCommunicationButton} from '../messaging/GatheringCommunication';
 
-export function MeetupsTab({ place, user, meetups, meetupStatus, onHost, onRsvp, rsvpPending, rsvpError, onClose }: {
+export function MeetupsTab({ place, user, meetups, meetupStatus, onHost, onRsvp, rsvpPending, rsvpError, onClose,hasMore,loadingMore,onLoadMore }: {
   place: VibePlace;
   user: UserProfile | null;
   meetups: PlaceMeetup[];
@@ -15,6 +15,7 @@ export function MeetupsTab({ place, user, meetups, meetupStatus, onHost, onRsvp,
   rsvpPending: string | null;
   rsvpError: string | null;
   onClose: () => void;
+  hasMore?:boolean;loadingMore?:boolean;onLoadMore?:()=>void;
 }) {
   return (
     <div className="space-y-4 pt-1">
@@ -51,7 +52,7 @@ export function MeetupsTab({ place, user, meetups, meetupStatus, onHost, onRsvp,
         <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
           {meetupStatus==='unavailable' && <p role="alert">Gatherings unavailable. Last saved view shown.</p>}
           {meetups.map((m) => {
-            const isAttending = user?.id ? m.attendee_ids.includes(user.id) : false;
+            const isAttending = user?.id ? (m.is_attending??m.attendee_ids.includes(user.id)) : false;
             const isHost = user?.id && m.host_user_id === user.id;
 
             return (
@@ -109,6 +110,7 @@ export function MeetupsTab({ place, user, meetups, meetupStatus, onHost, onRsvp,
         </div>
       )}
 
+      {hasMore&&onLoadMore&&<button type="button" disabled={loadingMore} onClick={onLoadMore} className="w-full rounded-lg border p-2 font-semibold text-xs disabled:opacity-60">{loadingMore?'Loading…':'Load more gatherings'}</button>}
       <CloseDetails onClose={onClose} />
     </div>
   );
