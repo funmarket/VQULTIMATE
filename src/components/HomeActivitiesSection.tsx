@@ -3,6 +3,7 @@ import { Footprints, MapPin, Bookmark, Navigation, Users, CalendarDays, ImageOff
 import type { PlaceMeetup } from '../domains/d10_activities';
 import type { UserProfile } from '../domains/d01_auth';
 import { Avatar } from './Avatar';
+import {GatheringCommunicationButton} from './messaging/GatheringCommunication';
 
 export type ActivityFeed = {status:'loading'|'ready'|'unavailable';data:PlaceMeetup[]};
 interface HomeActivitiesSectionProps {
@@ -162,6 +163,7 @@ export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,f
                   <button type="button" disabled={busy||savedIds===null} aria-pressed={isSaved} onClick={()=>onSave?.(act.id,!isSaved)} className="py-3 px-3 rounded-xl bg-[#E4E6EB] dark:bg-neutral-900 text-xs font-bold flex items-center gap-1 disabled:opacity-50">
                     <Bookmark className={isSaved?'w-4 h-4 fill-current':'w-4 h-4'}/>{isSaved?'Saved':'Save'}
                   </button>
+                  <GatheringCommunicationButton kind="activity" id={act.id} title={act.title} profileId={user?.id} eligible={isHost||attending}/>
                   {destination?<a href={destination} target="_blank" rel="noopener noreferrer" className="py-3 px-3 rounded-xl bg-[#E4E6EB] dark:bg-neutral-900 text-xs font-bold flex items-center gap-1"><Navigation size={14}/>Directions</a>:<span className="text-xs">Venue location unavailable</span>}
                 </div>
               </div>

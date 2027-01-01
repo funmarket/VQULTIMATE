@@ -3,6 +3,7 @@ import { askForAccount, type UserProfile } from '../../domains/d01_auth';
 import type { VibePlace } from '../../domains/d05_places';
 import type { PlaceMeetup } from '../../domains/d10_activities';
 import { CloseDetails } from './CloseDetails';
+import {GatheringCommunicationButton} from '../messaging/GatheringCommunication';
 
 export function MeetupsTab({ place, user, meetups, meetupStatus, onHost, onRsvp, rsvpPending, rsvpError, onClose }: {
   place: VibePlace;
@@ -82,6 +83,7 @@ export function MeetupsTab({ place, user, meetups, meetupStatus, onHost, onRsvp,
                   <p className="text-xs text-[#262626] dark:text-neutral-300 italic">{m.description}</p>
                 )}
 
+                <GatheringCommunicationButton kind="activity" id={m.id} title={m.title} profileId={user?.id} eligible={Boolean(isHost||isAttending)}/>
                 <div className="flex items-center justify-between pt-1">
                   <span className="text-xs text-[#65676B] dark:text-neutral-400">
                     {isHost ? 'You are host' : isAttending ? 'You are attending' : 'Open to everyone'}

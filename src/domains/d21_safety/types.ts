@@ -1,6 +1,6 @@
 import type { DmAttachment } from '../d14_messaging';
 export type ReportSubjectType = 'profile' | 'post' | 'comment' | 'direct_message' | 'drift_message'
-  | 'drift_private_message' | 'drift_person' | 'meetup' | 'flash' | 'event' | 'trail' | 'place';
+  | 'gathering_message' | 'drift_private_message' | 'drift_person' | 'meetup' | 'flash' | 'event' | 'trail' | 'place';
 export interface ReportSubject { type: ReportSubjectType; id: string }
 /** `label` is the name shown on screen. In Drift that is the alias, so a block never reveals a profile. */
 export interface SafetyPerson { id: string; label: string }
