@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { fetchOwnSuggestions, normalizeSuggestion, recoverSuggestion, submitSuggestion, useSuggestionSession, SUGGESTION_PAGE_SIZE,
+import { acknowledgeSuggestion,fetchOwnSuggestions, normalizeSuggestion, recoverSuggestion, submitSuggestion, useSuggestionSession, SUGGESTION_PAGE_SIZE,
  SuggestionRefusedError,type SuggestionCategory,type SuggestionReceipt,type SuggestionDraft } from '../domains/d11_events';
 import {useDialogKeyboard} from '../lib/useDialogKeyboard';
 
@@ -18,8 +18,8 @@ function Receipt({row}:{row:SuggestionReceipt}){
  </article>;
 }
 interface SuggestVibeModalProps {profileId:string;initialMode?:SuggestionMode;onClose:()=>void}
-interface ContentProps extends SuggestVibeModalProps{actor:string;isCurrent:()=>boolean}
-function SuggestionContent({profileId,actor,isCurrent,initialMode='submit',onClose}:ContentProps){
+interface ContentProps extends SuggestVibeModalProps{actor:string;isCurrent:()=>boolean;onVisibleReceipt:(receipt:SuggestionReceipt|null)=>void}
+function SuggestionContent({profileId,actor,isCurrent,initialMode='submit',onClose,onVisibleReceipt}:ContentProps){
  const [mode,setMode]=useState<SuggestionMode>(initialMode);
  const [title,setTitle]=useState(''),[description,setDescription]=useState(''),[category,setCategory]=useState<SuggestionCategory>('place');
  const [draft,setDraft]=useState<SuggestionDraft|null>(null),[receipt,setReceipt]=useState<SuggestionReceipt|null>(null);
@@ -55,6 +55,19 @@ function SuggestionContent({profileId,actor,isCurrent,initialMode='submit',onClo
  },[actor,profileId,valid]);
  useEffect(()=>{mounted.current=true;void recover();return()=>{mounted.current=false;historySequence.current++;};},[recover]);
  useEffect(()=>{if(mode==='history')void loadHistory();},[mode,loadHistory]);
+ useLayoutEffect(()=>{
+  onVisibleReceipt(mode==='submit'?receipt:null);
+  return()=>onVisibleReceipt(null);
+ },[mode,receipt,onVisibleReceipt]);
+ const another=async()=>{
+  if(!receipt||!valid()||working.current)return;
+  working.current=true;setBusy(true);setError(null);
+  try{
+   await acknowledgeSuggestion(profileId,actor,receipt);
+   if(valid()){setReceipt(null);setDraft(null);setError(null);}
+  }catch{if(valid())setError('Could not acknowledge your saved receipt. Retry before starting another suggestion.');}
+  finally{working.current=false;if(valid())setBusy(false);}
+ };
  const submit=async(event:React.FormEvent)=>{
   event.preventDefault();
   if(!valid()||working.current||recovery!=='ready')return;
@@ -88,7 +101,8 @@ function SuggestionContent({profileId,actor,isCurrent,initialMode='submit',onClo
   </section>:receipt?<section className="space-y-3" aria-label="Suggestion receipt">
     <h3 className="font-bold text-[#075CE5] dark:text-teal-300">Suggestion submitted</h3><p role="status" className="text-xs">Your private submission has been saved.</p><Receipt row={receipt}/>
     <p className="text-xs">Review does not publish a place, event or vibe.</p>
-    <button type="button" className={action} onClick={()=>{setReceipt(null);setError(null);}}>Suggest another</button>
+    {error&&<p role="alert" className="text-xs text-rose-600 dark:text-rose-300">{error}</p>}
+    <button type="button" className={action} disabled={busy} onClick={()=>void another()}>Suggest another</button>
   </section>:<>
     {recovery==='loading'&&<p role="status" className="text-xs">Checking for an unfinished suggestion…</p>}
     {error&&<p role="alert" className="text-xs text-rose-600 dark:text-rose-300">{error}</p>}
@@ -129,17 +143,35 @@ function SuggestionContent({profileId,actor,isCurrent,initialMode='submit',onClo
  </>;
 }
 export const SuggestVibeModal:React.FC<SuggestVibeModalProps>=({profileId,initialMode,onClose})=>{
- const session=useSuggestionSession(),dialogRef=useDialogKeyboard(onClose);
+ const session=useSuggestionSession();
+ const visible=useRef<{profileId:string;actor:string;epoch:number;receipt:SuggestionReceipt}|null>(null);
+ const closing=useRef(false);
+ const onVisibleReceipt=useCallback((receipt:SuggestionReceipt|null)=>{
+  if(receipt&&session.actor&&session.isCurrent())visible.current={profileId,actor:session.actor,epoch:session.epoch,receipt};
+  else if(visible.current?.profileId===profileId&&visible.current.actor===session.actor&&visible.current.epoch===session.epoch)visible.current=null;
+ },[profileId,session.actor,session.epoch,session.isCurrent]);
+ const close=()=>{
+  if(closing.current)return;
+  const shown=visible.current;visible.current=null;
+  if(shown&&shown.profileId===profileId&&shown.actor===session.actor&&shown.epoch===session.epoch&&session.isCurrent()){
+   // Explicit close of the visible receipt acknowledges it; interrupted submissions keep the key.
+   closing.current=true;
+   void acknowledgeSuggestion(profileId,shown.actor,shown.receipt).catch(()=>{}).finally(()=>{
+    closing.current=false;if(session.isCurrent())onClose();
+   });
+  }else onClose();
+ };
+ const dialogRef=useDialogKeyboard(close);
  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 dark:bg-black/85 p-4 backdrop-blur-sm" role="presentation">
   <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="suggest-vibe-title"
      className="w-full max-w-sm max-h-[92dvh] overflow-y-auto space-y-4 rounded-3xl border border-[#DBDBDB] dark:border-fuchsia-500/60 bg-white dark:bg-[#1c1923] p-5 text-[#050505] dark:text-white shadow-2xl">
    <div className="flex items-center justify-between gap-3">
       <h2 id="suggest-vibe-title" className="text-xl font-black text-[#050505] dark:text-white">Suggest a Vibe</h2>
-      <button type="button" onClick={onClose} aria-label="Close Suggest Vibe" data-dialog-initial-focus className="rounded-xl p-2 text-[#65676B] dark:text-neutral-300 hover:bg-[#EFEFEF] dark:hover:bg-white/10"><X className="h-5 w-5" /></button>
+      <button type="button" onClick={close} aria-label="Close Suggest Vibe" data-dialog-initial-focus className="rounded-xl p-2 text-[#65676B] dark:text-neutral-300 hover:bg-[#EFEFEF] dark:hover:bg-white/10"><X className="h-5 w-5" /></button>
    </div>
    <p className="text-xs text-[#65676B] dark:text-neutral-300">Suggest a genuine place, upcoming event or vibe for private review. Suggestions are not automatically published.</p>
    {session.actor===undefined?<p role="status">Loading account…</p>:!session.actor?<p role="alert">Sign in again to submit or view your suggestions.</p>:
-    <SuggestionContent key={JSON.stringify([profileId,session.actor,session.epoch])} profileId={profileId} initialMode={initialMode} actor={session.actor} isCurrent={session.isCurrent} onClose={onClose}/>}
+    <SuggestionContent key={JSON.stringify([profileId,session.actor,session.epoch])} profileId={profileId} initialMode={initialMode} actor={session.actor} isCurrent={session.isCurrent} onClose={close} onVisibleReceipt={onVisibleReceipt}/>}
   </div>
  </div>;
 };

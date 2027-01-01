@@ -67,7 +67,7 @@ export async function recoverSuggestion(profileId:string,actor:string):Promise<{
   try{
    const receipt=await getOwn(guard,draft.intent);
    if(receipt&&!matches(draft,receipt))throw Error('Suggestion receipt does not match the saved draft.');
-   if(receipt)forgetDraft(actor,draft);
+   // Retain the recovery key until the person acknowledges a visible receipt.
    return {draft:receipt?null:draft,receipt};
   }catch{
    await guard.assertCurrent();
@@ -85,7 +85,7 @@ export async function submitSuggestion(profileId:string,actor:string,input:Sugge
   if(draft){
    if(!sameInput(draft.input,normalized))throw Error('Retry the existing suggestion before starting another.');
    const prior=await getOwn(guard,draft.intent);
-   if(prior){if(!matches(draft,prior))throw Error('Suggestion receipt does not match the saved draft.');forgetDraft(actor,draft);return prior;}
+   if(prior){if(!matches(draft,prior))throw Error('Suggestion receipt does not match the saved draft.');return prior;}
   }else{
    draft={intent:crypto.randomUUID(),input:normalized};
    // Do not attempt a publication without a recoverable intent.
@@ -106,8 +106,24 @@ export async function submitSuggestion(profileId:string,actor:string,input:Sugge
    if(!matches(draft,receipt))throw Error('Submission not confirmed. Retry the same suggestion.');
   }else receipt=result.data;
   await guard.assertCurrent();
-  forgetDraft(actor,draft);return receipt;
+  return receipt;
  }finally{guard.dispose();}
+}
+/** Local acknowledgement only: receipt came from guarded canonical readback.
+ *  Closing an unresolved form is never acknowledgement, and an old receipt
+ *  must not erase a newer intent from another tab.
+ */
+export async function acknowledgeSuggestion(profileId:string,actor:string,receipt:SuggestionReceipt):Promise<void>{
+ const guard=await ownerGuard(profileId,actor);
+ try{
+  await guard.assertCurrent();
+  const draft=draftFor(actor);
+  if(draft&&matches(draft,receipt))forgetDraft(actor,draft);
+ }finally{guard.dispose();}
+}
+/** Invoked only after the account deletion service confirms erasure of this captured actor. */
+export function clearErasedSuggestionDraft(actor:string):void{
+ try{localStorage.removeItem(draftKey(actor));}catch{/* Account erasure remains confirmed if storage is inaccessible. */}
 }
 function validatePage(data:unknown,owner:boolean):SuggestionReceipt[]{
  if(!Array.isArray(data)||data.length>SUGGESTION_PAGE_SIZE||!data.every(isReceipt)||(!owner&&data.some(row=>row.status!=='pending')))throw Error('Suggestions unavailable.');

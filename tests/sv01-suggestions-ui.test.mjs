@@ -8,7 +8,7 @@ const dom=new JSDOM('<!doctype html><body></body>',{url:'http://localhost/'});
 Object.defineProperty(globalThis,'window',{configurable:true,value:dom.window});
 Object.defineProperty(globalThis,'localStorage',{configurable:true,value:dom.window.localStorage});
 const {supabase,mockState,resetMockState,switchMockActor}=await import('./helpers/supabase-mock.mjs');
-const {normalizeSuggestion,submitSuggestion,recoverSuggestion,fetchOwnSuggestions,fetchSuggestionReviewQueue,reviewSuggestion}=await import('../src/domains/d11_events/suggestions.ts');
+const {normalizeSuggestion,submitSuggestion,recoverSuggestion,acknowledgeSuggestion,fetchOwnSuggestions,fetchSuggestionReviewQueue,reviewSuggestion}=await import('../src/domains/d11_events/suggestions.ts');
 const a='10000000-0000-4000-8000-000000000001',b='10000000-0000-4000-8000-000000000002';
 const input={category:'event',title:'Local jazz night',details:'A genuine upcoming event for private review.'};
 const originalRPC=supabase.rpc;
@@ -58,7 +58,11 @@ test('validated private submission retries same actor intent and retains draft a
  const receipt=await submitSuggestion('usr_'+a,a,input);
  assert.equal(receipt.status,'pending');assert.equal(receipt.intent_id,intent);assert.equal(rows.size,1);
  assert.equal(attempts[1].p_intent,intent);
- assert.equal((await recoverSuggestion('usr_'+a,a)).draft,null);
+ const after=await recoverSuggestion('usr_'+a,a);
+ assert.equal(after.draft,null);assert.equal(after.receipt.id,receipt.id);
+ assert.equal((await recoverSuggestion('usr_'+a,a)).receipt.id,receipt.id,'receipt remains recoverable before user acknowledgement');
+ await acknowledgeSuggestion('usr_'+a,a,receipt);
+ assert.equal((await recoverSuggestion('usr_'+a,a)).receipt,null);
 });
 test('explicit first-request refusal plus exact absence retires intent and allows editable retry',async()=>{
  refused=true;
@@ -67,6 +71,21 @@ test('explicit first-request refusal plus exact absence retires intent and allow
  const old=attempts[0].p_intent;refused=false;
  const receipt=await submitSuggestion('usr_'+a,a,{...input,title:'Edited jazz night'});
  assert.notEqual(receipt.intent_id,old);assert.equal(receipt.title,'Edited jazz night');assert.equal(rows.size,1);
+});
+test('normal saved response remains recoverable through reload until explicit receipt acknowledgement',async()=>{
+ const receipt=await submitSuggestion('usr_'+a,a,input);
+ assert.equal(rows.size,1);assert.equal(attempts.length,1);
+ const after=await recoverSuggestion('usr_'+a,a);
+ assert.equal(after.receipt.id,receipt.id);assert.equal(after.draft,null);
+ const replay=await submitSuggestion('usr_'+a,a,input);
+ assert.equal(replay.id,receipt.id);assert.equal(attempts.length,1);
+ switchMockActor(b);await assert.rejects(acknowledgeSuggestion('usr_'+a,a,receipt));
+ switchMockActor(a);assert.equal((await recoverSuggestion('usr_'+a,a)).receipt.id,receipt.id);
+ await acknowledgeSuggestion('usr_'+a,a,receipt);
+ assert.deepEqual(await recoverSuggestion('usr_'+a,a),{draft:null,receipt:null});
+ const second=await submitSuggestion('usr_'+a,a,{...input,title:'New jazz venue'});
+ assert.notEqual(second.intent_id,receipt.intent_id);
+ await acknowledgeSuggestion('usr_'+a,a,receipt);assert.equal((await recoverSuggestion('usr_'+a,a)).receipt.id,second.id,'stale acknowledgement cannot erase a newer draft');
 });
 test('lost write and read acknowledgements recover exact receipt on next open',async()=>{
  lose=true;hideRead=true;
@@ -77,6 +96,9 @@ test('lost write and read acknowledgements recover exact receipt on next open',a
  hideRead=false;
  const recovered=await recoverSuggestion('usr_'+a,a);
  assert.equal(recovered.receipt.intent_id,attempts[0].p_intent);assert.equal(recovered.draft,null);assert.equal(attempts.length,1);
+ assert.equal((await recoverSuggestion('usr_'+a,a)).receipt.id,recovered.receipt.id);
+ await acknowledgeSuggestion('usr_'+a,a,recovered.receipt);
+ assert.equal((await recoverSuggestion('usr_'+a,a)).receipt,null);
 });
 test('wrong account does not read its predecessor draft, and review returns only canonical decision',async()=>{
  fail=true;await assert.rejects(submitSuggestion('usr_'+a,a,input));switchMockActor(b);
@@ -89,6 +111,28 @@ test('wrong account does not read its predecessor draft, and review returns only
  const reviewed=await reviewSuggestion(b,receipt.id,'reviewed');assert.equal(reviewed.status,'reviewed');
  switchMockActor(a);assert.equal((await fetchOwnSuggestions('usr_'+a,a))[0].status,'reviewed');
 });
+test('confirmed account erasure clears only the captured actor draft; logout and deletion failure preserve it',async()=>{
+ const {deleteMyAccount}=await import('../src/domains/d21_safety/api.ts');
+ fail=true;await assert.rejects(submitSuggestion('usr_'+a,a,input));switchMockActor(b);
+ await assert.rejects(submitSuggestion('usr_'+b,b,input));
+ switchMockActor(a);
+ const originalSession=supabase.auth.getSession,originalFunctions=supabase.functions;
+ try{
+  supabase.auth.getSession=async()=>({data:{session:{user:{id:mockState.me},access_token:'test-token-'+mockState.me}}});
+  supabase.functions={invoke:async()=>({data:null,error:{context:{status:500}}})};
+  assert.equal((await deleteMyAccount()).success,false);
+  assert.ok(localStorage.getItem('vq:sv01:'+a));switchMockActor(null);
+  assert.ok(localStorage.getItem('vq:sv01:'+a));
+  switchMockActor(a);
+  supabase.functions={invoke:async(name,options)=>{
+   assert.equal(name,'delete-account');assert.equal(options.headers.Authorization,'Bearer test-token-'+a);
+   switchMockActor(b);
+   return {data:{deleted:true},error:null};
+  }};
+  assert.equal((await deleteMyAccount()).success,true);
+  assert.equal(localStorage.getItem('vq:sv01:'+a),null);assert.ok(localStorage.getItem('vq:sv01:'+b));
+ }finally{supabase.auth.getSession=originalSession;if(originalFunctions===undefined)delete supabase.functions;else supabase.functions=originalFunctions;}
+});
 test('both Home discovery branches expose Suggest and My suggestions, with real modal and bounded review queue',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
  const panel=read('src/components/HomeFlashDiscoveryPanel.tsx'),modal=read('src/components/SuggestVibeModal.tsx');
@@ -98,7 +142,8 @@ test('both Home discovery branches expose Suggest and My suggestions, with real 
  assert.equal((panel.match(/\{historyAction\}/g)||[]).length,2);
  assert.match(modal,/submitSuggestion\(profileId,actor,input\)/);
  assert.match(modal,/Suggestion submitted/);assert.match(modal,/My suggestions/);
- assert.match(modal,/useDialogKeyboard\(onClose\)/);
+ assert.match(modal,/useDialogKeyboard\(close\)/);
+ assert.match(modal,/acknowledgeSuggestion\(profileId,actor,receipt\)/);
  assert.match(read('src/components/admin/SuggestionReviewPanel.tsx'),/fetchSuggestionReviewQueue\(actor/);
  assert.match(read('src/components/AdminModal.tsx'),/<SuggestionReviewPanel \/>/);
 });

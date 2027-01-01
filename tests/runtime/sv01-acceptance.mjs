@@ -68,7 +68,9 @@ try{
  await ctx.route('**/rest/v1/rpc/sv01_submit',async r=>{const res=await r.fetch();assert.ok(res.ok(),await res.text());commitSeen();await postGate;try{await r.abort('failed');}catch{}},{times:1});
  await submit().click();await Promise.race([committed,delay(15000).then(()=>{throw Error('reload commitment not observed');})]);
  await page.reload();releasePost();await page.getByText(A.handle,{exact:true}).first().waitFor();await entry().click();
- await dialog().getByRole('heading',{name:'Suggestion submitted',exact:true}).waitFor();await close();
+ try{await dialog().getByRole('heading',{name:'Suggestion submitted',exact:true}).waitFor();}catch(e){
+ console.error('SV01 reload diagnostics',JSON.stringify({dialogs:await page.getByRole('dialog').allTextContents(),draftPresent:await page.evaluate(actor=>!!localStorage.getItem('vq:sv01:'+actor),A.id),saved:(await own(A)).map(x=>({category:x.category,status:x.status}))}));throw e;
+ }await close();
  console.log('SV01 reload recovery and featured event entry passed');const all=await own(A);assert.equal(all.length,3);assert.deepEqual(new Set(all.map(x=>x.category)),new Set(['place','event','vibe']));
  // The private history is not an Event feed or a published Place.
  assert.equal(sql("select count(*) from public.places where name='SV01 member place'"),'0');assert.equal(sql("select count(*) from public.flash_events where title in ('SV01 upcoming idea','SV01 vibe idea')"),'0');
