@@ -3,6 +3,7 @@ begin;
 insert into auth.users(id,raw_user_meta_data) values
 ('a1010000-0000-4000-8000-000000000001','{"handle":"r10owner"}'),
 ('a1010000-0000-4000-8000-000000000002','{"handle":"r10stranger"}');
+insert into public.profiles(id,handle,display_name) select 'usr_'||id::text,raw_user_meta_data->>'handle',raw_user_meta_data->>'handle' from auth.users where id::text like 'a1010000-%' on conflict(id) do nothing;
 insert into public.account_safety(auth_user_id,adult_confirmed_at) select id,now() from auth.users where id::text like 'a1010000-%' on conflict(auth_user_id) do update set adult_confirmed_at=excluded.adult_confirmed_at;
 insert into public.places(id,name,lat,lng) values('a1010000-0000-4000-8000-000000000010','R10 venue',34.74,10.76);
 set local role authenticated;

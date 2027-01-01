@@ -68,7 +68,7 @@ grep -q '"success": false' "$tmp/second.log"
 [[ "$(q -c "select cardinality(going_ids) from public.vibe_flash_events where id='$flash'")" == 2 ]]
 # A request starting before expiry must not acquire a new seat after waiting on the real row lock.
 q -c "update public.place_meetups set attendee_ids=array['$a'::uuid], expires_at=clock_timestamp()+interval '3 seconds' where id='$meet';"
-start_first "$a" "select id from public.place_meetups where id='$meet' for update;"
+start_first "$a" "select public.rpc_set_meetup_rsvp('$meet','$a',true);"
 start_second "$b" "select public.rpc_set_meetup_rsvp('$meet','$b',true);"
 while [[ "$(q -c "select clock_timestamp()>=expires_at from public.place_meetups where id='$meet'")" != t ]];do sleep .05;done
 commit_first
