@@ -139,7 +139,7 @@ create trigger r10_flash_attach before insert or update of photo_url on public.v
 
 create function public.r10_finalize_media(p_actor uuid,p_id uuid,p_public_url text default null) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare i private.r10_media_intents; o storage.objects; p jsonb; saved jsonb; m public.place_meetups; f public.vibe_flash_events; g public.guardian_profiles; t public.trail_media;
+declare i private.r10_media_intents; o storage.objects; p jsonb; saved jsonb; issuer text; canonical_url text; m public.place_meetups; f public.vibe_flash_events; g public.guardian_profiles; t public.trail_media;
 begin
  if auth.uid() is null or auth.uid() is distinct from p_actor then raise exception 'Account changed' using errcode='42501';end if;
  select * into i from private.r10_media_intents where id=p_id and actor=p_actor for update;
@@ -149,9 +149,18 @@ begin
  select * into o from storage.objects where bucket_id=i.bucket and name=i.path and owner_id=p_actor::text;
  if not found or o.metadata->>'mimetype' is distinct from i.mime or o.metadata->>'size' is distinct from i.bytes::text then
    raise exception 'Owned image upload not confirmed' using errcode='22023';end if;
- if i.bucket='vibe-media' and (p_public_url is null or p_public_url !~ '^https?://[^/]+/storage/v1/object/public/vibe-media/' or
-    split_part(p_public_url,'/storage/v1/object/public/vibe-media/',2)<>i.path) then
-   raise exception 'Invalid public image reference' using errcode='22023';end if;
+ if i.bucket='vibe-media' then
+   -- Supabase Auth signs the issuer claim. Never let a client choose the
+   -- server hosting an otherwise verified public Storage object.
+   issuer:=auth.jwt()->>'iss';
+   if issuer is null or issuer !~ '^(https://[^/?#]+|http://(127[.]0[.]0[.]1|localhost)(:[0-9]+)?)/auth/v1/?$' then
+     raise exception 'Storage origin unavailable' using errcode='22023';
+   end if;
+   canonical_url:=regexp_replace(issuer,'/auth/v1/?$','')||'/storage/v1/object/public/vibe-media/'||i.path;
+   if p_public_url is distinct from canonical_url then
+     raise exception 'Invalid public image origin or path' using errcode='22023';
+   end if;
+ end if;
  p:=i.payload;
  update private.r10_media_intents set state='committing' where id=p_id;
  case i.domain
@@ -165,11 +174,11 @@ begin
   saved:=to_jsonb(t);
  when 'meetup' then
   insert into public.place_meetups(id,place_id,place_title,place_address,place_category,lat,lng,host_user_id,host_name,host_avatar,title,description,starts_at,expires_at,max_capacity,attendee_ids,photo_url)
-  values(i.id,p->>'place_id',p->>'place_title',p->>'place_address',p->>'place_category',(p->>'lat')::double precision,(p->>'lng')::double precision,p_actor,p->>'host_name',p->>'host_avatar',p->>'title',p->>'description',(p->>'starts_at')::timestamptz,(p->>'expires_at')::timestamptz,(p->>'max_capacity')::integer,array[p_actor],p_public_url) returning * into m;
+  values(i.id,p->>'place_id',p->>'place_title',p->>'place_address',p->>'place_category',(p->>'lat')::double precision,(p->>'lng')::double precision,p_actor,p->>'host_name',p->>'host_avatar',p->>'title',p->>'description',(p->>'starts_at')::timestamptz,(p->>'expires_at')::timestamptz,(p->>'max_capacity')::integer,array[p_actor],canonical_url) returning * into m;
   saved:=to_jsonb(m);
  when 'flash' then
   insert into public.vibe_flash_events(id,place_id,venue_name,address,title,description,vibe_type,creator_id,creator_name,creator_avatar,lat,lng,starts_at,expires_at,entry_type,entry_price_tnd,entry_rules,parking_transport_notes,max_capacity,vq_hunt_pool,vq_reward_per_hunter,going_ids,photo_url)
-  values(i.id,p->>'place_id',p->>'venue_name',p->>'address',p->>'title',p->>'description',p->>'vibe_type',p_actor,p->>'creator_name',p->>'creator_avatar',(p->>'lat')::double precision,(p->>'lng')::double precision,(p->>'starts_at')::timestamptz,(p->>'expires_at')::timestamptz,p->>'entry_type',p->>'entry_price_tnd',p->>'entry_rules',p->>'parking_transport_notes',(p->>'max_capacity')::integer,0,0,array[p_actor],p_public_url) returning * into f;
+  values(i.id,p->>'place_id',p->>'venue_name',p->>'address',p->>'title',p->>'description',p->>'vibe_type',p_actor,p->>'creator_name',p->>'creator_avatar',(p->>'lat')::double precision,(p->>'lng')::double precision,(p->>'starts_at')::timestamptz,(p->>'expires_at')::timestamptz,p->>'entry_type',p->>'entry_price_tnd',p->>'entry_rules',p->>'parking_transport_notes',(p->>'max_capacity')::integer,0,0,array[p_actor],canonical_url) returning * into f;
   saved:=to_jsonb(f);
  end case;
  update private.r10_media_intents set state='attached', receipt=saved where id=p_id;

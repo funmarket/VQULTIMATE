@@ -7,6 +7,7 @@ insert into public.account_safety(auth_user_id,adult_confirmed_at) select id,now
 insert into public.places(id,name,lat,lng) values('a1010000-0000-4000-8000-000000000010','R10 venue',34.74,10.76);
 set local role authenticated;
 set local request.jwt.claim.sub='a1010000-0000-4000-8000-000000000001';
+set local request.jwt.claims='{"iss":"https://example.test/auth/v1"}';
 do $$ declare p jsonb; i jsonb; a uuid:=auth.uid(); id uuid:='a1010000-0000-4000-8000-000000000011'; r jsonb; url text;
 begin
  p:=jsonb_build_object('place_id','a1010000-0000-4000-8000-000000000010','place_title','R10 venue','host_name','owner','title','R10 real photo','description','','starts_at',now(),'expires_at',now()+interval '1 hour','max_capacity',4,'lat',34.74,'lng',10.76);
@@ -18,6 +19,11 @@ begin
  begin perform public.r10_begin_media(a,gen_random_uuid(),'meetup',p,'image/jpeg',6000000,repeat('a',64));raise exception 'Oversize allowed';exception when invalid_parameter_value then null;end;
  insert into storage.objects(bucket_id,name,owner_id,metadata) values(i->>'bucket',i->>'path',a::text,'{"mimetype":"image/jpeg","size":12}');
  url:='https://example.test/storage/v1/object/public/vibe-media/'||(i->>'path');
+ begin
+  perform public.r10_finalize_media(a,id,'https://wrong.example/storage/v1/object/public/vibe-media/'||(i->>'path'));
+  raise exception 'Untrusted image origin accepted';
+ exception when invalid_parameter_value then null;end;
+ assert public.r10_media_status(a,id)->>'state'='staged';
  r:=public.r10_finalize_media(a,id,url);assert r->>'id'=id::text;
  assert public.r10_finalize_media(a,id,url)=r;
  assert (select count(*) from public.place_meetups m where m.id=(r->>'id')::uuid)=1;

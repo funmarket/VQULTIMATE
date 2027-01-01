@@ -18,7 +18,7 @@ prepare(){
 start_first(){
  mkfifo "$tmp/commands";exec {first_fd}<>"$tmp/commands"
  PGAPPNAME=r10-first q <"$tmp/commands" >"$tmp/first.log" 2>&1 & first_pid=$!
- printf '%s\n' 'begin;' 'set local role authenticated;' "set local request.jwt.claim.sub='$a';" "$1" '\echo R10_LOCK_HELD' >&"$first_fd"
+ printf '%s\n' 'begin;' 'set local role authenticated;' "set local request.jwt.claim.sub='$a';" 'set local request.jwt.claims='\''{"iss":"https://example.test/auth/v1"}'\'';' "$1" '\echo R10_LOCK_HELD' >&"$first_fd"
  local end=$((SECONDS+10))
  until grep -q '^R10_LOCK_HELD$' "$tmp/first.log";do
   if ! kill -0 "$first_pid" 2>/dev/null || ((SECONDS>=end));then cat "$tmp/first.log";exit 1;fi
@@ -26,7 +26,7 @@ start_first(){
  done
 }
 start_second(){
- PGAPPNAME=r10-second q -c "set role authenticated;set request.jwt.claim.sub='$a';$1" >"$tmp/second.log" 2>&1 & second_pid=$!
+ PGAPPNAME=r10-second q -c "set role authenticated;set request.jwt.claim.sub='$a';set request.jwt.claims='{\"iss\":\"https://example.test/auth/v1\"}';$1" >"$tmp/second.log" 2>&1 & second_pid=$!
  local end=$((SECONDS+10))
  until [[ "$(q -c "select exists(select 1 from pg_stat_activity where application_name='r10-second' and wait_event_type='Lock')")" == t ]];do
   if ! kill -0 "$second_pid" 2>/dev/null || ((SECONDS>=end));then cat "$tmp/second.log";exit 1;fi
