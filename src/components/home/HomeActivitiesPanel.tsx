@@ -5,6 +5,7 @@ import { fetchGatheringPlace,type VibePlace } from '../../domains/d05_places';
 import { onHiddenPeopleChanged } from '../../domains/d21_safety';
 import { HomeActivitiesSection,type ActivityFeed } from '../HomeActivitiesSection';
 import { CreateActivityModal } from '../CreateActivityModal';
+import { SafetyMenu } from '../safety/SafetySheet';
 import { CreateVibeFlashModal } from '../CreateVibeFlashModal';
 
 export function HomeActivitiesPanel({user,onToast,onSelectPlace}:{user:UserProfile|null;onToast:(message:string)=>void;onSelectPlace?:(place:VibePlace)=>void}){
@@ -66,6 +67,7 @@ export function HomeActivitiesPanel({user,onToast,onSelectPlace}:{user:UserProfi
      const result=await setActivitySaved(user!.id,id,desired);
      if(mounted.current)setSaved(old=>{const next=new Set(old||[]);if(result)next.add(id);else next.delete(id);return next;});
     })}
+    renderSafety={row=><SafetyMenu className="ms-auto" subject={{type:'meetup',id:row.id}} person={{id:row.host_user_id,label:row.host_name}}/>}
     onOpenVenue={onSelectPlace? id=>{void fetchGatheringPlace(id).then(place=>{if(mounted.current){if(place)onSelectPlace(place);else setError('Venue unavailable.');}}).catch(()=>{if(mounted.current)setError('Venue unavailable.');});}:undefined}
     onEdit={row=>{setEdit(row);setModal('edit');}}
     onCancel={setConfirmCancel}/>

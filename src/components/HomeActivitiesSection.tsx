@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Footprints, MapPin, Bookmark, Navigation, Users, CalendarDays, ImageOff } from 'lucide-react';
 import type { PlaceMeetup } from '../domains/d10_activities';
 import type { UserProfile } from '../domains/d01_auth';
-import { SafetyMenu } from './safety/SafetySheet';
 import { Avatar } from './Avatar';
 
 export type ActivityFeed = {status:'loading'|'ready'|'unavailable';data:PlaceMeetup[]};
@@ -18,6 +17,7 @@ interface HomeActivitiesSectionProps {
  onSave?:(id:string,saved:boolean)=>void;
  onEdit?:(row:PlaceMeetup)=>void;
  onOpenVenue?:(id:string)=>void;
+ renderSafety?:(row:PlaceMeetup)=>React.ReactNode;
  onCancel?:(row:PlaceMeetup)=>void;
  onRetry?:()=>void;
  onNavigateTab?:(tab:any)=>void;
@@ -28,7 +28,7 @@ function activityPhase(row:PlaceMeetup,now:number){
  if(row.cancelled_at||Date.parse(row.expires_at)<=now)return 'closed';
  return Date.parse(row.starts_at)>now?'upcoming':'live';
 }
-export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,feed,savedIds=emptySaves,pending,error,onCreate,onRsvp,onSave,onEdit,onCancel,onRetry,focusRow,onOpenVenue})=>{
+export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,feed,savedIds=emptySaves,pending,error,onCreate,onRsvp,onSave,onEdit,onCancel,onRetry,focusRow,onOpenVenue,renderSafety})=>{
  const [filter,setFilter]=useState<'live'|'upcoming'>('live');
  const [showAll,setShowAll]=useState(false);
  const [now,setNow]=useState(()=>Date.now());
@@ -146,7 +146,7 @@ export const HomeActivitiesSection:React.FC<HomeActivitiesSectionProps>=({user,f
                   <div className="flex items-center gap-2">
                     <Avatar src={act.host_avatar} alt={act.host_name} className="w-7 h-7 rounded-full"/>
                     <span>Hosted by <strong>{act.host_name}</strong></span>
-                    {!isHost&&<SafetyMenu className="ms-auto" subject={{type:'meetup',id:act.id}} person={{id:act.host_user_id,label:act.host_name}}/>}
+                    {!isHost&&renderSafety?.(act)}
                   </div>
                   <div className="flex items-center gap-1.5"><CalendarDays size={14}/><span>{new Date(act.starts_at).toLocaleString()} – {new Date(act.expires_at).toLocaleString()}</span></div>
                   {act.description&&<p>{act.description}</p>}

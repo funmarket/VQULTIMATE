@@ -15,7 +15,7 @@ revoke delete,insert on public.place_meetups from authenticated;
 revoke update(title,description,photo_url,starts_at,expires_at,max_capacity) on public.place_meetups from authenticated;
 grant insert(id,place_id,place_title,place_address,place_category,lat,lng,host_user_id,host_name,host_avatar,title,description,photo_url,starts_at,expires_at,max_capacity,attendee_ids,verified_arrived_ids) on public.place_meetups to authenticated;
 -- Old legitimate creation clients remain compatible; newly introduced state is RPC-only.
-create function private.a01_host_identity() returns trigger language plpgsql security definer set search_path='' as $
+create function private.a01_host_identity() returns trigger language plpgsql security definer set search_path='' as $$
 declare p public.profiles;
 begin
  if auth.uid() is null then return new;end if;
@@ -23,7 +23,7 @@ begin
  select * into p from public.profiles where id=public.vq_my_profile_id();
  if not found then raise exception 'Profile unavailable' using errcode='42501';end if;
  new.host_name:=p.handle;new.host_avatar:=p.photo_url;return new;
-end $;
+end $$;
 revoke all on function private.a01_host_identity() from public,anon,authenticated;
 create trigger a01_host_identity before insert on public.place_meetups for each row execute function private.a01_host_identity();
 create index a01_active_activities on public.place_meetups(starts_at,expires_at) where cancelled_at is null;

@@ -309,9 +309,12 @@ export async function fetchActivitySaves(profileId:string):Promise<Set<string>>{
  const actor=await toAuthId(profileId);if(!actor)throw Error('Account changed.');
  const guard=await beginProfileSession(actor);
  try{
-  const {data,error}=await supabase.from('activity_saves').select('activity_id').eq('actor',actor);
-  await guard.assertCurrent();if(error||!data)throw error||Error('Saved activities unavailable.');
-  return new Set(data.map(row=>row.activity_id));
+  const ids=new Set<string>();
+  for(let offset=0;;offset+=200){
+   const {data,error}=await supabase.from('activity_saves').select('activity_id').eq('actor',actor).order('activity_id').range(offset,offset+199);
+   await guard.assertCurrent();if(error||!data)throw error||Error('Saved activities unavailable.');
+   data.forEach(row=>ids.add(row.activity_id));if(data.length<200)return ids;
+  }
  }finally{guard.dispose();}
 }
 export async function setActivitySaved(profileId:string,id:string,desired:boolean){
