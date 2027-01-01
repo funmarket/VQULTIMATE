@@ -1,61 +1,25 @@
 import React from 'react';
-import { CalendarClock, Clock, MapPin, X } from 'lucide-react';
-import { FlashEvent } from '../domains/d11_events';
-import { VibePlace } from '../domains/d05_places';
+import {CalendarClock,MapPin,Navigation,X,ImageOff,Users,Bookmark} from 'lucide-react';
+import type {OfficialEventCard} from '../domains/d11_events';
+import {admissionLabel,eventDirections} from './events/eventPresentation';
 
-interface FlashEventDetailModalProps {
-  event: FlashEvent;
-  place?: VibePlace;
-  onClose: () => void;
-  onViewPlace: (place: VibePlace) => void;
-}
-
-export const FlashEventDetailModal: React.FC<FlashEventDetailModalProps> = ({
-  event, place, onClose, onViewPlace
-}) => {
-  const start = Date.parse(event.starts_at || '');
-  const end = Date.parse(event.ends_at);
-  const startsIn = Math.max(0, Math.ceil((start - Date.now()) / 60000));
-  const valid = Number.isFinite(start) && Number.isFinite(end) && end > Date.now();
-  return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 dark:bg-black/85 p-4 backdrop-blur-md" role="presentation">
-      <div role="dialog" aria-modal="true" aria-labelledby="flash-event-detail-title"
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-4 rounded-3xl border border-[#DBDBDB] dark:border-fuchsia-500/65 bg-white dark:bg-[#1c1923] p-5 text-[#050505] dark:text-white shadow-2xl">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <span className="text-xs font-black tracking-wider text-[#075CE5] dark:text-pink-400">FLASH EVENT DETAILS</span>
-            <h2 id="flash-event-detail-title" className="mt-1 text-xl font-black text-[#050505] dark:text-white">{event.title}</h2>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close event details"
-            className="rounded-xl border border-[#DBDBDB] dark:border-neutral-700 bg-[#EFEFEF] dark:bg-transparent p-2 text-[#050505] dark:text-white hover:bg-[#E4E6EB] dark:hover:bg-neutral-700"><X className="h-5 w-5" /></button>
-        </div>
-        <div className="relative h-44 overflow-hidden rounded-2xl border border-[#E4E6EB] dark:border-fuchsia-500/50 bg-[#F0F2F5] dark:bg-gradient-to-br dark:from-fuchsia-950 dark:to-indigo-950">
-          {place?.image_url && place.image_url.trim() !== '' ? <img alt={place.title} src={place.image_url} className="h-full w-full object-cover" /> :
-            <div className="flex h-full items-center justify-center text-xs font-semibold text-[#65676B] dark:text-neutral-400">Event photo unavailable</div>}
-        </div>
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#262626] dark:text-neutral-200">{event.description || 'Event details have not been provided.'}</p>
-        <div className="space-y-2 rounded-2xl border border-[#E4E6EB] dark:border-neutral-700 bg-[#FAFAFA] dark:bg-black/20 p-3 text-xs text-[#262626] dark:text-neutral-200">
-          <div className="flex items-center gap-2"><CalendarClock className="h-4 w-4 text-[#075CE5] dark:text-cyan-300" />
-            Starts: {Number.isFinite(start) ? new Date(start).toLocaleString() : 'Unavailable'}
-          </div>
-          <div className="flex items-center gap-2"><Clock className="h-4 w-4 text-amber-700 dark:text-amber-300" />
-            Ends: {Number.isFinite(end) ? new Date(end).toLocaleString() : 'Unavailable'}
-          </div>
-          {startsIn > 0 && valid && <div className="font-bold text-[#075CE5] dark:text-cyan-300">Starts in {startsIn} minutes</div>}
-          {place && <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-pink-700 dark:text-pink-300" />
-            {place.title}{place.address ? ` · ${place.address}` : ''}
-          </div>}
-        </div>
-        <div className="flex gap-2">
-          <button type="button" disabled
-            className="flex-1 rounded-xl bg-[#0866FF] hover:bg-[#075CE5] dark:bg-white dark:hover:bg-neutral-100 px-3 py-3 text-xs font-black text-white dark:text-black disabled:cursor-not-allowed disabled:opacity-50">
-            RSVP unavailable
-          </button>
-          {place && <button type="button" onClick={() => { onClose(); onViewPlace(place); }}
-            className="flex-1 rounded-xl border border-[#0866FF]/30 dark:border-cyan-400/50 bg-[#E7F3FF] dark:bg-transparent hover:bg-[#DCEBFF] dark:hover:bg-cyan-400/10 px-3 py-3 text-xs font-black text-[#075CE5] dark:text-cyan-200">View place</button>}
-        </div>
-        <p className="text-xs text-[#65676B] dark:text-neutral-400">RSVP is not available yet.</p>
-      </div>
-    </div>
-  );
+interface Props{event:OfficialEventCard;pending:boolean;error?:string|null;onClose:()=>void;onRsvp:(desired:boolean)=>void;onSave:(desired:boolean)=>void;onViewPlace?:()=>void;renderSafety?:()=>React.ReactNode}
+export const FlashEventDetailModal:React.FC<Props>=({event,pending,error,onClose,onRsvp,onSave,onViewPlace,renderSafety})=>{
+ const photos=event.gallery_urls?.length?event.gallery_urls:event.photo_url?[event.photo_url]:[],direction=eventDirections(event);
+ return <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 dark:bg-black/85 p-3 backdrop-blur-md">
+  <div role="dialog" aria-modal="true" aria-label={event.title+' details'} className="w-full max-w-lg max-h-[92dvh] overflow-y-auto space-y-4 rounded-3xl border border-[#DBDBDB] dark:border-fuchsia-500/65 bg-white dark:bg-[#1c1923] p-5 text-[#050505] dark:text-white shadow-2xl">
+   <header className="flex items-start justify-between gap-3"><div><span className="text-xs font-black tracking-wider text-[#075CE5] dark:text-pink-400">OFFICIAL EVENT</span><h2 className="mt-1 text-xl font-black">{event.title}</h2></div><button type="button" aria-label="Close event details" onClick={onClose} className="rounded-xl border border-[#DBDBDB] dark:border-neutral-700 p-2"><X size={20}/></button></header>
+   <div className="relative h-52 rounded-2xl overflow-hidden border border-[#E4E6EB] dark:border-fuchsia-500/50 bg-[#F0F2F5] dark:bg-neutral-950">{photos.length?<div className="h-full flex overflow-x-auto snap-x snap-mandatory">{photos.map((url,i)=><img key={url} src={url} alt={event.title+' photo '+(i+1)} className="h-full w-full shrink-0 object-cover snap-start"/>)}</div>:<div className="flex h-full items-center justify-center gap-2 text-xs"><ImageOff size={16}/>No event photo provided</div>}</div>
+   <div className="flex items-center gap-2 text-sm font-semibold"><span>Organizer: {event.organizer_name}</span>{renderSafety?.()}</div>
+   <p className="whitespace-pre-wrap text-sm">{event.description}</p>
+   <div className="space-y-2 rounded-2xl border border-[#E4E6EB] dark:border-neutral-700 p-3 text-xs">
+    <div className="flex items-center gap-2"><CalendarClock size={16}/>{new Date(event.starts_at).toLocaleString()} – {new Date(event.ends_at).toLocaleString()}</div>
+    <div className="flex items-center gap-2"><MapPin size={16}/>{event.venue_name}{event.venue_address?' · '+event.venue_address:''}</div>
+    <div className="flex items-center gap-2"><Users size={16}/>{event.attendee_count} / {event.max_capacity} going</div>
+    <p className="font-bold">{admissionLabel(event)}</p>{event.admission_details&&<p>{event.admission_details}</p>}<p>RSVP is not a ticket or payment.</p>
+   </div>
+   {error&&<p role="alert" className="text-xs text-rose-600">{error}</p>}
+   <div className="flex flex-wrap gap-2">{!event.can_manage&&<button type="button" disabled={pending||(!event.is_attending&&event.attendee_count>=event.max_capacity)} onClick={()=>onRsvp(!event.is_attending)} className="flex-1 rounded-xl bg-[#0866FF] dark:bg-purple-500 px-3 py-3 text-xs font-black text-white disabled:opacity-50">{event.is_attending?'Cancel RSVP':event.attendee_count>=event.max_capacity?'Full':'RSVP'}</button>}<button type="button" disabled={pending} onClick={()=>onSave(!event.is_saved)} aria-pressed={event.is_saved} className="rounded-xl bg-[#E4E6EB] dark:bg-neutral-800 px-3 py-3 text-xs font-bold"><Bookmark className="inline w-4 h-4 me-1"/>{event.is_saved?'Saved':'Save'}</button>{direction&&<a href={direction} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#DBDBDB] dark:border-neutral-700 px-3 py-3 text-xs font-bold"><Navigation className="inline w-4 h-4 me-1"/>Directions</a>}{onViewPlace&&<button type="button" onClick={onViewPlace} className="rounded-xl border border-[#DBDBDB] dark:border-neutral-700 px-3 py-3 text-xs font-bold">View place</button>}</div>
+  </div>
+ </div>;
 };

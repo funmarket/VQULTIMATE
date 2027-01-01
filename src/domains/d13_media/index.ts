@@ -1,7 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import { beginProfileSession } from '../d01_auth';
 
-type Domain = 'guardian' | 'meetup' | 'flash' | 'trail';
+type Domain = 'guardian' | 'meetup' | 'flash' | 'trail' | 'event';
 type Payload = Record<string, unknown>;
 type Intent = { id:string; bucket:string; path:string; state:string; receipt?: any };
 type Draft = { id:string; signature:string; payload:Payload };
@@ -171,31 +171,32 @@ export function acknowledgeMediaIntent(actor:string,domain:Domain,scope:string){
 /** The Activity gallery uses the existing R10 intent/Storage/cleanup primitives.
  * All selected images are staged first; one D10 transaction attaches them together. */
 type GalleryDraft={ids:string[];signature:string;payload:Payload};
-const galleryKey=(actor:string,scope:string)=>keyFor(actor,'meetup',scope+':gallery');
-function readGallery(actor:string,scope:string):GalleryDraft|null{
- try{return JSON.parse(localStorage.getItem(galleryKey(actor,scope))||'null');}catch{return null;}
+type GatheringGalleryDomain='meetup'|'event';
+const galleryKey=(actor:string,domain:GatheringGalleryDomain,scope:string)=>keyFor(actor,domain,scope+':gallery');
+function readGallery(actor:string,domain:GatheringGalleryDomain,scope:string):GalleryDraft|null{
+ try{return JSON.parse(localStorage.getItem(galleryKey(actor,domain,scope))||'null');}catch{return null;}
 }
-export async function recoverActivityGallery(actor:string,scope:string){
- const draft=readGallery(actor,scope);if(!draft)return null;
+export async function recoverGatheringGallery(actor:string,domain:GatheringGalleryDomain,scope:string){
+ const draft=readGallery(actor,domain,scope);if(!draft)return null;
  const guard=await beginProfileSession(actor);
  try{const result=await status(actor,draft.ids[0]);await guard.assertCurrent();return result?.state==='attached'?result.receipt:null;}finally{guard.dispose();}
 }
-export function acknowledgeActivityGallery(actor:string,scope:string){localStorage.removeItem(galleryKey(actor,scope));}
-export async function cancelActivityGallery(actor:string,scope:string){
- const draft=readGallery(actor,scope);if(!draft)return;
+export function acknowledgeGatheringGallery(actor:string,domain:GatheringGalleryDomain,scope:string){localStorage.removeItem(galleryKey(actor,domain,scope));}
+export async function cancelGatheringGallery(actor:string,domain:GatheringGalleryDomain,scope:string){
+ const draft=readGallery(actor,domain,scope);if(!draft)return;
  const guard=await beginProfileSession(actor);
- try{for(const id of draft.ids)await cleanup(actor,id,guard);acknowledgeActivityGallery(actor,scope);}finally{guard.dispose();}
+ try{for(const id of draft.ids)await cleanup(actor,id,guard);acknowledgeGatheringGallery(actor,domain,scope);}finally{guard.dispose();}
 }
-export async function publishActivityGallery(actor:string,scope:string,payload:Payload,blobs:Blob[],generatedClock=false){
+export async function publishGatheringGallery(actor:string,domain:GatheringGalleryDomain,scope:string,payload:Payload,blobs:Blob[],generatedClock=false){
  if(!blobs.length||blobs.length>4||blobs.some(b=>!accepted.has(b.type)||b.size<1||b.size>MAX))throw new Error('Choose one to four JPG, PNG or WebP images, up to 5 MB each.');
- const digests=await Promise.all(blobs.map(sha)),key=galleryKey(actor,scope),semantic={...payload};
+ const digests=await Promise.all(blobs.map(sha)),key=galleryKey(actor,domain,scope),semantic={...payload};
  if(generatedClock)delete semantic.starts_at;
  const signature=JSON.stringify(normalized({payload:semantic,images:blobs.map((b,i)=>({digest:digests[i],mime:b.type,bytes:b.size}))}));
- const running=inFlight.get(key);if(running){if(readGallery(actor,scope)?.signature!==signature)throw new Error('A different activity is still publishing.');return running;}
+ const running=inFlight.get(key);if(running){if(readGallery(actor,domain,scope)?.signature!==signature)throw new Error('A different activity is still publishing.');return running;}
  const job=(async()=>{
   const guard=await beginProfileSession(actor);
   try{
-   let draft=readGallery(actor,scope);
+   let draft=readGallery(actor,domain,scope);
    if(draft){
     const prior=await status(actor,draft.ids[0]);await guard.assertCurrent();
     if(prior?.state==='attached')return prior.receipt;
@@ -210,7 +211,7 @@ export async function publishActivityGallery(actor:string,scope:string,payload:P
    localStorage.setItem(key,JSON.stringify(draft));
    for(let i=0;i<blobs.length;i++){
     await guard.assertCurrent();
-    const begun=await supabase.rpc('r10_begin_media',{p_actor:actor,p_id:draft.ids[i],p_domain:'meetup',p_payload:draft.payload,p_mime:blobs[i].type,p_bytes:blobs[i].size,p_digest:digests[i]});
+    const begun=await supabase.rpc('r10_begin_media',{p_actor:actor,p_id:draft.ids[i],p_domain:domain,p_payload:draft.payload,p_mime:blobs[i].type,p_bytes:blobs[i].size,p_digest:digests[i]});
     if(begun.error||!begun.data)throw begun.error||new Error('Media upload unavailable.');
     const intent=begun.data as Intent;
     if(intent.state==='attached'){const saved=await status(actor,draft.ids[0]);await guard.assertCurrent();if(saved?.state==='attached')return saved.receipt;}
@@ -221,7 +222,7 @@ export async function publishActivityGallery(actor:string,scope:string,payload:P
     }
    }
    await guard.assertCurrent();
-   const result=await supabase.rpc('a01_finalize_activity_gallery',{p_actor:actor,p_ids:draft.ids}).then(r=>r,error=>({data:null,error}));
+   const result=await supabase.rpc(domain==='meetup'?'a01_finalize_activity_gallery':'e01_finalize_event_gallery',{p_actor:actor,p_ids:draft.ids}).then(r=>r,error=>({data:null,error}));
    await guard.assertCurrent();
    if(result.error||!result.data){
     const saved=await status(actor,draft.ids[0]).catch(()=>null);await guard.assertCurrent();
@@ -235,3 +236,9 @@ export async function publishActivityGallery(actor:string,scope:string,payload:P
  inFlight.set(key,job);
  try{return await job;}finally{if(inFlight.get(key)===job)inFlight.delete(key);}
 }
+
+// D10 keeps the established entry points. D11 uses the same shared lifecycle through D13.
+export const recoverActivityGallery=(actor:string,scope:string)=>recoverGatheringGallery(actor,'meetup',scope);
+export const acknowledgeActivityGallery=(actor:string,scope:string)=>acknowledgeGatheringGallery(actor,'meetup',scope);
+export const cancelActivityGallery=(actor:string,scope:string)=>cancelGatheringGallery(actor,'meetup',scope);
+export const publishActivityGallery=(actor:string,scope:string,payload:Payload,blobs:Blob[],generatedClock=false)=>publishGatheringGallery(actor,'meetup',scope,payload,blobs,generatedClock);

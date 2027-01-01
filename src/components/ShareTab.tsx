@@ -4,6 +4,8 @@ import type { UserProfile } from '../domains/d01_auth';
 import { createVibePost, VibePostItem } from '../domains/d12_social';
 import { uploadVibeMedia } from '../domains/d12_social';
 import { askForAccount } from '../domains/d01_auth';
+import {CreateEventModal} from './CreateEventModal';
+import {useEventAuthority} from './home/useEventAuthority';
 import { CreateActivityModal } from './CreateActivityModal';
 
 type Mode = 'shot' | 'check' | 'flash' | 'snap' | 'dual';
@@ -14,6 +16,7 @@ interface ShareTabProps {
   user: UserProfile | null;
   onPostSuccess: () => void;
   onActivityCreated?:()=>void;
+  onEventCreated?:()=>void;
   initialMode?: 'dual';
   cameraOnly?: boolean;
   onClose?: () => void;
@@ -27,9 +30,12 @@ const categories: { id: Mood; emoji: string; label: string; description: string 
 const names: Record<Mode, string> = { shot: 'Live Vibe Shot', check: 'VibeCheck', flash: 'VibeFlash', snap: 'Vibe Snap', dual: 'Vibe Share' };
 
 /** Share capture shell. Does not impersonate a D18 challenge or claim D12 publication. */
-export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, onActivityCreated, initialMode, cameraOnly = false, onClose }) => {
+export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, onActivityCreated, onEventCreated, initialMode, cameraOnly = false, onClose }) => {
   const [activityOwner,setActivityOwner]=useState<string|null>(null);
-  useEffect(()=>setActivityOwner(null),[user?.id]);
+  const [eventOwner,setEventOwner]=useState<string|null>(null);
+  const eventAuthority=useEventAuthority(cameraOnly||!onEventCreated?null:user);
+  const canHostEvent=eventAuthority.status==='ready'&&(eventAuthority.data.pro||eventAuthority.data.businesses.length>0);
+  useEffect(()=>{setActivityOwner(null);setEventOwner(null);},[user?.id]);
   const [publishing, setPublishing] = useState(false);
 
   const handleShareInApp = async () => {
@@ -385,6 +391,7 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, onActiv
 
   return (
     <div className="pb-24 text-[#050505] dark:text-white" data-testid="share-good-vibes">
+      {!cameraOnly&&user&&eventOwner===user.id&&eventAuthority.status==='ready'&&<CreateEventModal key={eventOwner} user={user} authority={eventAuthority.data} onClose={()=>setEventOwner(null)} onCreated={()=>{setEventOwner(null);onEventCreated?.();}}/>}
       {!cameraOnly&&user&&activityOwner===user.id&&<CreateActivityModal key={activityOwner} user={user} onClose={()=>setActivityOwner(null)} onCreated={()=>{setActivityOwner(null);onActivityCreated?.();}}/>}
       {!cameraOnly && <section className="rounded-[24px] border border-[#DBDBDB] dark:border-neutral-700/70 bg-white dark:bg-[#101011] px-3 py-5 sm:px-5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-[0_18px_65px_rgba(0,0,0,.45)]">
         <header className="text-center">
@@ -398,6 +405,7 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, onActiv
           </p>
         </header>
         {onActivityCreated&&<button type="button" onClick={()=>user?setActivityOwner(user.id):askForAccount()} className="mt-4 w-full py-3 rounded-xl border border-[#0866FF]/30 text-[#075CE5] dark:border-teal-600 dark:text-teal-300 text-sm font-bold">+ Create Activity</button>}
+        {onEventCreated&&canHostEvent&&<button type="button" onClick={()=>user?setEventOwner(user.id):askForAccount()} className="mt-2 w-full py-3 rounded-xl border border-purple-500/30 text-purple-700 dark:text-purple-300 text-sm font-bold">+ Create Event</button>}
         <div className="mt-5 grid grid-cols-3 gap-2">
           <button type="button" onClick={() => openCamera('shot')} className="min-h-[128px] min-w-0 rounded-[18px] border border-[#DBDBDB] bg-[#F0F2F5] hover:border-[#0866FF] dark:border-neutral-700 dark:bg-gradient-to-b dark:from-[#19191a] dark:to-[#131314] p-2 text-left dark:hover:border-pink-500/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0866FF] dark:focus-visible:outline-pink-400 transition">
             <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-2xl bg-pink-500/15 dark:bg-pink-500/20 text-pink-700 dark:text-pink-400"><Camera size={19} /></span>

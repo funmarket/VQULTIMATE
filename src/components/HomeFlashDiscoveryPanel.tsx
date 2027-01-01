@@ -1,12 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect,useState } from 'react';
 import { CalendarDays, Compass, Flame, MapPin, Sparkles, Users, Clock } from 'lucide-react';
-import { D11Read, FlashDiscovery, FlashEvent } from '../domains/d11_events';
-import { FlashEventDetailModal } from './FlashEventDetailModal';
+import type {D11Read, OfficialEventCard} from '../domains/d11_events';
+import {eventPhase,admissionLabel} from './events/eventPresentation';
 import { VibePlace } from '../domains/d05_places';
 import { VibePulsesSummary } from '../domains/d04_geo_presence';
 
 interface HomeFlashDiscoveryPanelProps {
-  feed: D11Read<FlashDiscovery>;
+  feed: D11Read<OfficialEventCard[]>;
+  onBrowseEvents:()=>void;
+  onOpenEvent:(id:string)=>void;
+  onCreateEvent:()=>void;
+  canCreateEvent:boolean;
   places: VibePlace[];
   pulsesSummary: VibePulsesSummary;
   onNavigateTab: (tab: 'explore' | 'vibe') => void;
@@ -24,14 +28,17 @@ function Photo({ src, alt, className = '' }: { src?: string | null; alt: string;
 }
 
 export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = ({
-  feed, places, pulsesSummary, onNavigateTab, onSelectPlace
+  feed, places, pulsesSummary, onNavigateTab, onSelectPlace,onBrowseEvents,onOpenEvent,onCreateEvent,canCreateEvent
 }) => {
-  const [showAllFlashEvents, setShowAllFlashEvents] = useState(false);
-  const [selectedFlash, setSelectedFlash] = useState<FlashEvent | null>(null);
-  const flashEvent = feed.status === 'ready' ? feed.data.active : null;
-  const flashEvents = feed.status === 'ready' ? feed.data.events : [];
-  const secondsLeft = flashEvent ? Math.max(0, Math.ceil((Date.parse(flashEvent.ends_at) - Date.now()) / 1000)) : 0;
-  const hasActiveFlash = Boolean(flashEvent && secondsLeft > 0);
+  const events=feed.data||[];
+  const [now,setNow]=useState(Date.now);
+  useEffect(()=>setNow(Date.now()),[feed.data]);
+  useEffect(()=>{
+   const next=events.flatMap(e=>[Date.parse(e.starts_at)-3600000,Date.parse(e.starts_at),Date.parse(e.ends_at)]).filter(t=>t>now).sort((a,b)=>a-b)[0];
+   if(next!==undefined){const timer=setTimeout(()=>setNow(Date.now()),Math.min(2147483647,Math.max(10,next-now+20)));return()=>clearTimeout(timer);}
+  },[feed.data,now]);
+  const promoted=events.filter(e=>e.featured_alert&&eventPhase(e,now)!=='closed'&&Date.parse(e.starts_at)<=now+3600000);
+  const alert=promoted[0];
   const picturePlaces = places.filter(place => Boolean(place.image_url && place.image_url.trim() !== ''));
   const realCities = pulsesSummary.cities.filter(city => city.type === 'city' && Boolean(city.imageUrl && city.imageUrl.trim() !== ''));
   const suggestions = [
@@ -40,22 +47,12 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
   ];
   const hero = suggestions[0];
   const more = suggestions.filter(item => item.id !== hero?.id).slice(0, 4);
-  const eventPlace = hasActiveFlash ? places.find(place => place.id === flashEvent?.place_id) : undefined;
-  const eventPhoto = eventPlace?.image_url && eventPlace.image_url.trim() !== '' ? eventPlace.image_url : '';
-  const now = Date.now();
-  const startsInSeconds = flashEvent?.starts_at ? Math.max(0, Math.ceil((Date.parse(flashEvent.starts_at) - now) / 1000)) : 0;
-  const startsInMinutes = Math.ceil(startsInSeconds / 60);
-  const timeLeft = Math.max(0, Math.ceil(secondsLeft / 60));
-  const galleryEvents = flashEvents.filter(event => event.id !== flashEvent?.id);
-  const galleryVisible = showAllFlashEvents ? galleryEvents : galleryEvents.slice(0, 3);
-
   const openSuggestion = (item: typeof suggestions[number]) => {
     if (item.kind === 'place') onSelectPlace(item.place);
     else if (item.city.placeData) onSelectPlace(item.city.placeData);
     else onNavigateTab('explore');
   };
 
-  const hunt = () => setSelectedFlash(flashEvent);
 
   const frameHeading = (title: string, detail: string) => (
     <div className="flex items-center justify-between gap-2">
@@ -69,86 +66,20 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
     </div>
   );
 
-  if (hasActiveFlash && flashEvent) {
-    return (
-      <section className={shell} aria-label="Flash Event Alert">
-        {frameHeading('Flash Event Alert!', 'LIMITED DROP')}
-        <div className="flex gap-2.5">
-          <button type="button" onClick={hunt} className={whiteAction}>HUNT NOW! ↗</button>
-          <button type="button" disabled aria-label="Create Flash unavailable" className={outlinedAction + " disabled:opacity-60 disabled:cursor-not-allowed"}>+ CREATE FLASH · Unavailable</button>
-        </div>
-        <div className="space-y-2">
-          <h3 className="text-xl font-black text-[#050505] dark:text-white">{flashEvent.title}</h3>
-          <p className="text-sm leading-relaxed text-[#65676B] dark:text-neutral-300">{flashEvent.description || 'Event details are not available yet.'}</p>
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          <button type="button" onClick={hunt} className="rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] hover:bg-[#E4E6EB] dark:border-neutral-700 dark:bg-[#27232c] px-1 py-3 text-center transition">
-            <span className="block text-sm font-black text-amber-800 dark:text-amber-400">HUNT</span>
-            <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">JOIN THE QUEST</span>
-          </button>
-          <button type="button" disabled aria-label="RSVP unavailable"
-            className="rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] dark:border-neutral-700 dark:bg-[#27232c] px-1 py-3 text-center disabled:cursor-not-allowed disabled:opacity-75">
-            <span className="block text-sm font-black text-[#075CE5] dark:text-cyan-400">RSVP</span>
-            <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">
-              Not available yet
-            </span>
-          </button>
-          <div className="rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] dark:border-neutral-700 dark:bg-[#27232c] px-1 py-3 text-center" role="group" aria-label="Rewards not configured">
-            <span className="block text-sm font-black text-pink-700 dark:text-pink-400">REWARDS</span>
-            <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#65676B] dark:text-neutral-400">Not configured</span>
-          </div>
-        </div>
-        <div className="relative h-52 overflow-hidden rounded-2xl border border-[#DBDBDB] dark:border-fuchsia-500/70 bg-[#F0F2F5] dark:bg-gradient-to-br dark:from-violet-950 dark:via-neutral-900 dark:to-pink-950">
-          {eventPhoto ? <Photo src={eventPhoto} alt={eventPlace?.title || flashEvent.title} /> : (
-            <div className="absolute inset-0 flex items-center justify-center gap-2 text-xs font-bold text-[#65676B] dark:text-neutral-300"><Sparkles className="h-5 w-5 text-[#075CE5] dark:text-fuchsia-400" /> Event photo unavailable</div>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/45 pointer-events-none" />
-          <div className="absolute left-3 top-3 right-3">
-            <span className="inline-block rounded-full bg-fuchsia-900/90 px-3 py-1 text-xs font-bold text-white">FLASH EVENT</span>
-            <div className="mt-2 text-lg font-black text-white">{flashEvent.title}</div>
-          </div>
-          <div className="absolute bottom-3 right-3 rounded-xl border border-amber-500 bg-neutral-950/90 px-3 py-2 text-xs font-black text-amber-300">
-            <Clock className="mr-1 inline h-3.5 w-3.5" /> {startsInSeconds > 0 ? `STARTS IN ${startsInMinutes} MIN` : `${timeLeft} MIN LEFT`}
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-black text-[#050505] dark:text-white">MORE FLASH EVENTS</h3>
-          {galleryEvents.length > 3 ? (
-            <button type="button" onClick={() => setShowAllFlashEvents(value => !value)}
-              className="text-xs font-bold text-[#075CE5] dark:text-cyan-400">{showAllFlashEvents ? 'SHOW LESS' : `View All (${galleryEvents.length}) ›`}</button>
-          ) : <span className="text-xs font-bold text-[#65676B] dark:text-neutral-400">{galleryEvents.length} AVAILABLE</span>}
-        </div>
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label={galleryEvents.length ? 'More Flash Events' : 'More Flash Events are not available yet'}>
-          {galleryVisible.map(event => {
-            const place = places.find(place => place.id === event.place_id);
-            return (
-              <button type="button" key={event.id} onClick={() => setSelectedFlash(event)}
-                className={thumbnail} role="img" aria-label={`View Flash Event: ${event.title}`}>
-                {place?.image_url && place.image_url.trim() !== '' ? <Photo src={place.image_url} alt={event.title} /> : (
-                  <div className="flex h-full items-center justify-center"><Sparkles className="h-4 w-4 text-[#075CE5] dark:text-fuchsia-300" /></div>
-                )}
-                <span className="absolute inset-x-0 bottom-0 bg-black/75 p-1 text-left text-xs font-bold text-white line-clamp-2">{event.title}</span>
-              </button>
-            );
-          })}
-          {Array.from({ length: Math.max(0, 3 - galleryVisible.length) }, (_, i) => (
-            <div key={'empty-flash-' + i} className={thumbnail} aria-hidden="true">
-              <div className="flex h-full items-center justify-center"><Sparkles className="h-4 w-4 text-[#CED0D4] dark:text-neutral-400" /></div>
-            </div>
-          ))}
-        </div>
-        <p className="text-center text-xs text-[#65676B] dark:text-neutral-400">Discover the drop. Catch the moment.</p>
-        <p className="text-center text-xs font-black tracking-widest text-[#075CE5] dark:text-pink-400">VIBEQUEST · FLASH EVENTS</p>
-        {selectedFlash && feed.status === 'ready' && (
-          <FlashEventDetailModal
-            event={selectedFlash}
-            place={places.find(place => place.id === selectedFlash.place_id)}
-            onClose={() => setSelectedFlash(null)}
-            onViewPlace={onSelectPlace}
-          />
-        )}
-      </section>
-    );
+  if(alert){
+   const live=eventPhase(alert,now)==='live';
+   return <section className={shell} aria-label="Official Event Alert">
+    {frameHeading('Event Alert!',live?'LIVE NOW':'STARTING SOON')}
+    <div className="flex gap-2.5"><button type="button" className={whiteAction} onClick={()=>onOpenEvent(alert.id)}>VIEW EVENT ↗</button>{canCreateEvent?<button type="button" className={outlinedAction} onClick={onCreateEvent}>+ CREATE EVENT</button>:<button type="button" className={outlinedAction} onClick={onBrowseEvents}>ALL EVENTS</button>}</div>
+    <div className="space-y-2"><h3 className="text-xl font-black">{alert.title}</h3><p className="text-xs text-[#65676B] dark:text-neutral-300">{alert.organizer_name} · {alert.venue_name}</p><p className="text-sm">{alert.description}</p></div>
+    <div className="relative h-52 overflow-hidden rounded-2xl border border-[#DBDBDB] dark:border-fuchsia-500/70 bg-[#F0F2F5] dark:bg-neutral-950">
+     {alert.photo_url?<Photo src={alert.photo_url} alt={alert.title}/>:<div className="h-full flex items-center justify-center text-xs">No event photo provided</div>}
+     <div className="absolute bottom-3 right-3 rounded-xl bg-black/80 text-white px-3 py-2 text-xs font-bold"><Clock className="inline h-4 w-4"/>{live?' LIVE NOW': ' Starts '+new Date(alert.starts_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div>
+    </div>
+    <div className="grid grid-cols-2 gap-2 text-center text-xs"><div className="rounded-2xl border border-[#DBDBDB] dark:border-neutral-700 p-3"><Users className="inline h-4 w-4"/> {alert.attendee_count} / {alert.max_capacity} going</div><div className="rounded-2xl border border-[#DBDBDB] dark:border-neutral-700 p-3">{admissionLabel(alert)}</div></div>
+    {promoted.length>1&&<div className="grid grid-cols-3 gap-2">{promoted.slice(1,4).map(e=><button key={e.id} type="button" onClick={()=>onOpenEvent(e.id)} className={thumbnail}>{e.photo_url&&<Photo src={e.photo_url} alt={e.title}/>}<span className="absolute inset-x-0 bottom-0 bg-black/80 text-white p-1 text-xs">{e.title}</span></button>)}</div>}
+    <button type="button" onClick={onBrowseEvents} className="w-full text-center text-xs font-black text-[#075CE5] dark:text-cyan-400">SEE ALL OFFICIAL EVENTS ›</button>
+   </section>;
   }
 
   return (
@@ -162,7 +93,7 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
         <p role="status" className="text-xs text-[#65676B] dark:text-neutral-300">Suggestion submissions are not available yet.</p>
         <h3 className="text-lg font-black text-[#050505] dark:text-white">Curated for You</h3>
         <p className="text-xs sm:text-sm leading-relaxed text-[#65676B] dark:text-neutral-300">
-          Explore places and city guides. Official event discovery and live activity measurements are not available here yet.
+          Explore real places, city guides and official events. Live activity measurements are separate.
         </p>
       </div>
       <div className="grid grid-cols-3 gap-2">
@@ -170,10 +101,10 @@ export const HomeFlashDiscoveryPanel: React.FC<HomeFlashDiscoveryPanelProps> = (
           <span className="block text-sm font-black text-amber-800 dark:text-amber-400"><MapPin className="mx-auto mb-1 h-4 w-4" /> PLACES</span>
           <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">EXPLORE PLACES</span>
         </button>
-        <div className="min-w-0 rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] dark:border-neutral-700 dark:bg-[#29252d] p-2 text-center" role="group" aria-label="Events discovery not available yet">
+        <button type="button" onClick={onBrowseEvents} className="min-w-0 rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] dark:border-neutral-700 dark:bg-[#29252d] p-2 text-center">
           <span className="block text-sm font-black text-[#075CE5] dark:text-cyan-400"><CalendarDays className="mx-auto mb-1 h-4 w-4" /> EVENTS</span>
-          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 -mx-1 pt-2 text-xs font-bold tracking-tight text-[#65676B] dark:text-neutral-400">{feed.status === 'unavailable' ? 'UNAVAILABLE' : feed.status === 'loading' ? 'LOADING' : 'EVENTS'}</span>
-        </div>
+          <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 -mx-1 pt-2 text-xs font-bold tracking-tight text-[#65676B] dark:text-neutral-400">{feed.status === 'unavailable' ? 'UNAVAILABLE' : feed.status === 'loading' ? 'LOADING' : 'EXPLORE EVENTS'}</span>
+        </button>
         <button type="button" onClick={() => onNavigateTab('vibe')} className="min-w-0 rounded-2xl border border-[#DBDBDB] bg-[#F0F2F5] hover:bg-[#E4E6EB] dark:border-neutral-700 dark:bg-[#29252d] p-2 text-center transition">
           <span className="block text-sm font-black text-pink-700 dark:text-pink-400"><Flame className="mx-auto mb-1 h-4 w-4" /> VIBES</span>
           <span className="mt-2 block border-t border-[#DBDBDB] dark:border-neutral-600 pt-2 text-xs font-bold text-[#262626] dark:text-neutral-200">EXPLORE VIBES</span>

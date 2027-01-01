@@ -125,6 +125,7 @@ export default function App() {
                 user={user}
                 onPostSuccess={() => setActiveTab('vibe')}
                 onActivityCreated={() => setActiveTab('home')}
+                onEventCreated={() => setActiveTab('home')}
               />
             )}
             {activeTab === 'vibe' && <VibeTab key={user?.id || "guest"} user={user} onNavigateShare={() => setActiveTab('share')} />}
