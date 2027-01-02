@@ -11,10 +11,11 @@ async function actor(handle){
 }
 const A=await actor('c01browserowner'),B=await actor('c01browserjoiner');
 const browser=await chromium.launch({headless:true});
+let page;
 try{
  const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
  await ctx.route('**/*',r=>['localhost','127.0.0.1'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
- const page=await ctx.newPage();await page.goto(app);
+ page=await ctx.newPage();await page.goto(app);
  const nav=name=>page.locator('nav').getByRole('button',{name,exact:true});
  const circles=async()=>{await nav(/circles/i).click();await page.getByRole('heading',{name:'Circles & Communities',exact:true}).waitFor()};
  async function signin(who){await page.evaluate(async({email,password})=>{const {signInWithEmail}=await import('/src/domains/d01_auth/api.ts');await signInWithEmail(email,password)},{email:who.email,password});}
@@ -48,15 +49,15 @@ try{
  await page.getByRole('button',{name:/C01 weekend hikers/}).waitFor();await page.getByRole('button',{name:/C01 weekend hikers/}).click();
  await page.getByRole('heading',{name:'C01 weekend hikers',exact:true}).waitFor();
  await page.getByRole('button',{name:'Request membership',exact:true}).click();await page.getByText('Request pending',{exact:true}).waitFor();
- await page.getByRole('button',{name:'Members',exact:true}).click();await page.getByText('Join this community to see its members.',{exact:true}).waitFor();
+ await page.getByRole('button',{name:/^members$/i}).click();await page.getByText('Join this community to see its members.',{exact:true}).waitFor();
  const req=ok(await A.c.rpc('c01_roster',{p_actor:A.id,p_id:g.id,p_status:'pending',p_after:null}),'owner request');
  assert.equal(req.length,1);ok(await A.c.rpc('c01_manage',{p_actor:A.id,p_id:g.id,p_action:'approve',p_target:req[0].ref}),'approve');
  await page.getByRole('button',{name:'Refresh',exact:true}).click();await page.getByRole('button',{name:'Leave community',exact:true}).waitFor();
- await page.getByRole('button',{name:'Members',exact:true}).click();await page.getByText('@c01browserowner',{exact:true}).waitFor();
+ await page.getByRole('button',{name:/^members$/i}).click();await page.getByText('@c01browserowner',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Leave community',exact:true}).click();await page.getByRole('button',{name:'Confirm leave',exact:true}).click();await page.getByRole('button',{name:'Request membership',exact:true}).waitFor();
  assert.equal(ok(await B.c.rpc('c01_detail',{p_actor:B.id,p_id:g.id}),'left state').membership,'left');
  await nav(/share/i).click();await page.getByRole('heading',{name:'Create & contribute',exact:true}).waitFor();await page.getByRole('heading',{name:'Connect',exact:true}).waitFor();
  await page.getByRole('button',{name:/Circles & Communities/}).click();await page.getByRole('heading',{name:'Circles & Communities',exact:true}).waitFor();
  for(const width of [320,390,430]){await page.setViewportSize({width,height:844});assert.equal(await page.locator('nav button').count(),5);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
  console.log('C01 isolated real creation, account switch, private request/approval, roster, leave, Share and five-tab navigation passed');
-}finally{await browser.close()}
+}catch(error){if(page)console.error('C01 synthetic acceptance screen:',(await page.locator('main').innerText().catch(()=>'' )).slice(0,2000));throw error;}finally{await browser.close()}

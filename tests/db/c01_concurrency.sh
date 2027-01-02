@@ -8,6 +8,7 @@ member=c0110000-0000-4000-8000-000000000002
 intent=c0110000-0000-4000-8000-000000000011
 as(){ printf "set role authenticated; set request.jwt.claim.sub='%s';" "$1"; }
 q -c "insert into auth.users(id,raw_user_meta_data) values('$owner','{\"handle\":\"c01raceowner\"}'),('$member','{\"handle\":\"c01racemember\"}')"
+q -c "insert into public.profiles(id,handle,display_name,account_type) select 'usr_'||id::text,raw_user_meta_data->>'handle',raw_user_meta_data->>'handle','vibe' from auth.users where id in('$owner','$member') on conflict(id) do nothing"
 q -c "$(as "$owner") select public.rpc_confirm_adult('1990-01-01')"
 q -c "$(as "$member") select public.rpc_confirm_adult('1990-01-01')"
 payload='{"name":"C01 race group","handle":"c01_race_group","icon":"users","category":"Social","theme":"Shared Moments","city":"","mission":"Disposable concurrency test group.","privacy":"public"}'
