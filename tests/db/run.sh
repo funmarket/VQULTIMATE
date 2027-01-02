@@ -106,4 +106,6 @@ run -At -f tests/db/vq_event_scale.sql
 run -f supabase/migrations/20270101233000_suggest_vibe.sql
 run -At -f tests/db/sv01_suggestions.sql
 bash tests/db/sv01_concurrency.sh
+run -f supabase/migrations/20270102040000_c01_communities.sql
+run -At -f tests/db/c01_communities.sql
 bash tests/db/release_gate.sh

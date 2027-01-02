@@ -11,6 +11,7 @@ import { usePlaceLookup } from './addPlace/usePlaceLookup';
 
 type Pin = { lat: number; lng: number };
 interface AddPlaceCardProps {
+  initiallyOpen?: boolean;
   user: UserProfile | null;
   onPlaceAdded: (newPlace: VibePlace) => void;
   onToast: (msg: string) => void;
@@ -21,9 +22,19 @@ interface AddPlaceCardProps {
 }
 
 /** Add a place from a link or a name, or by putting a pin on the map. */
-export function AddPlaceCard({ user, onPlaceAdded, onToast, draftCoords, onUpdateDraftCoords, onFocusDraftCoords, onDraftModeChange }: AddPlaceCardProps) {
+export function AddPlaceCard({ initiallyOpen = false, user, onPlaceAdded, onToast, draftCoords, onUpdateDraftCoords, onFocusDraftCoords, onDraftModeChange }: AddPlaceCardProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
+  const disclosureRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!initiallyOpen) return;
+    // Wait until App has reset the newly mounted tab's scroll position.
+    const frame = requestAnimationFrame(() => {
+      disclosureRef.current?.scrollIntoView({ block: 'start' });
+      disclosureRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [initiallyOpen]);
   const [way, setWay] = useState<'link' | 'pin'>('link');
   const [draft, setDraft] = useState<PlaceDraft>(EMPTY_DRAFT);
   const [busy, setBusy] = useState(false);
@@ -103,7 +114,7 @@ export function AddPlaceCard({ user, onPlaceAdded, onToast, draftCoords, onUpdat
 
   return (
     <section className="rounded-2xl bg-white dark:bg-neutral-900 border border-[#DBDBDB] dark:border-neutral-800">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="w-full min-h-14 px-4 py-3 flex items-center gap-3 text-start cursor-pointer">
+      <button ref={disclosureRef} type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="w-full min-h-14 px-4 py-3 flex items-center gap-3 text-start cursor-pointer">
         <Plus aria-hidden className="w-5 h-5 shrink-0 text-[#075CE5] dark:text-blue-400" />
         <span className="flex-1 min-w-0">
           <span className="block text-base font-black text-[#050505] dark:text-white">{t('addPlace.title')}</span>
@@ -126,3 +137,4 @@ export function AddPlaceCard({ user, onPlaceAdded, onToast, draftCoords, onUpdat
     </section>
   );
 }
+

@@ -43,6 +43,7 @@ import { askForAccount } from '../domains/d01_auth';
 interface ExploreTabProps {
   user?: UserProfile | null;
   cityFocus?: CityMapFocus | null;
+  initialContribution?: 'place' | 'trail';
   onClearCityFocus?: () => void;
   onSelectPlace: (place: VibePlace) => void;
 }
@@ -50,6 +51,7 @@ interface ExploreTabProps {
 export const ExploreTab: React.FC<ExploreTabProps> = ({
   user = null,
   cityFocus = null,
+  initialContribution,
   onClearCityFocus,
   onSelectPlace
 }) => {
@@ -88,7 +90,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
   const [selectedHireTrailContext, setSelectedHireTrailContext] = useState<CommunityTrail | null>(null);
   const [adoptingTrail, setAdoptingTrail] = useState<CommunityTrail | null>(null);
   const [reservationTour, setReservationTour] = useState<CommunityTrail | null>(null);
-  const [isCurateOpen, setIsCurateOpen] = useState(false);
+  const [isCurateOpen, setIsCurateOpen] = useState(initialContribution === 'trail');
   const [isSelfieModalOpen, setIsSelfieModalOpen] = useState(false);
   const [guardianRegistrationType, setGuardianRegistrationType] = useState<'local' | 'pro' | undefined>();
   const [exploreToast, setExploreToast] = useState<string | null>(null);
@@ -397,6 +399,7 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
 
       {/* Add a Place Component */}
       <AddPlaceCard
+        initiallyOpen={initialContribution === 'place'}
         user={user ?? null}
         onPlaceAdded={(newPlace) => {
           setPlaces(prev => [newPlace, ...prev]);
@@ -573,4 +576,5 @@ export const ExploreTab: React.FC<ExploreTabProps> = ({
     </div>
   );
 };
+
 

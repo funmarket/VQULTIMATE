@@ -36,4 +36,5 @@ run -At -f tests/db/gathering_discovery.sql
 run -At -f tests/db/vq_event_scale.sql
 run -At -f tests/db/sv01_suggestions.sql
 bash tests/db/sv01_concurrency.sh
+run -At -f tests/db/c01_communities.sql
 echo 'R04/R05/R06/R08/R10/A01/E01/G01/G02/SV01 RELEASED NON-KARMA PROFILE PASSED'

@@ -20,6 +20,7 @@ import { fetchPublicProfile } from './domains/d02_profiles';
 // Only Home ships in the first load; other tabs and dialogs are fetched when first opened.
 const ExploreTab = lazy(() => import('./components/ExploreTab').then(m => ({ default: m.ExploreTab })));
 const ShareTab = lazy(() => import('./components/ShareTab').then(m => ({ default: m.ShareTab })));
+const CirclesTab = lazy(() => import('./components/CirclesTab').then(m => ({ default: m.CirclesTab })));
 const VibeTab = lazy(() => import('./components/VibeTab').then(m => ({ default: m.VibeTab })));
 const PurseTab = lazy(() => import('./components/PurseTab').then(m => ({ default: m.PurseTab })));
 const NotificationModal = lazy(() => import('./components/NotificationModal').then(m => ({ default: m.NotificationModal })));
@@ -33,6 +34,7 @@ export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const mainScrollRef = useRef<HTMLElement>(null);
   const [activeTab, setActiveTab] = useState<TabType>('home');
+  const [contributionIntent,setContributionIntent] = useState<'post'|'place'|'trail'|'drift'|null>(null);
   const [cityFocus, setCityFocus] = useState<CityMapFocus | null>(null);
   const [gatheringRequest, setGatheringRequest] = useState<{destination:GatheringNotificationDestination; sessionKey:number; profile:string}|null>(null);
   const [notificationDmScope,setNotificationDmScope]=useState<{sessionKey:number;profile:string}|null>(null);
@@ -41,6 +43,7 @@ export default function App() {
   const navigateTab = (tab: TabType, focus: CityMapFocus | null = null) => {
     ++destinationGeneration.current;
     setGatheringRequest(null);
+    setContributionIntent(null);
     setCityFocus(tab === 'explore' ? focus : null);
     setActiveTab(tab);
   };
@@ -163,6 +166,7 @@ export default function App() {
               <ExploreTab
                 user={user}
                 cityFocus={cityFocus}
+                initialContribution={contributionIntent==='place'||contributionIntent==='trail'?contributionIntent:undefined}
                 onClearCityFocus={() => setCityFocus(null)}
                 onSelectPlace={(place) => setSelectedPlace(place)}
               />
@@ -173,15 +177,18 @@ export default function App() {
                 onPostSuccess={() => navigateTab('vibe')}
                 onActivityCreated={() => navigateTab('home')}
                 onEventCreated={() => navigateTab('home')}
+                onOpenContribution={kind=>{navigateTab(kind==='post'?'vibe':'explore');setContributionIntent(kind)}}
+                onNavigateCircles={()=>navigateTab('circles')}
               />
             )}
-            {activeTab === 'vibe' && <VibeTab key={user?.id || "guest"} user={user} onNavigateShare={() => navigateTab('share')} />}
+            {activeTab === 'circles' && <CirclesTab user={user} onNavigateDrift={()=>{navigateTab('vibe');setContributionIntent('drift')}} />}
+            {activeTab === 'vibe' && <VibeTab key={user?.id || "guest"} user={user} onNavigateShare={() => navigateTab('share')} initialComposer={contributionIntent==='post'} initialDrift={contributionIntent==='drift'} />}
             {activeTab === 'purse' && <PurseTab user={user} />}
           </Suspense>
         </ErrorScreen>
       </main>
 
-      {/* Bottom Four-Tab Navigation */}
+      {/* Bottom Five-Tab Navigation */}
       <BottomNav activeTab={activeTab} onChangeTab={navigateTab} scrollContainerRef={mainScrollRef} />
 
       {/* Modals: one boundary each, so loading one never hides another */}
