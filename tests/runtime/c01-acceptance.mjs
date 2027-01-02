@@ -29,7 +29,15 @@ try{
  await page.getByLabel('Name',{exact:true}).fill('C01 weekend hikers');
  await page.getByLabel(/Unique @handle/).fill('c01_weekend_hikers');
  await page.getByLabel('Mission',{exact:true}).fill('Walk together and explore the coastal trails.');
- await page.getByText('Private',{exact:true}).click();
+ await page.getByRole('radio',{name:/private/i}).check();
+ let captured=0;
+ await ctx.route('**/rest/v1/rpc/c01_create',async route=>{const r=await route.fetch();assert.ok(r.ok(),await r.text());captured++;await route.abort('failed')},{times:1});
+ await page.getByRole('button',{name:'Create Community',exact:true}).click();
+ await page.getByRole('alert').first().waitFor();
+ assert.equal(captured,1);
+ await page.reload();await circles();await page.getByRole('button',{name:'Create',exact:true}).click();
+ await page.getByRole('heading',{name:'Create a community'}).waitFor();
+ assert.equal(await page.getByLabel('Name',{exact:true}).inputValue(),'C01 weekend hikers');
  await page.getByRole('button',{name:'Create Community',exact:true}).click();
  await page.getByRole('heading',{name:'C01 weekend hikers',exact:true}).waitFor();
  const list=ok(await A.c.rpc('c01_list',{p_actor:A.id,p_mine:true,p_query:'c01_weekend_hikers',p_city:'',p_category:'',p_theme:'',p_after:null}),'own directory');

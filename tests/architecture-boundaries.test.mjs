@@ -75,7 +75,7 @@ test('lists read from the server are bounded', () => {
 test('every domain folder carries the number the plan gives it', () => {
   // structure.md D01-D28. "ops" is app plumbing, not a business domain.
   const PLAN = ['d01_auth', 'd02_profiles', 'd03_social_graph', 'd04_geo_presence', 'd05_places', 'd06_trails', 'd07_guardians',
-    'd08_tours', 'd09_business', 'd10_activities', 'd11_events', 'd12_social', 'd13_media', 'd14_messaging', 'd15_drift', 'd17_matching', 'd18_challenges',
+    'd08_tours', 'd09_business', 'd10_activities', 'd11_events', 'd12_social', 'd13_media', 'd14_messaging', 'd15_drift', 'd16_communities', 'd17_matching', 'd18_challenges',
     'd19_reviews', 'd20_vq_ledger', 'd21_safety', 'd22_handshake', 'd23_notifications', 'ops'];
   assert.deepEqual([...new Set(files.map(file => domainOf(file.path)).filter(Boolean))].sort(), PLAN);
 });

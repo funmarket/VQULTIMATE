@@ -3,6 +3,7 @@ import {ArrowLeft, Globe2, LockKeyhole, MapPin, UsersRound} from 'lucide-react';
 import {askForAccount} from '../../domains/d01_auth';
 import type {Community,MembershipAction,ManagerAction} from '../../domains/d16_communities';
 import {Avatar} from '../Avatar';
+import {SafetyMenu} from '../safety/SafetySheet';
 import {CommunityIcon} from './CommunityIcon';
 import {CommunityRoster} from './CommunityRoster';
 type Props={actor:string|null;c:Community;busy:boolean;revision:number;error:string;onBack:()=>void;onAction:(a:MembershipAction)=>void;onManage:(a:ManagerAction,target:string|null)=>void;onRefresh:()=>void};
@@ -16,7 +17,7 @@ export function CommunityDetail({actor,c,busy,revision,error,onBack,onAction,onM
  const memberAction=(a:MembershipAction)=>actor?onAction(a):askForAccount();
  const manage=(action:ManagerAction,target:string|null)=>['remove','ban','transfer','close','demote'].includes(action)?setConfirmation({action,target}):onManage(action,target);
  return <div className="space-y-3 pb-4">
-  <div className="flex items-center justify-between gap-2"><button className="min-h-11 flex items-center gap-2 text-sm font-bold text-[#65676B] dark:text-neutral-400" onClick={onBack}><ArrowLeft className="w-4 h-4"/> Circles</button><button className="min-h-11 text-xs font-bold text-[#075CE5] dark:text-orange-300" onClick={onRefresh}>Refresh</button></div>
+  <div className="flex items-center justify-between gap-2"><button className="min-h-11 flex items-center gap-2 text-sm font-bold text-[#65676B] dark:text-neutral-400" onClick={onBack}><ArrowLeft className="w-4 h-4"/> Circles</button><div className="flex items-center gap-2"><button className="min-h-11 text-xs font-bold text-[#075CE5] dark:text-orange-300" onClick={onRefresh}>Refresh</button>{!c.closed_at&&<SafetyMenu subject={{type:'community',id:c.id}}/>}</div></div>
   <div className="bg-white dark:bg-neutral-950 border border-[#DBDBDB] dark:border-neutral-800 rounded-2xl overflow-hidden">
     <div className="min-h-36 p-4 flex items-center justify-between gap-2 bg-gradient-to-br from-[#E7F3FF] to-[#F0F2F5] dark:from-neutral-800 dark:to-neutral-950">
      <span className="w-20 h-20 rounded-3xl bg-white dark:bg-neutral-900 border border-blue-200 dark:border-neutral-700 text-[#075CE5] dark:text-sky-300 grid place-items-center"><CommunityIcon name={c.icon} className="w-10 h-10"/></span>

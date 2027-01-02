@@ -10,6 +10,7 @@ from auth.users where id::text like 'c0100000-%' on conflict(id) do nothing;
 insert into public.account_safety(auth_user_id,adult_confirmed_at)
 select id,clock_timestamp() from auth.users where id::text like 'c0100000-%' on conflict(auth_user_id) do nothing;
 do $$begin
+ assert exists(select 1 from public.community_members where id='c01_legacy_orphan_fixture' and membership_status is null);
  assert not has_table_privilege('authenticated','public.community_members','INSERT');
  assert not has_table_privilege('authenticated','public.community_members','SELECT');
  assert not has_table_privilege('anon','private.c01_communities','SELECT');
@@ -32,7 +33,9 @@ do $$declare a uuid:=auth.uid(); i uuid:='c0100000-0000-4000-8000-000000000011';
 end $$;
 set local request.jwt.claim.sub='c0100000-0000-4000-8000-000000000002';
 do $$declare a uuid:=auth.uid(); g text:=current_setting('c01.private_id'); p text:=current_setting('c01.public_id'); j jsonb;begin
+ assert public.c01_detail(a,'old_demo_group') is null;
  assert public.c01_detail(a,g)->>'membership'='none';
+ begin perform public.c01_detail('c0100000-0000-4000-8000-000000000001',g);raise exception 'wrong actor accepted';exception when insufficient_privilege then null;end;
  begin perform public.c01_roster(a,g,'',null);raise exception 'private roster exposed';exception when insufficient_privilege then null;end;
  j:=public.c01_member(a,g,'request');assert j->>'membership'='pending' and (j->>'member_count')::int=1;
  assert public.c01_member(a,g,'request')->>'membership'='pending';
@@ -70,6 +73,13 @@ do $$declare a uuid:=auth.uid();g text:=current_setting('c01.private_id');begin
  begin perform public.c01_roster(a,g,'active',null);raise exception 'banned roster';exception when insufficient_privilege then null;end;
 end $$;
 reset role;set local request.jwt.claim.sub='';
+insert into public.user_blocks(blocker_id,blocked_key,kind) values('c0100000-0000-4000-8000-000000000001','c0100000-0000-4000-8000-000000000003','block');
+set local role authenticated;set local request.jwt.claim.sub='c0100000-0000-4000-8000-000000000003';
+do $$begin
+ assert public.c01_detail(auth.uid(),current_setting('c01.public_id')) is null;
+ begin perform public.c01_member(auth.uid(),current_setting('c01.public_id'),'join');raise exception 'block bypass';exception when insufficient_privilege then null;end;
+end $$;
+reset role;set local request.jwt.claim.sub='';
 set local role anon;
 do $$begin
  assert public.c01_detail(null,current_setting('c01.private_id'))->>'membership'='none';
@@ -77,6 +87,17 @@ do $$begin
  assert jsonb_array_length(public.c01_list(null,false,'','','','',null))>=2;
 end $$;
 reset role;
+insert into public.vq_admin_assignments(auth_user_id,profile_id,role,grant_reason)
+values('c0100000-0000-4000-8000-000000000003','usr_c0100000-0000-4000-8000-000000000003','platform_admin','isolated C01 fixture');
+set local role authenticated;set local request.jwt.claim.sub='c0100000-0000-4000-8000-000000000002';
+select public.rpc_report('community',current_setting('c01.public_id'),'spam','Isolated report test');
+set local request.jwt.claim.sub='c0100000-0000-4000-8000-000000000003';
+select public.rpc_moderate('community',current_setting('c01.public_id'),true,null,'Isolated moderation test');
+reset role;set local request.jwt.claim.sub='';
+do $$begin
+ assert (select closed_at is not null from private.c01_communities where id=current_setting('c01.public_id'));
+ assert exists(select 1 from public.reports where subject_type='community' and subject_id=current_setting('c01.public_id') and status='actioned');
+end $$;
 select public.vq_erase_account('c0100000-0000-4000-8000-000000000001');
 do $$begin
  assert not exists(select 1 from private.c01_communities where owner_id='c0100000-0000-4000-8000-000000000001');

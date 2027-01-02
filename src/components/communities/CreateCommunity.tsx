@@ -1,18 +1,14 @@
 import {useState,useRef} from 'react';
 import {ArrowLeft,Plus,Globe2,LockKeyhole} from 'lucide-react';
-import {communityIcons,communityCategories,communityThemes,createCommunity,type Community,type CommunityForm} from '../../domains/d16_communities';
+import {communityIcons,communityCategories,communityThemes,createCommunity,readCommunityCreationIntent,retainCommunityCreationIntent,clearErasedCommunityDraft,type CommunityCreationIntent,type Community,type CommunityForm} from '../../domains/d16_communities';
 import {CommunityIcon} from './CommunityIcon';
 const empty=(city:string):CommunityForm=>({name:'',handle:'',icon:'users',category:'Social',theme:'Shared Moments',city,mission:'',privacy:'public'});
 const input='w-full min-h-11 rounded-xl px-3 py-2 border border-[#DBDBDB] dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm';
 const label='flex flex-col gap-1.5 text-sm font-bold';
-type Intent={id:string;form:CommunityForm};
-function saved(actor:string):Intent|null{
- try{const p=JSON.parse(sessionStorage.getItem('vq-c01-create:'+actor)||'null');return p&&typeof p.id==='string'&&p.form? p:null}catch{return null}
-}
 export function CreateCommunity({actor,city,onBack,onCreated}:{actor:string;city:string;onBack:()=>void;onCreated:(c:Community)=>void}){
- const [initial]=useState(()=>saved(actor));
+ const [initial]=useState(()=>readCommunityCreationIntent(actor));
  const [form,setForm]=useState<CommunityForm>(()=>initial?.form||empty(city));
- const confirmed=useRef<Intent|null>(initial);
+ const confirmed=useRef<CommunityCreationIntent|null>(initial);
  const [handleEdited,setHandleEdited]=useState(!!initial);
  const [error,setError]=useState('');
  const [busy,setBusy]=useState(false);
@@ -23,9 +19,9 @@ export function CreateCommunity({actor,city,onBack,onCreated}:{actor:string;city
    const payload={...form,name:form.name.trim(),handle:form.handle.trim().toLowerCase(),city:form.city.trim(),mission:form.mission.trim()};
    const intent=confirmed.current&&JSON.stringify(confirmed.current.form)===JSON.stringify(payload)?confirmed.current:{id:crypto.randomUUID(),form:payload};
    confirmed.current=intent;
-   try{sessionStorage.setItem('vq-c01-create:'+actor,JSON.stringify(intent))}catch{/* server still deduplicates within this form */}
+   retainCommunityCreationIntent(actor,intent)
    operation.current=true;setBusy(true);
-   try{const c=await createCommunity(actor,intent.id,payload);try{sessionStorage.removeItem('vq-c01-create:'+actor)}catch{}onCreated(c)}
+   try{const c=await createCommunity(actor,intent.id,payload);clearErasedCommunityDraft(actor);onCreated(c)}
    catch(err){setError(err instanceof Error?err.message:'Community could not be saved. Retry the same details.')}
    finally{operation.current=false;setBusy(false)}
  };
