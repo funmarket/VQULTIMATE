@@ -103,4 +103,7 @@ run -At -f tests/db/g01_gathering_communication.sql
 bash tests/db/g01_concurrency.sh
 run -At -f tests/db/gathering_discovery.sql
 run -At -f tests/db/vq_event_scale.sql
+run -f supabase/migrations/20270101233000_suggest_vibe.sql
+run -At -f tests/db/sv01_suggestions.sql
+bash tests/db/sv01_concurrency.sh
 bash tests/db/release_gate.sh

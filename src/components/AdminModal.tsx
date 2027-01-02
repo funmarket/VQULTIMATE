@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X, Shield } from 'lucide-react';
 import { AppErrorCount, fetchAppErrors } from '../domains/ops';
 import {OrganizerAuthorityPanel} from './admin/OrganizerAuthorityPanel';
+import {SuggestionReviewPanel} from './admin/SuggestionReviewPanel';
 import { ModerationQueue } from './safety/ModerationQueue';
 
 function AppErrors() {
@@ -43,6 +44,7 @@ export const AdminModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
       </div>
       <ModerationQueue />
       <OrganizerAuthorityPanel />
+      <SuggestionReviewPanel />
       <AppErrors />
     </div>
   </div>

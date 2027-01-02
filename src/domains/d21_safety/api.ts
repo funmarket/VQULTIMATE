@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import { resolveDriftMedia } from '../d15_drift';
+import {clearErasedSuggestionDraft} from '../d11_events';
 import { forgetRequests } from '../../lib/requests';
 import type { AccountStatus, HiddenPerson, ModerationItem, PlaceReportReason, ReportReason, ReportSubject, SafetyError, SafetyPerson, SafetyResult, SuspendedAccount } from './types';
 
@@ -59,8 +60,13 @@ export async function fetchHiddenPeople(): Promise<HiddenPerson[] | null> {
 }
 
 export async function deleteMyAccount(): Promise<SafetyResult> {
-  const { data, error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
-  if (!error && data?.deleted === true) return { success: true };
+  const {data:auth}=await supabase.auth.getSession();
+  const session=auth.session;
+  if(!session?.user.id||!session.access_token)return {success:false,error:'signIn'};
+  // Bind local cleanup to the same captured bearer used by the deletion service.
+  const actor=session.user.id;
+  const { data, error } = await supabase.functions.invoke('delete-account', { method: 'POST',headers:{Authorization:'Bearer '+session.access_token} });
+  if (!error && data?.deleted === true) {clearErasedSuggestionDraft(actor);return { success: true };}
   const status = (error as { context?: { status?: number } } | null)?.context?.status;
   return { success: false, error: status === 409 ? 'administrator' : status === 401 ? 'signIn' : 'failed' };
 }
