@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Avatar } from '../Avatar';
 import { SafetyMenu } from '../safety/SafetySheet';
 import { Heart, MessageCircle, Share2, Sparkles, Send, Camera, Users, Smile } from 'lucide-react';
@@ -13,6 +13,7 @@ import { MeetupCard } from '../MeetupCard';
 import { askForAccount } from '../../domains/d01_auth';
 
 interface GossipPanelProps {
+  initialComposer?: boolean;
   setActivePostId: React.Dispatch<React.SetStateAction<string | null>>;
   setComments: React.Dispatch<React.SetStateAction<VibeComment[]>>;
   setPosts: React.Dispatch<React.SetStateAction<VibePostItem[]>>;
@@ -25,8 +26,17 @@ interface GossipPanelProps {
   setSelectedProfile: React.Dispatch<React.SetStateAction<UserProfile | null>>;
 }
 
-export function GossipPanel({ setActivePostId, setComments, setPosts, user, showToast, posts, activeSubTab, setDualCameraOpen, spotMeetups, setSelectedProfile }: GossipPanelProps) {
+export function GossipPanel({ initialComposer = false, setActivePostId, setComments, setPosts, user, showToast, posts, activeSubTab, setDualCameraOpen, spotMeetups, setSelectedProfile }: GossipPanelProps) {
   const [newPostCaption, setNewPostCaption] = useState('');
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!initialComposer) return;
+    const frame = requestAnimationFrame(() => {
+      composerRef.current?.scrollIntoView({ block: 'center' });
+      composerRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [initialComposer]);
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
   const [hasOlder, setHasOlder] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -123,6 +133,8 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
                 className="w-9 h-9 rounded-full object-cover border border-[#DBDBDB] dark:border-orange-500/40"
               />
               <textarea
+                ref={composerRef}
+                aria-label="Vibe post caption"
                 value={newPostCaption}
                 onChange={(e) => setNewPostCaption(e.target.value)}
                 placeholder={`What's your vibe today, @${user?.username || 'explorer'}? Post to Gossip & My Network...`}
@@ -352,3 +364,4 @@ export function GossipPanel({ setActivePostId, setComments, setPosts, user, show
     </>
   );
 }
+

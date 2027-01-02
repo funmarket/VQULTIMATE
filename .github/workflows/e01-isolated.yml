@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   runtime:
-    if: github.head_ref == 'codex/e01-official-events' || github.head_ref == 'codex/g01-gathering-communication' || github.head_ref == 'codex/g01-release-review-corrections' || github.head_ref == 'codex/scoped-accessibility' || github.head_ref == 'codex/g02-gathering-reminders' || github.head_ref == 'codex/sv01-suggest-vibe'
+    if: github.head_ref == 'codex/e01-official-events' || github.head_ref == 'codex/g01-gathering-communication' || github.head_ref == 'codex/g01-release-review-corrections' || github.head_ref == 'codex/scoped-accessibility' || github.head_ref == 'codex/g02-gathering-reminders' || github.head_ref == 'codex/sv01-suggest-vibe' || github.head_ref == 'codex/c01-circles-share'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -29,7 +29,7 @@ jobs:
           ln -s "$RUNNER_TEMP/e01-browser/node_modules/playwright" node_modules/playwright
           node "$RUNNER_TEMP/e01-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Real official Events, Activities, Pulse and media
-        if: github.head_ref != 'codex/scoped-accessibility' && github.head_ref != 'codex/g02-gathering-reminders' && github.head_ref != 'codex/sv01-suggest-vibe'
+        if: github.head_ref != 'codex/scoped-accessibility' && github.head_ref != 'codex/g02-gathering-reminders' && github.head_ref != 'codex/sv01-suggest-vibe' && github.head_ref != 'codex/c01-circles-share'
         run: R04_RELEASED_PROFILE=1 bash tests/runtime/r07-isolated.sh tests/runtime/g01-acceptance.mjs tests/runtime/e01-acceptance.mjs tests/runtime/a01-acceptance.mjs tests/runtime/r06-acceptance.mjs tests/runtime/r10-acceptance.mjs tests/runtime/r09-acceptance.mjs tests/runtime/pulse-activity-acceptance.mjs tests/runtime/gathering-discovery.mjs
       - name: Keyboard and responsive accessibility
         if: github.head_ref == 'codex/scoped-accessibility'
@@ -40,3 +40,7 @@ jobs:
       - name: Suggest Vibe and existing gathering acceptance
         if: github.head_ref == 'codex/sv01-suggest-vibe'
         run: R04_RELEASED_PROFILE=1 bash tests/runtime/r07-isolated.sh tests/runtime/sv01-acceptance.mjs tests/runtime/r09-acceptance.mjs tests/runtime/g01-acceptance.mjs tests/runtime/g02-acceptance.mjs
+
+      - name: Circles membership, navigation and Share contribution acceptance
+        if: github.head_ref == 'codex/c01-circles-share'
+        run: R04_RELEASED_PROFILE=1 bash tests/runtime/r07-isolated.sh tests/runtime/c01-acceptance.mjs tests/runtime/a01-acceptance.mjs tests/runtime/e01-acceptance.mjs

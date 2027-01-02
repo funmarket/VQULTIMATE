@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Compass, Camera, Flame, Home as HomeIcon } from 'lucide-react';
+import { Compass, Camera, Flame, UsersRound, Home as HomeIcon } from 'lucide-react';
 
-export type TabType = 'home' | 'explore' | 'share' | 'vibe' | 'purse';
+export type TabType = 'home' | 'explore' | 'share' | 'circles' | 'vibe' | 'purse';
 
 interface BottomNavProps {
   activeTab: TabType;
@@ -66,6 +66,12 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab, sc
       activeClass: 'text-[#990026] dark:text-[#FF0040]',
     },
     {
+      id: 'circles',
+      label: 'Circles',
+      icon: UsersRound,
+      activeClass: 'text-[#075CE5] dark:text-[#7DB9FF]',
+    },
+    {
       id: 'vibe',
       label: 'Vibe',
       icon: Flame,
@@ -80,7 +86,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab, sc
         isVisible ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0 pointer-events-none'
       } bg-white/95 dark:bg-neutral-950/95 backdrop-blur-2xl border-t border-[#DBDBDB] dark:border-neutral-800/80 px-2 py-2 box-border shadow-[0_-1px_8px_rgba(0,0,0,0.06)] dark:shadow-2xl`}
     >
-      <div className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-5 gap-0.5">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -89,14 +95,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onChangeTab, sc
               key={tab.id}
               onClick={() => onChangeTab(tab.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition-all duration-[250ms] box-border cursor-pointer ${
+              className={`relative flex flex-col items-center justify-center min-h-12 py-2 px-0.5 rounded-2xl transition-all duration-[250ms] box-border cursor-pointer ${
                 isActive
                   ? tab.activeClass
                   : 'text-[#65676B] hover:text-[#050505] hover:bg-[#F0F2F5] dark:text-neutral-400 dark:hover:text-neutral-200 dark:hover:bg-neutral-900/50'
               }`}
             >
               <Icon className={`w-5 h-5 mb-1 transition-transform duration-[250ms] ${isActive ? 'scale-110 text-current' : 'text-[#65676B] dark:text-neutral-400'}`} />
-              <span className={`text-xs font-extrabold tracking-tight min-[360px]:tracking-wide uppercase ${isActive ? 'text-current' : 'text-[#65676B] dark:text-neutral-400'}`}>
+              <span className={`text-xs font-extrabold tracking-tight uppercase ${isActive ? 'text-current' : 'text-[#65676B] dark:text-neutral-400'}`}>
                 {tab.label}
               </span>
               {isActive && tab.id !== 'share' && (

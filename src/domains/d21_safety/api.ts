@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import { resolveDriftMedia } from '../d15_drift';
 import {clearErasedSuggestionDraft} from '../d11_events';
+import {clearErasedCommunityDraft} from '../d16_communities';
 import { forgetRequests } from '../../lib/requests';
 import type { AccountStatus, HiddenPerson, ModerationItem, PlaceReportReason, ReportReason, ReportSubject, SafetyError, SafetyPerson, SafetyResult, SuspendedAccount } from './types';
 
@@ -66,7 +67,7 @@ export async function deleteMyAccount(): Promise<SafetyResult> {
   // Bind local cleanup to the same captured bearer used by the deletion service.
   const actor=session.user.id;
   const { data, error } = await supabase.functions.invoke('delete-account', { method: 'POST',headers:{Authorization:'Bearer '+session.access_token} });
-  if (!error && data?.deleted === true) {clearErasedSuggestionDraft(actor);return { success: true };}
+  if (!error && data?.deleted === true) {clearErasedSuggestionDraft(actor);clearErasedCommunityDraft(actor);return { success: true };}
   const status = (error as { context?: { status?: number } } | null)?.context?.status;
   return { success: false, error: status === 409 ? 'administrator' : status === 401 ? 'signIn' : 'failed' };
 }

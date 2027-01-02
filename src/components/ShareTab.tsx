@@ -7,6 +7,8 @@ import { askForAccount } from '../domains/d01_auth';
 import {CreateEventModal} from './CreateEventModal';
 import {useEventAuthority} from './home/useEventAuthority';
 import { CreateActivityModal } from './CreateActivityModal';
+import { SuggestVibeModal } from './SuggestVibeModal';
+import { ShareContributionSections, type ShareContribution } from './share/ShareContributionSections';
 
 type Mode = 'shot' | 'check' | 'flash' | 'snap' | 'dual';
 type Stage = 'camera' | 'selfie' | 'review' | 'details';
@@ -17,6 +19,8 @@ interface ShareTabProps {
   onPostSuccess: () => void;
   onActivityCreated?:()=>void;
   onEventCreated?:()=>void;
+  onOpenContribution?: (kind: ShareContribution) => void;
+  onNavigateCircles?: () => void;
   initialMode?: 'dual';
   cameraOnly?: boolean;
   onClose?: () => void;
@@ -30,12 +34,13 @@ const categories: { id: Mood; emoji: string; label: string; description: string 
 const names: Record<Mode, string> = { shot: 'Live Vibe Shot', check: 'VibeCheck', flash: 'VibeFlash', snap: 'Vibe Snap', dual: 'Vibe Share' };
 
 /** Share capture shell. Does not impersonate a D18 challenge or claim D12 publication. */
-export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, onActivityCreated, onEventCreated, initialMode, cameraOnly = false, onClose }) => {
+export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, onActivityCreated, onEventCreated, onOpenContribution, onNavigateCircles, initialMode, cameraOnly = false, onClose }) => {
   const [activityOwner,setActivityOwner]=useState<string|null>(null);
   const [eventOwner,setEventOwner]=useState<string|null>(null);
+  const [suggestionOwner,setSuggestionOwner]=useState<string|null>(null);
   const eventAuthority=useEventAuthority(cameraOnly||!onEventCreated?null:user);
   const canHostEvent=eventAuthority.status==='ready'&&(eventAuthority.data.pro||eventAuthority.data.businesses.length>0);
-  useEffect(()=>{setActivityOwner(null);setEventOwner(null);},[user?.id]);
+  useEffect(()=>{setActivityOwner(null);setEventOwner(null);setSuggestionOwner(null);},[user?.id]);
   const [publishing, setPublishing] = useState(false);
 
   const handleShareInApp = async () => {
@@ -393,6 +398,7 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, onActiv
     <div className="pb-24 text-[#050505] dark:text-white" data-testid="share-good-vibes">
       {!cameraOnly&&user&&eventOwner===user.id&&eventAuthority.status==='ready'&&<CreateEventModal key={eventOwner} user={user} authority={eventAuthority.data} onClose={()=>setEventOwner(null)} onCreated={()=>{setEventOwner(null);onEventCreated?.();}}/>}
       {!cameraOnly&&user&&activityOwner===user.id&&<CreateActivityModal key={activityOwner} user={user} onClose={()=>setActivityOwner(null)} onCreated={()=>{setActivityOwner(null);onActivityCreated?.();}}/>}
+      {!cameraOnly&&user&&suggestionOwner===user.id&&<SuggestVibeModal key={suggestionOwner} profileId={suggestionOwner} onClose={()=>setSuggestionOwner(null)}/>}
       {!cameraOnly && <section className="rounded-[24px] border border-[#DBDBDB] dark:border-neutral-700/70 bg-white dark:bg-[#101011] px-3 py-5 sm:px-5 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-[0_18px_65px_rgba(0,0,0,.45)]">
         <header className="text-center">
           <h1 className="relative inline-block whitespace-nowrap text-[clamp(1.3rem,6.5vw,2.2rem)] font-black italic leading-tight tracking-[-.055em]">
@@ -404,8 +410,6 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, onActiv
             <span className="block">Warm, authentic human presence recorded in physical proximity.</span>
           </p>
         </header>
-        {onActivityCreated&&<button type="button" onClick={()=>user?setActivityOwner(user.id):askForAccount()} className="mt-4 w-full py-3 rounded-xl border border-[#0866FF]/30 text-[#075CE5] dark:border-teal-600 dark:text-teal-300 text-sm font-bold">+ Create Activity</button>}
-        {onEventCreated&&canHostEvent&&<button type="button" onClick={()=>user?setEventOwner(user.id):askForAccount()} className="mt-2 w-full py-3 rounded-xl border border-purple-500/30 text-purple-700 dark:text-purple-300 text-sm font-bold">+ Create Event</button>}
         <div className="mt-5 grid grid-cols-3 gap-2">
           <button type="button" onClick={() => openCamera('shot')} className="min-h-[128px] min-w-0 rounded-[18px] border border-[#DBDBDB] bg-[#F0F2F5] hover:border-[#0866FF] dark:border-neutral-700 dark:bg-gradient-to-b dark:from-[#19191a] dark:to-[#131314] p-2 text-left dark:hover:border-pink-500/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0866FF] dark:focus-visible:outline-pink-400 transition">
             <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-2xl bg-pink-500/15 dark:bg-pink-500/20 text-pink-700 dark:text-pink-400"><Camera size={19} /></span>
@@ -441,6 +445,13 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, onActiv
           {category && <p className="mt-3 text-center text-xs text-[#075CE5] dark:text-lime-200" role="status">{categories.find(item => item.id === category)?.description} selected for your next captured moment.</p>}
         </div>
       </section>}
+      {!cameraOnly && <ShareContributionSections
+        onOpenContribution={onOpenContribution}
+        onCreateActivity={onActivityCreated ? () => user ? setActivityOwner(user.id) : askForAccount() : undefined}
+        onHostEvent={onEventCreated && canHostEvent ? () => user ? setEventOwner(user.id) : askForAccount() : undefined}
+        onSuggestVibe={() => user ? setSuggestionOwner(user.id) : askForAccount()}
+        onNavigateCircles={onNavigateCircles}
+      />}
 
       {mode && (
         <div data-testid={mode === 'dual' ? 'vibe-dual-camera' : 'share-camera-dialog'} className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 dark:bg-black/95 p-3" role="dialog" aria-modal="true" aria-label={names[mode]}>
@@ -519,3 +530,4 @@ export const ShareTab: React.FC<ShareTabProps> = ({ user, onPostSuccess, onActiv
     </div>
   );
 };
+

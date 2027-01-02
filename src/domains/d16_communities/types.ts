@@ -1,0 +1,17 @@
+export const communityIcons = ['users','coffee','mountain','palette','music','heart','camera','bike','book','globe','sparkles'] as const;
+export const communityCategories = ['Social','Outdoors','Arts','Music','Sports','Technology','Wellness','Other'] as const;
+export const communityThemes = ['Pure Heart','Friendly Spark','Shared Moments'] as const;
+export type CommunityIcon = typeof communityIcons[number];
+export type CommunityCategory = typeof communityCategories[number];
+export type CommunityTheme = typeof communityThemes[number];
+export type CommunityMembership = 'none'|'active'|'pending'|'invited'|'left'|'declined'|'banned';
+export type CommunityRole = 'owner'|'moderator'|'member';
+export type CommunityForm = { name:string; handle:string; icon:CommunityIcon; category:CommunityCategory; theme:CommunityTheme; city:string; mission:string; privacy:'public'|'private' };
+export type Community = CommunityForm & {id:string;created_at:string;closed_at:string|null;membership:CommunityMembership;role:CommunityRole|null;member_count:number;founder:{handle:string;name:string;avatar:string|null}|null};
+export type CommunityMember = {ref:string;handle:string;name:string;avatar:string|null;self:boolean;role:CommunityRole;status:CommunityMembership};
+export type MembershipAction='join'|'request'|'accept'|'decline'|'withdraw'|'leave';
+export type ManagerAction='invite'|'approve'|'decline'|'cancel_invite'|'remove'|'ban'|'unban'|'promote'|'demote'|'transfer'|'close';
+export type RosterStatus='active'|'pending'|'invited'|'banned';
+export type CommunityFilters={mine:boolean;query:string;city:string;category:string;theme:string};
+export const communityPageSize=30;
+export const rosterPageSize=50;

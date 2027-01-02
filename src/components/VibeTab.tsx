@@ -33,10 +33,12 @@ import { CommentsModal } from './vibe/CommentsModal';
 interface VibeTabProps {
   user: UserProfile | null;
   onNavigateShare?: () => void;
+  initialComposer?: boolean;
+  initialDrift?: boolean;
 }
 
-export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'gossip' | 'drift' | 'vibes' | 'orbit' | 'echo' | 'pulls'>('gossip');
+export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare, initialComposer = false, initialDrift = false }) => {
+  const [activeSubTab, setActiveSubTab] = useState<'gossip' | 'drift' | 'vibes' | 'orbit' | 'echo' | 'pulls'>(initialDrift ? 'drift' : 'gossip');
   const [posts, setPosts] = useState<VibePostItem[]>([]);
   const [communityProfiles, setCommunityProfiles] = useState<UserProfile[]>([]);
   const [orbitProfiles, setOrbitProfiles] = useState<UserProfile[]>([]);
@@ -374,6 +376,7 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
 
       <div role="tabpanel" id="vibe-section-panel" aria-labelledby={`vibe-tab-${activeSubTab}`} tabIndex={0} className="space-y-4 focus-visible:outline-2 focus-visible:outline-[#075CE5] dark:focus-visible:outline-teal-400">
       <GossipPanel
+        initialComposer={initialComposer}
         setActivePostId={setActivePostId}
         setComments={setComments}
         setPosts={setPosts}
@@ -506,3 +509,4 @@ export const VibeTab: React.FC<VibeTabProps> = ({ user, onNavigateShare }) => {
     </div>
   );
 };
+
